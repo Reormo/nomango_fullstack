@@ -1,0 +1,157 @@
+.recent-places-page {
+  width: 100%;
+  min-height: 100vh;
+  padding: 45px 16px 80px;
+  background-color: var(--color-page);
+  color: var(--color-text-strong);
+  box-sizing: border-box;
+}
+
+.recent-places-section + .recent-places-section {
+  margin-top: 74px;
+}
+
+.recent-places-title {
+  margin: 0 0 32px;
+  font-size: var(--font-section-title);
+  font-weight: var(--weight-heading);
+  line-height: 1.2;
+  letter-spacing: -0.5px;
+  color: var(--color-text-strong);
+}
+
+.recent-places-list {
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+}
+
+.recent-place-item {
+  display: grid;
+  grid-template-columns: 103px minmax(0, 1fr);
+  column-gap: 20px;
+  cursor: pointer;
+}
+
+.recent-place-thumb {
+  width: 103px;
+  height: 103px;
+  border-radius: 14px;
+  object-fit: cover;
+  display: block;
+  background-color: var(--color-surface-muted);
+}
+
+.recent-place-thumb-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-surface-muted);
+}
+
+.recent-place-info {
+  min-width: 0;
+  padding-top: 1px;
+}
+
+.recent-place-name {
+  margin: 0 0 7px;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.7px;
+  color: var(--color-text-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recent-place-category {
+  margin: 0 0 14px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.3px;
+  color: var(--color-text-muted);
+}
+
+.recent-place-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.recent-place-name a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.recent-place-name a:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.recent-bookmark-button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.recent-route-button {
+  height: 40px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 9px;
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+  cursor: pointer;
+}
+
+.recent-bookmark-button {
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background-color: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.recent-bookmark-button.active {
+  border-color: var(--color-accent-text);
+  background-color: var(--color-accent-soft);
+  color: var(--color-accent-text);
+}
+
+.recent-route-button:focus-visible,
+.recent-bookmark-button:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.recent-places-empty {
+  min-height: calc(100vh - 160px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-muted);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+@media (min-width: 480px) {
+  .recent-places-page {
+    max-width: 390px;
+    margin: 0 auto;
+  }
+}

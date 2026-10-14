@@ -1,0 +1,274 @@
+.admin-inquiry-write-page {
+  min-height: 100vh;
+  background: var(--color-page);
+  padding: 18px 16px 30px;
+  box-sizing: border-box;
+}
+
+.admin-inquiry-back-button {
+  min-height: var(--touch-target);
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 14px;
+  cursor: pointer;
+}
+
+.admin-inquiry-write-card,
+.admin-answer-write-card {
+  background: var(--color-surface);
+  border-radius: 22px;
+  padding: 18px;
+  box-shadow: 0 2px 12px var(--color-shadow);
+}
+
+.admin-answer-write-card {
+  margin-top: 18px;
+}
+
+.admin-inquiry-section-label {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  margin: 0 0 14px;
+}
+
+.admin-inquiry-detail-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.admin-inquiry-detail-header h2 {
+  margin: 0;
+  font-size: var(--font-section-title);
+  font-weight: var(--weight-heading);
+  color: var(--color-text-strong);
+  line-height: 1.45;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-inquiry-detail-header span {
+  font-size: 13px;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.admin-inquiry-customer-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--color-surface-muted);
+  border-radius: 999px;
+  padding: 14px 16px;
+  margin-bottom: 20px;
+}
+
+.admin-inquiry-customer-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.admin-inquiry-customer-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-inquiry-customer-info strong {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--color-text-strong);
+}
+
+.admin-inquiry-customer-info span {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.admin-inquiry-content-box {
+  color: var(--color-text-strong);
+  font-size: 16px;
+  line-height: 1.85;
+  white-space: pre-line;
+}
+
+.admin-inquiry-content-box p {
+  margin: 0 0 14px;
+}
+
+.admin-inquiry-extra-line {
+  font-weight: 500;
+}
+
+.admin-answer-textarea {
+  width: 100%;
+  min-height: 260px;
+  border: none;
+  resize: none;
+  outline: none;
+  font-size: 16px;
+  line-height: 1.7;
+  color: var(--color-text-strong);
+  background: var(--color-input);
+  box-shadow: inset 0 0 0 1px var(--color-border-strong);
+  box-sizing: border-box;
+}
+
+.admin-answer-textarea:focus-visible,
+.admin-answer-submit-button:focus-visible,
+.admin-inquiry-back-button:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.admin-answer-textarea::placeholder {
+  color: var(--color-placeholder);
+}
+
+.admin-answer-done-message {
+  margin: 12px 0 0;
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.admin-answer-submit-button {
+  width: 100%;
+  height: 54px;
+  margin-top: 22px;
+  border: none;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: var(--font-control);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  box-shadow: 0 10px 20px rgba(25, 168, 244, 0.18);
+}
+
+.admin-answer-submit-button:disabled {
+  background: var(--color-disabled-bg);
+  color: var(--color-disabled-text);
+  box-shadow: none;
+  cursor: default;
+}
+
+.admin-inquiry-error-title {
+  margin: 0 0 18px;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--color-text-strong);
+}
+.admin-success-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: var(--color-backdrop);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 22px;
+  box-sizing: border-box;
+}
+
+.admin-success-modal {
+  width: 100%;
+  max-width: 274px;
+  background: var(--color-surface);
+  border-radius: 26px;
+  padding: 34px 25px 25px;
+  box-sizing: border-box;
+  text-align: center;
+  box-shadow: 0 24px 50px var(--color-shadow);
+}
+
+.admin-success-icon-wrap {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--color-accent-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 18px;
+}
+
+.admin-success-icon {
+  width: 30px;
+  height: 30px;
+  display: block;
+  fill: none;
+  stroke: var(--color-on-primary);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 23px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.admin-success-title {
+  margin: 0;
+  font-size: var(--font-section-title);
+  font-weight: var(--weight-heading);
+  color: var(--color-text-strong);
+  letter-spacing: -0.03em;
+}
+
+.admin-success-message {
+  margin: 10px 0 24px;
+  font-size: var(--font-body);
+  line-height: var(--line-body);
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.admin-success-confirm-button {
+  width: 100%;
+  height: 44px;
+  border: none;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: 15px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 9px 18px rgba(25, 168, 244, 0.26);
+}
+
+.admin-success-confirm-button:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}

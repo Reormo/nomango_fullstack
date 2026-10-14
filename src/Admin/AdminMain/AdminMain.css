@@ -1,0 +1,252 @@
+.admin-page,
+.admin-page * {
+  box-sizing: border-box;
+}
+
+.admin-page {
+  width: 100%;
+  min-height: calc(100vh - 82px);
+  padding: 18px 16px 28px;
+  background: var(--color-page);
+}
+
+.admin-dashboard-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 106px;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.3px;
+}
+
+.admin-page-title {
+  margin: 16px 0 0;
+  color: var(--color-text-strong);
+  font-size: var(--font-page-title);
+  font-weight: var(--weight-heading);
+  line-height: var(--line-heading);
+  letter-spacing: -0.6px;
+}
+
+.admin-page-subtitle {
+  margin: 10px 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-body);
+  font-weight: 400;
+  line-height: var(--line-body);
+}
+
+.admin-stat-card {
+  margin-top: 18px;
+  width: 100%;
+  border-radius: 28px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 8px 24px var(--color-shadow);
+  padding: 22px 18px 20px;
+}
+
+.admin-stat-card.large {
+  margin-top: 34px;
+}
+
+.admin-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-card-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.admin-card-label span {
+  color: var(--color-text-muted);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.admin-card-icon-image {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  display: block;
+}
+
+.admin-card-svg-icon {
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-accent);
+}
+
+.admin-growth-badge {
+  min-width: 68px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--color-success-soft);
+  color: var(--color-success);
+  font-size: 16px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-main-value {
+  margin-top: 12px;
+  color: var(--color-text-strong);
+  font-size: 34px;
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -1px;
+}
+
+.admin-bar-chart {
+  margin-top: 28px;
+  height: 112px;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 0 10px 4px;
+}
+
+.admin-bar {
+  flex: 1;
+  border-radius: 18px 18px 0 0;
+  background: var(--color-border-strong);
+}
+
+.admin-bar1 {
+  height: 28px;
+}
+
+.admin-bar2 {
+  height: 44px;
+}
+
+.admin-bar3 {
+  height: 56px;
+}
+
+.admin-bar4 {
+  height: 44px;
+}
+
+.admin-bar5 {
+  height: 68px;
+}
+
+.admin-bar.active {
+  background: var(--color-primary);
+}
+
+.admin-card-footnote {
+  margin: 18px 0 0;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.admin-plus-box {
+  width: 52px;
+  height: 52px;
+  border-radius: 18px;
+  background: var(--color-accent-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.admin-plus-icon {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  display: block;
+}
+
+.admin-progress-panel {
+  margin-top: 22px;
+  border-radius: 20px;
+  background: var(--color-surface-muted);
+  padding: 18px 16px 16px;
+}
+
+.admin-progress-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-progress-header span {
+  color: var(--color-text-muted);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.admin-progress-header strong {
+  color: var(--color-accent-text);
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.admin-progress-track {
+  width: 100%;
+  height: 12px;
+  margin-top: 14px;
+  border-radius: 999px;
+  background: var(--color-surface-muted);
+  overflow: hidden;
+}
+
+.admin-progress-fill {
+  width: 65%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-primary);
+}
+
+@media (max-width: 360px) {
+  .admin-page-title {
+    font-size: var(--font-page-title);
+  }
+
+  .admin-main-value {
+    font-size: 30px;
+  }
+}
+
+.admin-dashboard-labels {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-sample-badge {
+  padding: 5px 9px;
+  border: 1px solid var(--color-accent);
+  border-radius: 999px;
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}

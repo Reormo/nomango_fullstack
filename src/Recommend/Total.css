@@ -1,0 +1,413 @@
+.total-page,
+.total-page * {
+  box-sizing: border-box;
+}
+
+.total-page {
+  width: 100%;
+  max-width: 390px;
+  min-height: calc(100vh - 82px);
+  margin: 0 auto;
+  padding: 22px 14px 120px;
+  background: var(--color-page);
+}
+
+.total-inner,
+.total-intro {
+  width: 100%;
+}
+
+/* 상단 설명 */
+.total-description,
+.total-intro h1 {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: var(--font-page-title);
+  font-weight: var(--weight-heading);
+  line-height: var(--line-heading);
+  letter-spacing: -0.4px;
+  word-break: keep-all;
+}
+
+/* 필터 버튼 */
+.total-filter-row,
+.sort-chip-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 24px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+
+.total-filter-btn,
+.sort-chip {
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.total-filter-btn.active,
+.sort-chip.active {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+  box-shadow: 0 8px 16px rgba(24, 168, 245, 0.22);
+}
+
+/* 카드 리스트 */
+.total-card-list,
+.theme-total-list {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.total-card,
+.theme-total-card {
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+}
+
+/* 이미지 영역 */
+.total-card-image,
+.theme-total-image-wrap {
+  position: relative;
+  width: 100%;
+  height: 172px;
+  overflow: hidden;
+  background-color: var(--color-surface-muted);
+}
+
+.theme-total-image,
+.total-card-image img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+/* 북마크 버튼 */
+.total-bookmark-btn,
+.theme-total-save-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.78);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.total-bookmark-btn.active {
+  background: var(--color-surface-raised);
+}
+
+.bookmark-icon {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.bookmark-icon path {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.total-bookmark-btn.active .bookmark-icon path {
+  fill: #ffffff;
+}
+
+/* 카드 본문 */
+.total-card-body,
+.theme-total-body {
+  padding: 16px 16px 18px;
+}
+
+.total-card-top,
+.theme-total-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.total-card-top h3,
+.theme-total-title-row h3 {
+  margin: 0;
+  font-size: var(--font-card-title);
+  font-weight: var(--weight-heading);
+  color: var(--color-text-strong);
+  letter-spacing: -0.4px;
+}
+
+.total-rating,
+.theme-total-rating {
+  flex-shrink: 0;
+  min-width: 62px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+  font-size: 14px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+.total-location {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.theme-total-address {
+  margin: 8px 0 0;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.total-tag-list,
+.theme-total-tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.total-tag,
+.theme-total-tag {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.total-detail-btn,
+.theme-total-detail-btn {
+  width: 100%;
+  height: 44px;
+  margin-top: 18px;
+  border: none;
+  border-radius: 10px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: var(--font-control);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+/* 목업 이미지 */
+.image-bamboo {
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.08)),
+    repeating-linear-gradient(
+      90deg,
+      #284f13 0 8px,
+      #4d7e1f 8px 18px,
+      #86ba33 18px 26px
+    ),
+    linear-gradient(180deg, #d4f082 0 18%, #79a838 18% 52%, #284f13 52% 100%);
+}
+
+.image-bamboo::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 32%;
+  height: 28%;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, rgba(252, 236, 198, 0) 0%, #e6d8bd 100%);
+  clip-path: polygon(38% 0%, 62% 0%, 80% 100%, 20% 100%);
+}
+
+.image-forest {
+  background:
+    radial-gradient(circle at 65% 12%, rgba(255, 255, 255, 0.9) 0 6%, transparent 7%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0)),
+    repeating-linear-gradient(
+      90deg,
+      #1d2a17 0 10px,
+      #2e4a22 10px 28px,
+      #52763b 28px 34px
+    ),
+    linear-gradient(180deg, #b7e1a3 0 20%, #5c8f47 20% 62%, #24321b 62% 100%);
+}
+
+.image-beach {
+  background: linear-gradient(
+    180deg,
+    #7fd5ff 0 28%,
+    #1aa2d6 28% 62%,
+    #11a0b3 62% 84%,
+    #f4eee5 84% 100%
+  );
+}
+
+.image-beach::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 26%;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.65) 80%,
+    rgba(255, 255, 255, 0.85) 100%
+  );
+}
+
+.image-lake {
+  background:
+    radial-gradient(circle at 50% 28%, rgba(255, 244, 214, 0.9) 0 8%, transparent 9%),
+    linear-gradient(180deg, #b9def0 0 30%, #7db4c9 30% 60%, #436f66 60% 100%);
+}
+
+.image-mountain {
+  background: linear-gradient(180deg, #93d5ff 0 30%, #d9f1ff 30% 45%, #6ba56a 45% 100%);
+}
+
+.image-mountain::before {
+  content: "";
+  position: absolute;
+  inset: 30% 0 0 0;
+  background:
+    linear-gradient(150deg, transparent 0 35%, #4c7057 35% 60%, transparent 60%),
+    linear-gradient(30deg, transparent 0 40%, #35543f 40% 65%, transparent 65%);
+}
+
+.image-market {
+  background: linear-gradient(180deg, #f2d2a0 0 24%, #d76f4a 24% 50%, #6b3a25 50% 100%);
+}
+
+.image-market::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.08) 0 14px, transparent 14px 42px),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.25));
+}
+
+.image-cafe {
+  background: linear-gradient(180deg, #f6e2d1 0 35%, #c98e63 35% 100%);
+}
+
+.image-cafe::before {
+  content: "";
+  position: absolute;
+  left: 18%;
+  top: 24%;
+  width: 64%;
+  height: 48%;
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18) inset;
+}
+
+.image-rooftop {
+  background: linear-gradient(180deg, #ffb87e 0 18%, #f27059 18% 45%, #56497c 45% 100%);
+}
+
+.image-rooftop::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 38%;
+  background:
+    linear-gradient(
+      90deg,
+      #24324f 0 10%,
+      transparent 10% 16%,
+      #1e2a40 16% 28%,
+      transparent 28% 36%,
+      #27304a 36% 48%,
+      transparent 48% 58%,
+      #1f2740 58% 70%,
+      transparent 70% 82%,
+      #23314a 82% 100%
+    );
+}
+
+.image-city {
+  background: linear-gradient(180deg, #7ec0ff 0 28%, #46648d 28% 56%, #13233f 56% 100%);
+}
+
+.image-city::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 40%;
+  background:
+    linear-gradient(
+      90deg,
+      #162745 0 12%,
+      transparent 12% 18%,
+      #10203b 18% 30%,
+      transparent 30% 36%,
+      #1b2c49 36% 54%,
+      transparent 54% 60%,
+      #152744 60% 74%,
+      transparent 74% 80%,
+      #0f213c 80% 100%
+    );
+}
+.theme-total-save-btn { width: var(--touch-target); height: var(--touch-target); }
+
+.total-page .sort-chip { height: var(--touch-target); gap: var(--space-2); font-size: var(--font-body); }
+.total-page .sort-chip svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.total-page .sort-chip[aria-expanded="true"] svg { transform: rotate(180deg); }
+.total-page .sort-chip-row { margin-bottom: var(--space-4); }
+
+.theme-total-card { border-radius: var(--radius-card); }
+
+.total-page .total-sort-summary { margin: 0 0 var(--space-4); color: var(--color-text-muted); font-size: var(--font-body); line-height: var(--line-body); overflow-wrap: anywhere; }
+.total-sort-summary p { margin: 8px 0; }
+.total-sort-summary button { padding: 8px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--color-accent-text); font: inherit; cursor: pointer; min-height: var(--touch-target); }
+.total-distance-summary { display: flex; align-items: center; gap: var(--space-2); }
+.total-distance-summary p { flex: 1; min-width: 0; margin: 0; }
+.total-distance-summary button { flex-shrink: 0; }
+.total-distance-summary[aria-hidden="true"] { visibility: hidden; }
+@media (hover: hover) { .total-sort-summary button:hover { background: var(--color-hover); } }
+.total-result-count { font-size: var(--font-caption); }
+.total-page .total-place-distance { margin: 8px 0 0; color: var(--color-accent-text); font-size: var(--font-body); }
+.total-page .total-pagination { display: flex; gap: 6px; margin-top: 24px; }
+.total-pagination button { flex: 1; min-width: 0; min-height: var(--touch-target); padding: 8px 4px; border: 1px solid var(--color-border-strong); border-radius: 10px; font: inherit; background: var(--color-surface); color: var(--color-text-strong); cursor: pointer; }
+.total-pagination button.active { background: var(--color-primary); color: var(--color-on-primary); border-color: var(--color-primary); }
+.total-pagination button:disabled { color: var(--color-text-muted); background: var(--color-surface-muted); cursor: default; }
+.total-page :is(.sort-chip, .total-pagination button, .total-sort-summary button):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }

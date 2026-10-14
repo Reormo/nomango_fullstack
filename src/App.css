@@ -1,0 +1,375 @@
+:root {
+  color-scheme: light;
+  --app-width: 390px;
+  --footer-height: 70px;
+  --font-caption: 12px;
+  --font-body: 14px;
+  --font-control: 16px;
+  --font-card-title: 16px;
+  --font-toolbar-title: 18px;
+  --font-section-title: 20px;
+  --font-page-title: 24px;
+  --line-body: 1.6;
+  --line-heading: 1.35;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-heading: 700;
+  --control-height: 48px;
+  --touch-target: 44px;
+  --radius-control: 12px;
+  --radius-card: 16px;
+  --radius-dialog: 24px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --modal-width: 440px;
+  --modal-padding: clamp(var(--space-5), 4vw, var(--space-6));
+  --modal-icon-size: 48px;
+  --modal-button-height: var(--control-height);
+  --color-page: #f8fbfd;
+  --color-canvas: #f2f4f7;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f4f7fb;
+  --color-surface-raised: #ffffff;
+  --color-text: #182031;
+  --color-text-strong: #111827;
+  --color-text-muted: #607086;
+  --color-border: #e5e7eb;
+  --color-border-strong: #77869b;
+  --color-hover: #edf4fa;
+  --color-focus: #0879b9;
+  --color-accent: #0da6f2;
+  --color-on-accent: #ffffff;
+  --color-accent-soft: #e9f6fd;
+  --color-input: #ffffff;
+  --color-placeholder: #607086;
+  --color-shadow: rgba(15, 23, 42, 0.1);
+  --color-backdrop: rgba(15, 23, 42, 0.18);
+  --color-primary: #0879b9;
+  --color-primary-hover: #06649a;
+  --color-on-primary: #ffffff;
+  --color-accent-text: #086ca8;
+  --color-danger: #b42318;
+  --color-danger-soft: #fff1f0;
+  --color-danger-fill: #b42318;
+  --color-on-danger: #ffffff;
+  --color-warning: #8a5300;
+  --color-warning-soft: #fff6df;
+  --color-success: #147d51;
+  --color-success-soft: #edf8f1;
+  --color-disabled-bg: #e5ebf1;
+  --color-disabled-text: #64748b;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --color-page: #0f1722;
+  --color-canvas: #0f1722;
+  --color-surface: #17212f;
+  --color-surface-muted: #202c3c;
+  --color-surface-raised: #243244;
+  --color-text: #f1f5f9;
+  --color-text-strong: #f8fafc;
+  --color-text-muted: #aebccd;
+  --color-border: #344255;
+  --color-border-strong: #778aa2;
+  --color-hover: #273649;
+  --color-focus: #55bdf8;
+  --color-accent: #55bdf8;
+  --color-on-accent: #ffffff;
+  --color-accent-soft: #15344a;
+  --color-input: #202c3c;
+  --color-placeholder: #91a2b7;
+  --color-shadow: rgba(2, 6, 12, 0.34);
+  --color-backdrop: rgba(2, 6, 12, 0.68);
+  --color-accent-text: #55bdf8;
+  --color-danger: #ffb4ab;
+  --color-danger-soft: #442b30;
+  --color-warning: #ffd08a;
+  --color-warning-soft: #403420;
+  --color-success: #80d5ab;
+  --color-success-soft: #193c32;
+  --color-disabled-bg: #2b394b;
+  --color-disabled-text: #aebccd;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100%;
+  background: var(--color-page);
+  color: var(--color-text);
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html {
+  overflow-x: clip;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+#root::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+body {
+  min-height: 100vh;
+  font-family: "Pretendard", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: var(--font-control);
+  line-height: var(--line-body);
+  background: var(--color-page);
+  overflow-x: clip;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+
+button,
+input,
+textarea,
+select,
+a {
+  outline-color: var(--color-focus);
+}
+
+:where(button, a, input, textarea, select):focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+:where([role="status"], [role="alert"]) {
+  font-size: var(--font-body);
+  font-weight: 400;
+  line-height: var(--line-body);
+  overflow-wrap: anywhere;
+}
+
+/* Exports keep the established light canvas regardless of the current UI theme. */
+:where(.is-exporting, .route-result-pdf-root) {
+  color-scheme: light;
+  --color-page: #f7f9fc;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f4f7fb;
+  --color-surface-raised: #ffffff;
+  --color-text: #182031;
+  --color-text-strong: #111827;
+  --color-text-muted: #65748a;
+  --color-border: #e5e7eb;
+  --color-border-strong: #77869b;
+  --color-accent: #0da6f2;
+  --color-accent-text: #086ca8;
+  --color-accent-soft: #e9f6fd;
+  --color-input: #ffffff;
+  --color-placeholder: #65748a;
+  --color-danger: #b42318;
+  --color-danger-soft: #fff1f0;
+  --color-warning: #8a5300;
+  --color-warning-soft: #fff6df;
+  --color-success: #147d51;
+  --color-success-soft: #edf8f1;
+  --color-disabled-bg: #e5ebf1;
+  --color-disabled-text: #64748b;
+  --color-shadow: rgba(15, 23, 42, 0.1);
+}
+
+img,
+video,
+canvas,
+svg {
+  max-width: 100%;
+}
+
+.app {
+  width: 100%;
+  max-width: none;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  background: var(--color-page);
+  position: relative;
+  /*
+   * `overflow-x: hidden` turns the flex item into a vertical scroll
+   * container in mobile browsers.  That traps content below the viewport.
+   * Clip only the horizontal axis while letting the document grow vertically.
+   */
+  overflow-x: clip;
+  overflow-y: visible;
+  display: flex;
+  flex-direction: column;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.app::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+.app-content {
+  width: 100%;
+  min-width: 0;
+  flex: 1 0 auto;
+  overflow-x: clip;
+  overflow-y: visible;
+  background: var(--color-page);
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.app-content::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+.app-content.with-footer {
+  padding-bottom: 0;
+}
+
+.route-transition {
+  width: 100%;
+  min-width: 0;
+  min-height: auto;
+  overflow-x: clip;
+  overflow-y: visible;
+  background: var(--color-page);
+  animation: pageFadeUp 0.32s ease both;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.route-transition[data-page-entry="pending"],
+.route-transition[data-page-entry="settled"] {
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
+
+.route-transition::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+@keyframes pageFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* PC에서만 모바일 앱처럼 가운데 고정 */
+@media (min-width: 768px) {
+  body {
+    background: var(--color-page);
+  }
+
+  .app {
+    max-width: var(--app-width);
+    margin: 0 auto;
+    box-shadow: 0 0 24px rgba(0, 0, 0, 0.08);
+  }
+}
+
+/* Only the route fallback stretches. Resolved pages keep their own layout. */
+.app-content:has(> .route-transition > .earth-loading-screen--page) {
+  display: flex;
+  flex-direction: column;
+}
+
+.route-transition:has(> .earth-loading-screen--page) {
+  display: flex;
+  flex: 1;
+}
+
+/* Surfaces and text are themed by their component role, including body portals. */
+
+/* 모션 줄이기 설정 사용자 대응 */
+@media (prefers-reduced-motion: reduce) {
+  .route-transition {
+    animation: none;
+  }
+}
+
+.not-found-page {
+  width: 100%;
+  min-height: calc(100dvh - 152px);
+  padding: 32px 20px;
+  display: grid;
+  place-items: center;
+}
+
+.not-found-card {
+  width: 100%;
+  padding: 32px 24px;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  background: var(--color-surface);
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+.not-found-code {
+  display: block;
+  margin-bottom: 8px;
+  color: #0da6f2;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.not-found-card h1 {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 22px;
+}
+
+.not-found-card p {
+  margin: 12px 0 24px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.not-found-action {
+  min-height: 48px;
+  padding: 0 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+}

@@ -1,0 +1,326 @@
+.landing {
+  width: 100%;
+}
+
+/* 상단 이미지 */
+.landing-hero {
+  width: 100%;
+  border-radius: 24px;
+  overflow: hidden;
+}
+
+.landing-hero img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 24px;
+  object-fit: contain;
+}
+
+.landing .badge {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: 12px;
+  padding: 6px 12px;
+  border-radius: 20px;
+  width: fit-content;
+  margin-bottom: 12px;
+}
+
+.landing .overlay h1 {
+  color: var(--color-on-primary);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+/* 아래 영역 */
+.landing-content {
+  text-align: center;
+  margin-top: 20px;
+}
+
+.landing .blue {
+  color: var(--color-accent-text);
+}
+
+.landing .feature {
+  margin-top: 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* 카드 */
+.landing .card {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+
+  background: var(--color-surface-muted);
+  padding: 16px;
+  border-radius: 16px;
+}
+
+/* 아이콘 박스 */
+.landing .feature .icon-box {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  background: var(--color-accent-soft);
+  border-radius: 12px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.landing .feature .card > div:not(.icon-box) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.landing .icon-box img {
+  width: 24px;
+  height: 24px;
+}
+
+/* 텍스트 */
+.landing .card h3 {
+  color: var(--color-text-strong);
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.landing .card p {
+  font-size: 14px;
+  color: var(--color-text-muted);
+  line-height: 1.4;
+}
+
+/* 공통 버튼 */
+.landing .btn {
+  width: 100%;
+  height: 52px;
+  border-radius: 12px;
+  border: none;
+  font-size: 16px;
+  font-weight: 600;
+  margin-top: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+/* 비활성 */
+.landing .btn.inactive {
+  background-color: var(--color-accent-soft); /* 10% */
+  color: var(--color-accent-text);
+}
+
+/* 활성 */
+.landing .btn.active {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.landing .scroll {
+  margin-top: 16px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+/* 카드 */
+.landing .feature {
+  margin-top: 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.landing .card {
+  background: var(--color-surface-muted);
+  padding: 16px;
+  border-radius: 12px;
+  text-align: left;
+}
+
+/* 랜딩 푸터 */
+.landing-footer {
+  width: 100%;
+  margin-top: 56px;
+  min-height: 205px;
+  padding: 50px 16px 35px;
+  box-sizing: border-box;
+  background: var(--color-surface-muted);
+  text-align: center;
+}
+
+.landing-footer-brand,
+.landing-footer-copyright {
+  margin: 0;
+}
+
+.landing-footer-brand {
+  color: var(--color-accent-text);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.7px;
+}
+
+.landing-footer-copyright {
+  margin-top: 9px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: -0.4px;
+}
+
+.landing-footer-icons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 27px;
+  margin-top: 27px;
+}
+
+.landing-footer-icons img {
+  display: block;
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+/* ================================
+   Landing 2번째 시안처럼 고정
+   기존 CSS 맨 아래에 붙여넣기
+================================ */
+
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+
+/* 전체 화면을 모바일 앱 시안처럼 중앙 고정 */
+.landing {
+  width: 100%;
+  max-width: var(--page-max-width, 430px) !important;
+  min-height: 100vh;
+  margin: 0 auto !important;
+  padding: 16px 0 0 !important;
+  box-sizing: border-box;
+  background: var(--color-page);
+}
+
+/* 상단 이미지 카드 */
+.landing-hero {
+  /* Reduce the whole banner by 6%; keep its natural ratio and centered placement. */
+  width: min(94%, 41.36vh);
+  width: min(94%, 41.36dvh);
+  aspect-ratio: auto !important;
+  border-radius: 0 !important;
+  overflow: visible;
+  margin: 0 auto;
+  box-shadow: none;
+}
+
+/* 문구와 기능 아이콘이 포함된 서비스 소개 원본 전체 표시 */
+.landing-hero img {
+  width: 100% !important;
+  height: auto !important;
+  display: block;
+  border-radius: inherit !important;
+
+  aspect-ratio: auto !important;
+  object-fit: contain !important;
+  object-position: center center !important;
+}
+
+/* 텍스트 영역 */
+.landing-content {
+  margin-top: 24px !important;
+  padding: 0 18px;
+  text-align: center;
+}
+
+.landing-content h2 {
+  margin: 0;
+  font-size: 32px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--color-text-strong);
+}
+
+.landing .blue {
+  color: var(--color-accent-text);
+}
+
+.landing-content p {
+  margin: 22px 0 0;
+  font-size: 16px;
+  line-height: 1.75;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  color: var(--color-text-muted);
+}
+
+/* 버튼은 아래쪽에 자연스럽게 */
+.landing .btn {
+  margin-top: 18px;
+}
+
+/* 작은 모바일 대응 */
+@media (max-width: 360px) {
+  /* Only 2% smaller on narrow phones to preserve the embedded text's readability. */
+  .landing-hero {
+    width: min(98%, 43.12vh);
+    width: min(98%, 43.12dvh);
+  }
+
+  .landing {
+    max-width: var(--page-max-width, 430px) !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  .landing-content h2 {
+    font-size: 30px;
+  }
+
+  .landing-content p {
+    font-size: 15px;
+  }
+}
+
+/*
+ * Desktop widths previously showed two different page backgrounds: the app
+ * column and surrounding document used different colors. Keep the landing
+ * canvas continuous using the active theme without changing other routes.
+ */
+html:has(.landing),
+body:has(.landing),
+#root:has(.landing),
+.app:has(.landing),
+.app-content:has(.landing),
+.route-transition:has(.landing),
+.landing {
+  background: var(--color-page);
+}
+
+@media (min-width: 768px) {
+  .app:has(.landing) {
+    box-shadow: none;
+  }
+}
+
+.landing .btn:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}

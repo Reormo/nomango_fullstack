@@ -1,0 +1,188 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  width: 100%;
+  max-width: 390px;
+  min-height: 82px;
+  margin: 0 auto;
+  padding: 18px 16px;
+
+  box-sizing: border-box;
+  background-color: var(--color-surface);
+
+  /* 페이지랑 같이 움직이게 고정 제거 */
+  position: static;
+  flex-shrink: 0;
+}
+
+.header-side {
+  width: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.header-center {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  cursor: pointer;
+  color: var(--color-text);
+  border-radius: 50%;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.icon-btn:hover,
+.icon-btn:focus-visible {
+  background: var(--color-hover);
+}
+
+.icon-btn:active {
+  transform: scale(0.94);
+}
+
+.header-icon,
+.back-icon {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  display: block;
+}
+
+svg.header-icon,
+svg.back-icon,
+svg.my-icon,
+svg.menu-icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  shape-rendering: geometricPrecision;
+}
+
+.my-icon,
+.menu-icon {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  display: block;
+}
+
+/* 온보딩 로고 */
+.logo {
+  height: 20px;
+  object-fit: contain;
+  display: block;
+}
+
+/* 가운데 로고 */
+.logo-center {
+  height: 20px;
+  object-fit: contain;
+  display: block;
+}
+
+.brand-wordmark {
+  display: inline-block;
+  color: var(--color-text);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.8px;
+  white-space: nowrap;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+.brand-wordmark--blue {
+  color: #0da6f2;
+}
+
+.header-title {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--font-toolbar-title);
+  font-weight: var(--weight-heading);
+  line-height: 1.2;
+  letter-spacing: -0.4px;
+}
+
+.result-title {
+  font-size: var(--font-toolbar-title);
+  font-weight: 700;
+}
+
+.skip-btn {
+  background: none;
+  border: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 7px;
+
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+
+  cursor: pointer;
+}
+
+/* 예전 클래스 남아 있어도 깨지지 않게 */
+.header3 {
+  justify-content: space-between;
+}
+
+.route-result-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 20px;
+  min-width: 90px;
+}
+
+.trash-icon {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+@media (max-width: 360px) {
+  .header {
+    padding: 16px 12px;
+    min-height: 74px;
+  }
+
+  .header-title {
+    font-size: var(--font-toolbar-title);
+  }
+
+  .result-title {
+    font-size: var(--font-toolbar-title);
+  }
+
+  .logo-center {
+    height: 26px;
+  }
+
+  .brand-wordmark {
+    font-size: 20px;
+  }
+}
