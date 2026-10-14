@@ -1,0 +1,343 @@
+.share-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: var(--color-backdrop);
+  backdrop-filter: blur(8px);
+}
+
+.share-modal-sheet {
+  width: min(432px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 28px 30px 34px;
+  border-radius: 34px;
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+  box-shadow: 0 24px 70px var(--color-shadow);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+}
+
+.share-modal-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 28px;
+}
+
+.share-modal-title {
+  margin: 0;
+  font-size: var(--font-section-title);
+  font-weight: var(--weight-heading);
+  line-height: var(--line-heading);
+  letter-spacing: -0.04em;
+  color: var(--color-text-strong);
+}
+
+.share-modal-close {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-strong);
+  transform: translateY(-50%);
+  cursor: pointer;
+  border-radius: 12px;
+}
+
+.share-modal-close svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.share-modal-close:focus-visible,
+.share-modal-action-card:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.share-modal-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.share-modal-action-card {
+  height: auto;
+  padding: 16px 12px;
+  border: 0;
+  border-radius: 17px;
+  background: var(--color-surface-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+
+  min-height: 112px;
+}
+
+.share-modal-action-card:hover {
+  background: var(--color-hover);
+}
+
+.share-modal-action-card:active {
+  transform: translateY(1px);
+}
+
+.share-modal-action-card:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.share-modal-action-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--color-surface-raised);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 18px var(--color-shadow);
+}
+
+.share-modal-action-icon img,
+.share-modal-action-icon svg {
+  display: block;
+  object-fit: contain;
+}
+
+.share-modal-copy-icon {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: var(--color-accent-text);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.share-modal-pdf-icon {
+  width: 34px;
+  height: 34px;
+  fill: none;
+  stroke: var(--color-accent-text);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.share-modal-action-label {
+  font-size: var(--font-control);
+  font-weight: var(--weight-semibold);
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+  color: var(--color-text-strong);
+  white-space: normal;
+
+  overflow-wrap: anywhere;
+}
+
+/* 장소 미리보기 카드 */
+.share-modal-preview-card {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 22px 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  background: var(--color-surface);
+  text-align: center;
+  box-shadow: 0 4px 18px var(--color-shadow);
+}
+
+/* 대표 사진이 있을 때: 사진 왼쪽, 텍스트 오른쪽 */
+.share-modal-preview-card.has-image {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 14px;
+  text-align: left;
+}
+
+/* 대표 사진 */
+.share-modal-preview-image {
+  flex: 0 0 72px !important;
+  width: 72px !important;
+  height: 72px !important;
+  min-width: 72px;
+  max-width: 72px;
+  min-height: 72px;
+  max-height: 72px;
+  border-radius: 14px;
+  object-fit: cover;
+  display: block;
+  background: var(--color-surface-muted);
+}
+
+.share-modal-preview-photo { position: relative; flex-shrink: 0; }
+.share-modal-preview-photo .place-photo-credit { top: 2px; left: 2px; font-size: 10px; padding: 2px 3px; }
+
+/* 오른쪽 텍스트 영역 */
+.share-modal-preview-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.share-modal-preview-title {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -0.04em;
+  color: var(--color-text-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.share-modal-preview-subtitle {
+  margin-top: 3px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.04em;
+  color: var(--color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.share-modal-preview-url {
+  margin-top: 5px;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: 0.06em;
+  color: var(--color-accent-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .share-modal-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .share-modal-sheet {
+    width: 100%;
+    max-height: calc(100dvh - 16px);
+    padding: 26px 28px 32px;
+    padding-bottom: calc(32px + env(safe-area-inset-bottom));
+    border-radius: 30px 30px 0 0;
+  }
+
+  .share-modal-actions {
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .share-modal-action-card {
+    height: auto;
+
+  min-height: 112px;
+
+  gap: 12px;
+
+  padding: 16px 12px;
+}
+
+  .share-modal-action-label {
+    font-size: var(--font-control);
+
+  white-space: normal;
+
+  overflow-wrap: anywhere;
+
+  font-weight: var(--weight-semibold);
+}
+
+  .share-modal-preview-card.has-image {
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .share-modal-preview-image {
+    flex-basis: 64px !important;
+    width: 64px !important;
+    height: 64px !important;
+    min-width: 64px;
+    max-width: 64px;
+    min-height: 64px;
+    max-height: 64px;
+    border-radius: 12px;
+  }
+
+  .share-modal-preview-title {
+    font-size: 15px;
+  }
+
+  .share-modal-preview-subtitle {
+    font-size: 12px;
+  }
+
+  .share-modal-preview-url {
+    font-size: 10px;
+  }
+}
+
+.share-modal-status {
+  padding: 12px 0;
+  line-height: var(--line-body);
+  color: var(--color-text-muted);
+
+  font-size: var(--font-body);
+
+  overflow-wrap: anywhere;
+}
+
+.share-modal-status input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 10px;
+  background: var(--color-input);
+  color: var(--color-text);
+}
+
+.share-modal-status button {
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+  font: inherit;
+}
+
+.share-modal-status input:focus-visible,
+.share-modal-status button:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}

@@ -1,0 +1,501 @@
+.folder-select-backdrop,
+.folder-select-backdrop * {
+  box-sizing: border-box;
+}
+
+.folder-select-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  background: var(--color-backdrop);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow: hidden;
+}
+
+.folder-select-modal {
+  width: 390px;
+  max-width: calc(100vw - 40px);
+  max-height: calc(100dvh - 72px);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-radius: var(--radius-dialog);
+  overflow: hidden;
+  box-shadow: 0 24px 60px var(--color-shadow);
+  display: flex;
+  flex-direction: column;
+}
+
+.folder-select-header {
+  min-height: 64px;
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--color-border);
+  flex-shrink: 0;
+
+  gap: 12px;
+}
+
+.folder-select-header h2 {
+  margin: 0;
+  font-size: var(--font-section-title);
+  font-weight: var(--weight-heading);
+  color: var(--color-text-strong);
+  letter-spacing: -0.04em;
+}
+
+.folder-select-close-btn,
+.folder-create-close-btn {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+}
+
+.folder-select-close-btn svg,
+.folder-create-close-btn svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.folder-select-close-btn:disabled,
+.folder-create-close-btn:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.folder-select-body {
+  padding: 16px 20px;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+}
+
+.folder-select-list {
+  max-height: 288px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.folder-select-list::-webkit-scrollbar {
+  display: none;
+}
+
+.folder-select-option {
+  width: 100%;
+  height: auto;
+  border: 0;
+  background: var(--color-surface);
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 28px;
+  align-items: center;
+  padding: 8px;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.16s ease;
+
+  min-height: 64px;
+
+  border-radius: var(--radius-control);
+}
+
+.folder-select-option + .folder-select-option {
+  margin-top: 9px;
+}
+
+.folder-select-option.selected {
+  background: var(--color-accent-soft);
+}
+
+.folder-select-icon-circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.folder-select-option.selected .folder-select-icon-circle {
+  background: var(--color-accent-soft);
+}
+
+.folder-select-option-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text-strong);
+  font-size: var(--font-card-title);
+  font-weight: var(--weight-heading);
+  letter-spacing: -0.04em;
+  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.folder-select-radio {
+  width: 26px;
+  height: 26px;
+  border: 3px solid var(--color-border-strong);
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: end;
+}
+
+.folder-select-option.selected .folder-select-radio {
+  border-color: var(--color-accent-text);
+}
+
+.folder-select-radio-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--color-accent-text);
+}
+
+.folder-select-create-btn {
+  width: 100%;
+  height: auto;
+  margin-top: 16px;
+  border: 1.5px dashed var(--color-accent-text);
+  background: var(--color-surface);
+  color: var(--color-accent-text);
+  font-size: var(--font-control);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  letter-spacing: -0.04em;
+
+  min-height: var(--control-height);
+
+  border-radius: var(--radius-control);
+
+  padding: 10px 12px;
+}
+
+.folder-select-create-btn:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.folder-select-footer {
+  min-height: auto;
+  padding: 16px 20px;
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+
+  flex-wrap: wrap;
+}
+
+.folder-select-cancel-btn,
+.folder-select-save-btn {
+  min-width: 86px;
+  height: auto;
+  border: 0;
+  border-radius: var(--radius-control);
+  font-size: var(--font-control);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  letter-spacing: -0.04em;
+
+  min-height: var(--control-height);
+
+  padding: 10px 16px;
+
+  overflow-wrap: anywhere;
+}
+
+.folder-select-cancel-btn {
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+}
+
+.folder-select-save-btn {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  box-shadow: 0 8px 18px var(--color-shadow);
+}
+
+.folder-select-cancel-btn:disabled,
+.folder-select-save-btn:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.folder-create-modal {
+  width: 390px;
+  max-width: calc(100vw - 40px);
+  max-height: calc(100dvh - 72px);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-radius: var(--radius-dialog);
+  overflow: hidden;
+  box-shadow: 0 24px 60px var(--color-shadow);
+  display: flex;
+  flex-direction: column;
+}
+
+.folder-create-header {
+  min-height: 72px;
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+
+  gap: 12px;
+}
+
+.folder-create-header h2 {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: var(--font-section-title);
+  font-weight: var(--weight-heading);
+  letter-spacing: -0.06em;
+}
+
+.folder-create-form {
+  min-height: 0;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.folder-create-body {
+  padding: 0 20px 20px;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.folder-create-body::-webkit-scrollbar {
+  display: none;
+}
+
+.folder-create-label {
+  display: block;
+  margin: 0 0 8px;
+  color: var(--color-text-muted);
+  font-size: var(--font-body);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.04em;
+}
+
+.folder-create-description-label {
+  margin-top: 20px;
+}
+
+.folder-create-input-box,
+.folder-create-textarea-box {
+  width: 100%;
+  border: 1.5px solid var(--color-border-strong);
+  background: var(--color-input);
+  box-shadow: 0 4px 10px var(--color-shadow);
+  display: flex;
+  color: var(--color-text-muted);
+}
+
+.folder-create-input-box {
+  height: var(--control-height);
+  border-radius: var(--radius-control);
+  align-items: center;
+  padding: 0 12px;
+  gap: 12px;
+}
+
+.folder-create-input-box.error {
+  border-color: var(--color-danger);
+}
+
+.folder-create-textarea-box {
+  min-height: 104px;
+  border-radius: var(--radius-control);
+  align-items: flex-start;
+  padding: 12px;
+  gap: 12px;
+}
+
+.folder-create-input-icon,
+.folder-create-textarea-icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.folder-create-textarea-icon {
+  margin-top: 2px;
+}
+
+.folder-create-input-box input,
+.folder-create-textarea-box textarea {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--color-text-strong);
+  font-family: inherit;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+
+  line-height: var(--line-body);
+}
+
+.folder-create-input-box input {
+  height: 100%;
+  font-size: var(--font-control);
+}
+
+.folder-create-textarea-box textarea {
+  min-height: 52px;
+  resize: none;
+  font-size: var(--font-control);
+  line-height: 1.35;
+}
+
+.folder-create-input-box input::placeholder,
+.folder-create-textarea-box textarea::placeholder {
+  color: var(--color-placeholder);
+  font-weight: 700;
+}
+
+.folder-create-error {
+  margin: 6px 0 0 20px;
+  color: var(--color-danger);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.folder-create-feedback {
+  margin: 12px 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-body);
+  line-height: var(--line-body);
+  overflow-wrap: anywhere;
+}
+
+.folder-create-footer {
+  min-height: auto;
+  padding: 16px 20px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-shrink: 0;
+
+  flex-wrap: wrap;
+}
+
+.folder-create-cancel-btn,
+.folder-create-submit-btn {
+  height: auto;
+  border: 0;
+  border-radius: var(--radius-control);
+  font-size: var(--font-control);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  letter-spacing: -0.04em;
+
+  min-height: var(--control-height);
+}
+
+.folder-create-cancel-btn {
+  min-width: 84px;
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+.folder-create-submit-btn {
+  min-width: 120px;
+  padding: 0 24px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  box-shadow: 0 8px 18px var(--color-shadow);
+}
+
+.folder-create-cancel-btn:disabled,
+.folder-create-submit-btn:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.folder-select-modal button:focus-visible,
+.folder-create-modal button:focus-visible,
+.folder-create-input-box:focus-within,
+.folder-create-textarea-box:focus-within {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.folder-select-option:hover {
+  background: var(--color-hover);
+}
+
+.folder-select-option.selected:hover {
+  background: var(--color-accent-soft);
+}
+
+.folder-create-body > button {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+  border-color: var(--color-border-strong);
+}
+
+.folder-select-save-btn:not(:disabled):hover,
+.folder-create-submit-btn:not(:disabled):hover {
+  background: var(--color-primary-hover);
+}
+
+.folder-select-save-btn:disabled,
+.folder-create-submit-btn:disabled {
+  background: var(--color-disabled-bg);
+  color: var(--color-disabled-text);
+  box-shadow: none;
+  opacity: 1;
+}
+
+@media (max-width: 480px) {
+  .folder-select-backdrop {
+    align-items: center;
+    padding: 20px;
+  }
+
+  .folder-select-modal {
+    width: 380px;
+    max-width: calc(100vw - 40px);
+    border-radius: var(--radius-dialog);
+  }
+
+  .folder-create-modal {
+    width: 380px;
+    max-width: calc(100vw - 40px);
+    border-radius: var(--radius-dialog);
+  }
+}

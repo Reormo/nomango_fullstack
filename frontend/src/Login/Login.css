@@ -1,0 +1,350 @@
+.login,
+.login * {
+  box-sizing: border-box;
+}
+
+.login {
+  color: var(--color-text);
+  width: 100%;
+  max-width: 430px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: clamp(14px, 4vw, 24px);
+  background: var(--color-page);
+}
+
+/* 카드 */
+.login-card {
+  width: 100%;
+  max-width: 360px;
+  background: var(--color-surface-muted);
+  padding: clamp(16px, 4.5vw, 24px);
+  border-radius: 20px;
+}
+
+/* 헤더 */
+.login-header {
+  text-align: center;
+  margin-bottom: clamp(14px, 4vw, 20px);
+}
+
+.login-header h2 {
+  font-size: clamp(20px, 5vw, 24px);
+  font-weight: 700;
+  margin: 0 0 6px;
+  color: var(--color-text-strong);
+}
+
+.login-header p {
+  margin: 0;
+  font-size: clamp(12px, 3.4vw, 14px);
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+/* 아이콘 */
+.login .icon-circle {
+  width: clamp(50px, 14vw, 62px);
+  height: clamp(50px, 14vw, 62px);
+  background: var(--color-accent-soft);
+  border-radius: 50%;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  margin: 0 auto 10px;
+}
+
+.login .icon-circle img {
+  width: clamp(24px, 7vw, 30px);
+  height: clamp(24px, 7vw, 30px);
+  object-fit: contain;
+}
+
+/* 입력 */
+.login .input-group {
+  margin-bottom: clamp(10px, 3vw, 14px);
+}
+
+.login .input-group label {
+  display: block;
+  margin-bottom: 5px;
+  font-size: clamp(13px, 3.5vw, 14px);
+  color: var(--color-text-strong);
+}
+
+.login .input-group input {
+  color: var(--color-text);
+  width: 100%;
+  height: clamp(42px, 12vw, 48px);
+
+  border-radius: 15px;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-input);
+
+  padding: 0 12px;
+  font-size: var(--font-control);
+  outline: none;
+}
+
+.login .input-group input:focus {
+  border-color: var(--color-focus);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* 비밀번호 */
+.login .password-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.login .password-box input {
+  padding-right: 42px;
+}
+
+.login .eye-icon {
+  color: var(--color-text-muted);
+  position: absolute;
+  right: 2px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.login .eye-icon svg {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.login-field-error,
+.login-submit-error {
+  margin: 6px 2px 0;
+  color: var(--color-danger);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.login-submit-error {
+  margin: -6px 2px 14px;
+  text-align: center;
+}
+
+/* 옵션 */
+.login-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  font-size: clamp(12px, 3.3vw, 13px);
+  margin-bottom: clamp(12px, 3.5vw, 16px);
+}
+
+.login-options label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.login .link {
+  color: var(--color-accent-text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* 버튼 */
+.login-btn {
+  width: 100%;
+  height: clamp(48px, 13vw, 56px);
+
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+
+  border: none;
+  border-radius: 10px;
+
+  font-size: var(--font-control);
+  font-weight: var(--weight-semibold);
+
+  margin-bottom: clamp(12px, 3.5vw, 16px);
+  cursor: pointer;
+}
+
+/* 회원가입 */
+.login .signup {
+  text-align: center;
+  font-size: clamp(13px, 3.5vw, 14px);
+  color: var(--color-text);
+}
+
+.login .signup a {
+  color: var(--color-accent-text);
+  font-weight: bold;
+  cursor: pointer;
+}
+
+/* 구분선 */
+.login .divider {
+  text-align: center;
+  margin: clamp(14px, 4vw, 18px) 0;
+  color: var(--color-text-muted);
+  font-size: clamp(12px, 3.3vw, 13px);
+}
+
+/* 소셜 */
+.login .social {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+
+.login .kakao,
+.login .google {
+  flex: 1;
+  min-width: 0;
+  height: clamp(42px, 12vw, 48px);
+
+  border-radius: 10px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  font-size: clamp(13px, 3.5vw, 14px);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.login .kakao {
+  background: #fee500;
+  color: #111827;
+  border: none;
+}
+
+.login .google {
+  background: #ffffff;
+  color: #202124;
+  border: 1px solid #dadce0;
+}
+
+.login .google:hover {
+  background: #f8fafd;
+}
+
+/* 소셜 버튼 아이콘 */
+.login .kakao img,
+.login .google img {
+  width: clamp(16px, 4.5vw, 18px);
+  height: clamp(16px, 4.5vw, 18px);
+  object-fit: contain;
+}
+
+/* 390px 이하 모바일 */
+@media (max-width: 390px) {
+  .login {
+    max-width: 100%;
+    padding: 16px;
+  }
+
+  .login-card {
+    max-width: 100%;
+    border-radius: 18px;
+  }
+}
+
+/* 아주 작은 모바일 */
+@media (max-width: 340px) {
+  .login {
+    padding: 12px;
+  }
+
+  .login-card {
+    padding: 14px;
+    border-radius: 16px;
+  }
+
+  .login-options {
+    font-size: 11px;
+    gap: 8px;
+  }
+
+  .login .social {
+    gap: 8px;
+  }
+
+  .login .kakao,
+  .login .google {
+    font-size: 12px;
+  }
+}
+
+/* 높이가 낮은 기기 대응 */
+@media (max-height: 700px) {
+  .login {
+    align-items: flex-start;
+    padding-top: 24px;
+    padding-bottom: 24px;
+  }
+}
+
+/* PC에서 모바일 앱처럼 보이게 */
+@media (min-width: 768px) {
+  .login {
+    max-width: var(--app-width, 390px);
+  }
+
+  .login-card {
+    max-width: 340px;
+  }
+}
+
+.login .input-group input::placeholder {
+  color: var(--color-placeholder);
+  opacity: 1;
+}
+
+.login .input-group input[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+
+.login-options input {
+  accent-color: var(--color-primary);
+}
+
+.login-btn:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.login-btn:disabled {
+  background: var(--color-disabled-bg);
+  color: var(--color-disabled-text);
+  cursor: not-allowed;
+}
+
+.login .eye-icon:focus-visible,
+.login .link:focus-visible,
+.login .signup a:focus-visible,
+.login-btn:focus-visible,
+.login .kakao:focus-visible,
+.login .google:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}

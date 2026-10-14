@@ -1,0 +1,4 @@
+/photos/
+/ui/dist/
+/query-cache/
+*.log
