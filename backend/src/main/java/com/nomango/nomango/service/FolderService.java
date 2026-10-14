@@ -1,0 +1,88 @@
+package com.nomango.nomango.service;
+
+import com.nomango.nomango.dto.FolderResponseDto;
+import com.nomango.nomango.dto.PlaceResponseDto;
+import com.nomango.nomango.entity.Folder;
+import com.nomango.nomango.entity.Place;
+import com.nomango.nomango.entity.SavedPlace;
+import com.nomango.nomango.entity.User;
+import com.nomango.nomango.repository.FolderRepository;
+import com.nomango.nomango.repository.PlaceRepository;
+import com.nomango.nomango.repository.SavedPlaceRepository;
+import com.nomango.nomango.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class FolderService {
+    private final FolderRepository folderRepository;
+    private final SavedPlaceRepository savedPlaceRepository;
+    private final UserRepository userRepository;
+    private final PlaceRepository placeRepository;
+
+    public void createFolder(String email, String name) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("폴더 이름을 입력해주세요.");
+        }
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("유저를 찾을 수 없습니다."));
+        folderRepository.save(new Folder(name.trim(), user));
+    }
+
+    public void savePlaceToFolder(String email, Long folderId, Long placeId) {
+        Folder folder = getOwnedFolder(folderId, email);
+        Place place = placeRepository.findById(placeId)
+                .orElseThrow(() -> new IllegalArgumentException("장소를 찾을 수 없습니다."));
+
+        if (savedPlaceRepository.existsByFolderIdAndPlaceId(folderId, placeId)) {
+            return;
+        }
+
+        savedPlaceRepository.save(new SavedPlace(folder, place));
+    }
+
+    public void deleteSavedPlace(String email, Long folderId, Long placeId) {
+        getOwnedFolder(folderId, email);
+
+        if (!savedPlaceRepository.existsByFolderIdAndPlaceId(folderId, placeId)) {
+            throw new IllegalArgumentException("폴더에 저장되지 않은 장소입니다.");
+        }
+
+        savedPlaceRepository.deleteByFolderIdAndPlaceId(folderId, placeId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PlaceResponseDto> getPlacesInFolder(String email, Long folderId) {
+        return getOwnedFolder(folderId, email).getSavedPlaces().stream()
+                .map(sp -> PlaceResponseDto.fromEntity(sp.getPlace()))
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<FolderResponseDto> getMyFolders(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("유저를 찾을 수 없습니다."));
+        return folderRepository.findByUser(user).stream()
+                .map(f -> new FolderResponseDto(f.getId(), f.getName()))
+                .collect(Collectors.toList());
+    }
+
+    private Folder getOwnedFolder(Long folderId, String email) {
+        Folder folder = folderRepository.findById(folderId)
+                .orElseThrow(() -> new IllegalArgumentException("폴더를 찾을 수 없습니다."));
+
+        if (email == null || folder.getUser() == null || !folder.getUser().getEmail().equals(email)) {
+            throw new AccessDeniedException("해당 폴더에 대한 접근 권한이 없습니다.");
+        }
+
+        return folder;
+    }
+}
