@@ -12,8 +12,9 @@
   box-sizing: border-box;
   background-color: var(--color-surface);
 
-  /* 페이지랑 같이 움직이게 고정 제거 */
-  position: static;
+  position: sticky;
+  top: 0;
+  z-index: 110;
   flex-shrink: 0;
 }
 
