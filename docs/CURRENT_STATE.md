@@ -6,17 +6,16 @@
 ## Current Task
 - 사용자 흐름 개선 로드맵의 1단계 `destination/place data cleanup` 진행 중
 - 1D-A: legacy 장소 유형 코드/API/frontend 의존 제거 및 검증 완료
-- 다음 작업: 1D-B에서 로컬 MySQL의 legacy `place_type` 물리 컬럼을 검증 후 제거
-
+- 1D-B: 로컬 MySQL legacy `place_type` 물리 컬럼 제거 완료
+- 다음 작업: destination/city와 개별 place 데이터 모델 분리 및 country/city 메타데이터 정리
 ## Current Branch
 - `feat/user-flow-foundation`
 - 기능 작업과 검증은 이 브랜치에서 진행한다.
 
 ## Base Commit
-- `f959c90b14f78e6fb808018a3933dc5e7f1180a2`
-- Commit: `feat: 장소 카테고리 재분류 영속화`
-- 위 커밋은 1D-A 작업의 기준 시작점이다.
-
+- `33ff266`
+- Commit: `refactor: legacy placeType 제거`
+- 1D-A 완료 커밋이며, 1D-B DB 정리 작업의 기준 커밋이다.
 ## Completed
 - 작업 트리 정리(로드맵 0단계) 완료
 - 장소 카테고리 enum 도입 및 영속화 완료
@@ -29,6 +28,13 @@
 - legacy frontend category 유틸 및 테스트 제거/교체
 - Source grep 기준 legacy 참조 0건 확인
 
+- 1D-B 완료
+  - 로컬 MySQL `place.place_type` 물리 컬럼 제거
+  - 제거 전 600개 장소의 `place_category` NULL 0건 / invalid 0건 확인
+  - `place_type` 인덱스 및 제약 없음 확인
+  - 제거 후 장소 600개 유지 / `place_category` NULL 0건 확인
+  - repo-wide 실행 코드의 `place_type` / `placeType` 참조 0건 확인
+  - `frontend/scripts/prepare-place-images.cjs`를 `placeCategory` 계약으로 전환
 ## Important Decisions
 - 도쿄/오사카/홍콩/서울/제주는 개별 장소가 아니라 destination/city 개념으로 취급한다.
 - Home은 랜덤 개별 장소가 아니라 destination을 추천한다.
@@ -56,11 +62,10 @@
 - Frontend의 오래된 의존성/Browserslist 경고는 별도 유지보수 작업으로 다룬다.
 
 ## Remaining Work
-1. 1D-B 시작 전 DB audit: `place_category` 유효성, 실제 컬럼/인덱스/제약, 외부 `place_type` 소비 여부 확인
-2. 검증 후 로컬 MySQL의 legacy `place_type` 물리 컬럼 제거
-3. 컬럼 제거 상태에서 backend boot/test 재검증
-4. destination/place 데이터 정리의 나머지 항목 진행: destination/city 분리, domestic/international, country, city
-5. 이후 검색 → Destination Explore → Home → Recommend 순으로 사용자 흐름 개선
-
+1. destination/city와 개별 place 데이터 모델 분리
+2. domestic/international, country, city 메타데이터 정리
+3. 검색 개편
+4. Destination Explore 화면 구현
+5. Home → Recommend → 일정 흐름 순차 개선
 ## Blockers
 - 없음
