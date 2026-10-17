@@ -61,7 +61,7 @@ class PlaceControllerTest {
         mockMvc.perform(get("/api/places"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].name").value("서울숲 공원"))
-                .andExpect(jsonPath("$[0].placeType").value("ATTRACTION"))
+                .andExpect(jsonPath("$[0].placeType").doesNotExist())
                 .andExpect(jsonPath("$[0].placeCategory").value("NATURE"))
                 .andExpect(jsonPath("$[0].placeCategoryLabel").value("자연"));
     }

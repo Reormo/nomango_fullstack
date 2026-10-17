@@ -9,7 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class PlaceCategoryClassifierTest {
 
     @Test
-    void 기존_placeType은_유지하면서_사용자용_분류를_계산한다() {
+    void 기존_placeType은_마이그레이션의_마지막_보조값으로만_사용한다() {
         assertCategory(place("익선동 한옥거리", "FOOD", "RESTAURANT", "한옥 식당과 카페"), PlaceCategory.FOOD);
         assertCategory(place("시그니엘 서울", "HEALING", "HOTEL", "럭셔리 호텔"), PlaceCategory.STAY);
 
@@ -21,8 +21,55 @@ class PlaceCategoryClassifierTest {
 
         assertCategory(place("린쿠 프리미엄 아울렛", "ACTIVITY", "ATTRACTION", "해변가 쇼핑"), PlaceCategory.SHOPPING);
         assertCategory(place("홍콩 디즈니랜드", "ACTIVITY", "ATTRACTION", "대형 테마파크"), PlaceCategory.EXPERIENCE);
+        assertCategory(place("소라니와 온천", "HEALING", "ATTRACTION", "대형 온천 시설"), PlaceCategory.EXPERIENCE);
+        assertCategory(place("스타 페리", "ACTIVITY", "ATTRACTION", "항구를 오가는 페리 체험"), PlaceCategory.EXPERIENCE);
 
         assertCategory(place("도쿄 타워", "PHOTO", "ATTRACTION", "도쿄 대표 랜드마크"), PlaceCategory.LANDMARK);
+    }
+
+    @Test
+    void 기존_샘플에서_발견된_오분류를_우선_보정한다() {
+        assertReclassified(
+                place("오다이바 해변공원", "HEALING", "RESTAURANT", "도쿄만 해변을 따라 쉬는 공원"),
+                PlaceCategory.NATURE
+        );
+        assertReclassified(
+                place("긴자 식스", "ACTIVITY", "RESTAURANT", "긴자의 대형 복합 쇼핑몰"),
+                PlaceCategory.SHOPPING
+        );
+        assertReclassified(
+                place("우메다 공중정원", "PHOTO", "ATTRACTION", "오사카 시내 전망을 보는 전망대"),
+                PlaceCategory.LANDMARK
+        );
+        assertReclassified(
+                place("시텐노지", "HEALING", "ATTRACTION", "일본 최초의 사찰과 전통 정원"),
+                PlaceCategory.CULTURE
+        );
+        assertReclassified(
+                place("센소지", "PHOTO", "ATTRACTION", "도쿄의 대표 사찰과 주변 쇼핑 거리"),
+                PlaceCategory.CULTURE
+        );
+        assertReclassified(
+                place("츠타야 서점 다이칸야마", "HEALING", "ATTRACTION", "서점과 라이프스타일 매장"),
+                PlaceCategory.SHOPPING
+        );
+        assertReclassified(
+                place("도쿄역 마루노우치", "PHOTO", "ATTRACTION", "붉은 벽돌 역사 건축과 도심 산책"),
+                PlaceCategory.LANDMARK
+        );
+        assertReclassified(
+                place("레인보우 브리지", "PHOTO", "ATTRACTION", "도쿄만을 가로지르는 대표 다리"),
+                PlaceCategory.LANDMARK
+        );
+    }
+
+    @Test
+    void 이미_저장된_placeCategory가_있으면_일반_조회에서는_그_값을_우선한다() {
+        Place place = place("테스트 공원", "HEALING", "ATTRACTION", "도심 공원");
+        place.setPlaceCategory(PlaceCategory.CULTURE);
+
+        assertThat(PlaceCategoryClassifier.classify(place)).isEqualTo(PlaceCategory.CULTURE);
+        assertThat(PlaceCategoryClassifier.reclassify(place)).isEqualTo(PlaceCategory.NATURE);
     }
 
     @Test
@@ -53,5 +100,9 @@ class PlaceCategoryClassifierTest {
 
     private static void assertCategory(Place place, PlaceCategory expected) {
         assertThat(PlaceCategoryClassifier.classify(place)).isEqualTo(expected);
+    }
+
+    private static void assertReclassified(Place place, PlaceCategory expected) {
+        assertThat(PlaceCategoryClassifier.reclassify(place)).isEqualTo(expected);
     }
 }

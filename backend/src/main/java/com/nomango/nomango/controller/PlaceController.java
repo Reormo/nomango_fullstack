@@ -24,8 +24,8 @@ public class PlaceController {
 
     // 장소 등록
     @PostMapping
-    public Place createPlace(@RequestBody Place place) {
-        return placeService.createPlace(place);
+    public PlaceResponseDto createPlace(@RequestBody Place place) {
+        return PlaceResponseDto.fromEntity(placeService.createPlace(place));
     }
 
     // 전체 장소 조회

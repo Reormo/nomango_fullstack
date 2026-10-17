@@ -3,6 +3,7 @@ package com.nomango.nomango.service;
 import com.nomango.nomango.dto.PlaceResponseDto;
 import com.nomango.nomango.entity.Place;
 import com.nomango.nomango.repository.PlaceRepository;
+import com.nomango.nomango.util.PlaceCategoryClassifier;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -19,6 +20,9 @@ public class PlaceService {
 
     // 장소 저장
     public Place createPlace(Place place) {
+        if (place.getPlaceCategory() == null) {
+            place.setPlaceCategory(PlaceCategoryClassifier.classify(place));
+        }
         return placeRepository.save(place);
     }
 

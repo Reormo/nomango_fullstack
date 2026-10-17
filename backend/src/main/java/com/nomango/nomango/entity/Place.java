@@ -1,5 +1,6 @@
 package com.nomango.nomango.entity;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 
 @Entity
@@ -24,7 +25,17 @@ public class Place {
 
     private Double longitude;
 
+    /**
+     * Legacy migration source. New UI/API responses use placeCategory instead.
+     * Keep write-only until all existing rows and seed data have been migrated.
+     */
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @Column(name = "place_type")
     private String placeType;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "place_category", length = 32)
+    private PlaceCategory placeCategory;
 
     public Place() {
     }
@@ -99,6 +110,14 @@ public class Place {
 
     public void setLongitude(Double longitude) {
         this.longitude = longitude;
+    }
+
+    public PlaceCategory getPlaceCategory() {
+        return placeCategory;
+    }
+
+    public void setPlaceCategory(PlaceCategory placeCategory) {
+        this.placeCategory = placeCategory;
     }
 
     public String getPlaceType() {

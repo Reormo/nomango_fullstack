@@ -2,6 +2,7 @@ package com.nomango.nomango.service;
 
 import com.nomango.nomango.dto.PlaceResponseDto;
 import com.nomango.nomango.entity.Place;
+import com.nomango.nomango.entity.PlaceCategory;
 import com.nomango.nomango.repository.PlaceRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,6 +27,26 @@ class PlaceServiceTest {
     @BeforeEach
     void setUp() {
         placeService = new PlaceService(placeRepository);
+    }
+
+    @Test
+    void 새_장소는_저장하기_전에_장소_분류를_확정한다() {
+        Place place = new Place(
+                "서울",
+                "서울숲 공원",
+                "HEALING",
+                "도심 속 대형 공원",
+                "서울특별시 성동구",
+                37.5444,
+                127.0374,
+                "ATTRACTION"
+        );
+        when(placeRepository.save(place)).thenReturn(place);
+
+        Place saved = placeService.createPlace(place);
+
+        assertEquals(PlaceCategory.NATURE, saved.getPlaceCategory());
+        verify(placeRepository).save(place);
     }
 
     @Test
