@@ -9,7 +9,8 @@ const place = record => ({ id: record.placeId, name: record.placeName, region: r
 test("same names in different countries use geographic identity; a conflicting stable ID fails closed", () => {
   expect(resolve(place(korea))).toBe(korea);
   expect(resolve(place(america))).toBe(america);
-  expect(resolve({ ...place(america), id: korea.placeId })).toBeNull();
+  expect(resolve({ ...place(america), id: korea.placeId })).toBe(america);
+  expect(resolve({ ...place(america), placeId: korea.placeId })).toBeNull();
   expect(resolve({ ...place(korea), countryCode: "US" })).toBeNull();
   expect(resolve({ ...place(korea), region: "부산" })).toBeNull();
   expect(resolve({ ...place(korea), address: "다른 주소" })).toBeNull();
