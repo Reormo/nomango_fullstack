@@ -1,6 +1,8 @@
 package com.nomango.nomango.dto;
 
 import com.nomango.nomango.entity.Place;
+import com.nomango.nomango.entity.PlaceCategory;
+import com.nomango.nomango.util.PlaceCategoryClassifier;
 import lombok.*;
 
 @Getter
@@ -16,8 +18,12 @@ public class PlaceResponseDto {
     private Double latitude;
     private Double longitude;
     private String placeType;
+    private String placeCategory;
+    private String placeCategoryLabel;
 
     public static PlaceResponseDto fromEntity(Place place) {
+        PlaceCategory category = PlaceCategoryClassifier.classify(place);
+
         return PlaceResponseDto.builder()
                 .id(place.getId())
                 .region(place.getRegion())
@@ -28,6 +34,8 @@ public class PlaceResponseDto {
                 .latitude(place.getLatitude())
                 .longitude(place.getLongitude())
                 .placeType(place.getPlaceType())
+                .placeCategory(category.name())
+                .placeCategoryLabel(category.getLabel())
                 .build();
     }
 }

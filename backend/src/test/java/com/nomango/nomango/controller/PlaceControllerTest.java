@@ -1,6 +1,7 @@
 package com.nomango.nomango.controller;
 
 import com.nomango.nomango.dto.PlaceResponseDto;
+import com.nomango.nomango.entity.Place;
 import com.nomango.nomango.service.PlaceService;
 import com.nomango.nomango.service.RecentSearchService;
 import org.junit.jupiter.api.AfterEach;
@@ -41,6 +42,28 @@ class PlaceControllerTest {
     @AfterEach
     void tearDown() {
         SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void 전체_장소_응답에_사용자용_장소_분류를_포함한다() throws Exception {
+        Place place = new Place(
+                "서울",
+                "서울숲 공원",
+                "HEALING",
+                "도심 속 대형 공원",
+                "서울특별시 성동구",
+                37.5443,
+                127.0374,
+                "ATTRACTION"
+        );
+        when(placeService.getAllPlaces()).thenReturn(List.of(place));
+
+        mockMvc.perform(get("/api/places"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value("서울숲 공원"))
+                .andExpect(jsonPath("$[0].placeType").value("ATTRACTION"))
+                .andExpect(jsonPath("$[0].placeCategory").value("NATURE"))
+                .andExpect(jsonPath("$[0].placeCategoryLabel").value("자연"));
     }
 
     @Test
