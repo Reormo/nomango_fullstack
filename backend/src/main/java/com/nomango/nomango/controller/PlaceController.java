@@ -24,14 +24,16 @@ public class PlaceController {
 
     // 장소 등록
     @PostMapping
-    public Place createPlace(@RequestBody Place place) {
-        return placeService.createPlace(place);
+    public PlaceResponseDto createPlace(@RequestBody Place place) {
+        return PlaceResponseDto.fromEntity(placeService.createPlace(place));
     }
 
     // 전체 장소 조회
     @GetMapping
-    public List<Place> getAllPlaces() {
-        return placeService.getAllPlaces();
+    public List<PlaceResponseDto> getAllPlaces() {
+        return placeService.getAllPlaces().stream()
+                .map(PlaceResponseDto::fromEntity)
+                .toList();
     }
 
     // 장소 검색 및 최근 검색어 기록
@@ -47,8 +49,8 @@ public class PlaceController {
 
     // 특정 장소 조회
     @GetMapping("/{id}")
-    public Place getPlaceById(@PathVariable Long id) {
-        return placeService.getPlaceById(id);
+    public PlaceResponseDto getPlaceById(@PathVariable Long id) {
+        return PlaceResponseDto.fromEntity(placeService.getPlaceById(id));
     }
 
     // 장소 삭제

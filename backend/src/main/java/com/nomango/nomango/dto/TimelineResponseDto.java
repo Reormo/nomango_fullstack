@@ -1,10 +1,13 @@
 package com.nomango.nomango.dto;
 
+import com.nomango.nomango.entity.PlaceCategory;
+
 public class TimelineResponseDto {
 
     private int visitOrder;
     private String placeName;
-    private String placeType;
+    private String placeCategory;
+    private String placeCategoryLabel;
 
     private String arrivalTime;
     private String departureTime;
@@ -19,7 +22,7 @@ public class TimelineResponseDto {
     public TimelineResponseDto(
             int visitOrder,
             String placeName,
-            String placeType,
+            PlaceCategory placeCategory,
             String arrivalTime,
             String departureTime,
             String arrivalDateTime,
@@ -31,7 +34,8 @@ public class TimelineResponseDto {
     ) {
         this.visitOrder = visitOrder;
         this.placeName = placeName;
-        this.placeType = placeType;
+        this.placeCategory = placeCategory.name();
+        this.placeCategoryLabel = placeCategory.getLabel();
         this.arrivalTime = arrivalTime;
         this.departureTime = departureTime;
         this.arrivalDateTime = arrivalDateTime;
@@ -50,8 +54,12 @@ public class TimelineResponseDto {
         return placeName;
     }
 
-    public String getPlaceType() {
-        return placeType;
+    public String getPlaceCategory() {
+        return placeCategory;
+    }
+
+    public String getPlaceCategoryLabel() {
+        return placeCategoryLabel;
     }
 
     public String getArrivalTime() {

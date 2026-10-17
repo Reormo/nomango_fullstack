@@ -85,7 +85,7 @@ class TripPlaceServiceTest {
                 "서울",
                 37.5665,
                 126.9780,
-                "ATTRACTION"
+                null
         );
 
         TripPlace tripPlace = tripPlace(place, 1, true, false);
@@ -118,7 +118,7 @@ class TripPlaceServiceTest {
                 "서울",
                 37.5665,
                 126.9780,
-                "ATTRACTION"
+                null
         );
 
         TripPlace tripPlace = tripPlace(place, 1, false, true);
@@ -149,7 +149,7 @@ class TripPlaceServiceTest {
                 "부산",
                 35.1796,
                 129.0756,
-                "ATTRACTION"
+                null
         );
 
         TripPlace tripPlace = tripPlace(busan, 1, false, false);
@@ -179,7 +179,7 @@ class TripPlaceServiceTest {
                 "서울",
                 37.57,
                 126.98,
-                "ATTRACTION"
+                null
         );
 
         TripPlace tripPlace = tripPlace(place, 1, true, false);
@@ -206,7 +206,7 @@ class TripPlaceServiceTest {
                 "서울",
                 37.5665,
                 126.9780,
-                "ATTRACTION"
+                null
         );
         Place secondPlace = new Place(
                 "SEOUL",
@@ -216,7 +216,7 @@ class TripPlaceServiceTest {
                 "서울",
                 37.5665,
                 126.9780,
-                "ATTRACTION"
+                null
         );
 
         TripPlace first = tripPlace(firstPlace, 1, false, false);
@@ -256,7 +256,7 @@ class TripPlaceServiceTest {
                 "서울",
                 37.5665,
                 126.9780,
-                "ATTRACTION"
+                null
         );
         Place fixedPlace = new Place(
                 "SEOUL",
@@ -266,7 +266,7 @@ class TripPlaceServiceTest {
                 "서울",
                 37.5665,
                 126.9780,
-                "ATTRACTION"
+                null
         );
 
         TripPlace free = tripPlace(freePlace, 2, false, false);
@@ -302,7 +302,7 @@ class TripPlaceServiceTest {
                 "서울",
                 37.5665,
                 126.9780,
-                "ATTRACTION"
+                null
         );
         Place fixedPlace = new Place(
                 "SEOUL",
@@ -312,7 +312,7 @@ class TripPlaceServiceTest {
                 "서울",
                 37.5665,
                 126.9780,
-                "ATTRACTION"
+                null
         );
 
         TripPlace free = tripPlace(freePlace, 2, false, false);

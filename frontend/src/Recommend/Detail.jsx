@@ -347,7 +347,7 @@ const buildDetailTags = (place, special, fallbackPlace) => {
   if (hashTags.length > 0) return hashTags;
 
   const fieldTags = normalizeTags(
-    [place?.region, place?.theme, place?.placeType || place?.category].filter(
+    [place?.region, place?.theme, place?.placeCategoryLabel || place?.placeCategory].filter(
       Boolean
     )
   );
@@ -412,11 +412,10 @@ const normalizePlaceDetail = (place, fallbackPlace) => {
 
   const region = place?.region || fallbackPlace.region || "";
   const theme = place?.theme || place?.themeName || fallbackPlace.theme || "";
-  const placeType =
-    place?.placeType ||
-    place?.category ||
-    place?.categoryName ||
-    fallbackPlace.placeType ||
+  const placeCategory = place?.placeCategory || fallbackPlace.placeCategory || "";
+  const placeCategoryLabel =
+    place?.placeCategoryLabel ||
+    fallbackPlace.placeCategoryLabel ||
     "";
 
   const tags = buildDetailTags(place, special, fallbackPlace);
@@ -433,7 +432,8 @@ const normalizePlaceDetail = (place, fallbackPlace) => {
     image,
     region,
     theme,
-    placeType,
+    placeCategory,
+    placeCategoryLabel,
     tags,
   };
 
@@ -458,7 +458,8 @@ const normalizePlaceDetail = (place, fallbackPlace) => {
     address,
     latitude: toNumber(place?.latitude ?? fallbackPlace.latitude, 0),
     longitude: toNumber(place?.longitude ?? fallbackPlace.longitude, 0),
-    placeType,
+    placeCategory,
+    placeCategoryLabel,
     image,
     rating,
     reviewCount,
@@ -480,7 +481,8 @@ const EMPTY_DETAIL_PLACE = {
   intro: "",
   latitude: 0,
   longitude: 0,
-  placeType: "",
+  placeCategory: "",
+  placeCategoryLabel: "",
   rating: 0,
   reviewCount: 0,
   image: "",
@@ -541,7 +543,8 @@ function Detail() {
       address: detailPlace.address,
       latitude: detailPlace.latitude,
       longitude: detailPlace.longitude,
-      placeType: detailPlace.placeType,
+      placeCategory: detailPlace.placeCategory,
+      placeCategoryLabel: detailPlace.placeCategoryLabel,
       rating: detailPlace.rating,
       image: detailPlace.image,
       tags: detailPlace.tags,
@@ -567,7 +570,8 @@ function Detail() {
     detailPlace.address,
     detailPlace.latitude,
     detailPlace.longitude,
-    detailPlace.placeType,
+    detailPlace.placeCategory,
+    detailPlace.placeCategoryLabel,
     detailPlace.rating,
     detailPlace.image,
     detailPlace.tags,

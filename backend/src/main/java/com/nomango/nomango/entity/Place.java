@@ -24,13 +24,15 @@ public class Place {
 
     private Double longitude;
 
-    private String placeType;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "place_category", length = 32)
+    private PlaceCategory placeCategory;
 
     public Place() {
     }
 
     public Place(String region, String name, String theme, String description,
-                 String address, Double latitude, Double longitude, String placeType) {
+                 String address, Double latitude, Double longitude, PlaceCategory placeCategory) {
         this.region = region;
         this.name = name;
         this.theme = theme;
@@ -38,7 +40,7 @@ public class Place {
         this.address = address;
         this.latitude = latitude;
         this.longitude = longitude;
-        this.placeType = placeType;
+        this.placeCategory = placeCategory;
     }
 
     public Long getId() {
@@ -101,11 +103,12 @@ public class Place {
         this.longitude = longitude;
     }
 
-    public String getPlaceType() {
-        return placeType;
+    public PlaceCategory getPlaceCategory() {
+        return placeCategory;
     }
 
-    public void setPlaceType(String placeType) {
-        this.placeType = placeType;
+    public void setPlaceCategory(PlaceCategory placeCategory) {
+        this.placeCategory = placeCategory;
     }
+
 }

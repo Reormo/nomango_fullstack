@@ -8,6 +8,7 @@ import useSessionKey from "../utils/useSessionKey";
 import { getAuthSnapshot } from "../utils/authState";
 import { requireList } from "../api/responseContract";
 import { toApiTheme } from "../utils/placeTheme";
+import { getPlaceCategoryLabel } from "../utils/placeCategory";
 import usePlaceSaving from "../utils/usePlaceSaving";
 import PlaceSavingFeedback, { PlaceSaveModal } from "../components/PlaceSavingFeedback";
 import "./Total.css";
@@ -55,12 +56,9 @@ const normalizeTags = (tags) => {
 
 const normalizePlace = (place) => {
   const id = place.id || place.placeId || place.destinationId;
-  const placeType =
-    place.placeType ||
-    place.category ||
-    place.categoryName ||
-    place.type ||
-    "명소";
+  const placeCategory = place.placeCategory || "";
+  const placeCategoryLabel =
+    place.placeCategoryLabel || getPlaceCategoryLabel(placeCategory, "명소");
 
   return {
     id,
@@ -80,7 +78,8 @@ const normalizePlace = (place) => {
     latitude: readCoordinates(place)?.latitude ?? null,
     longitude: readCoordinates(place)?.longitude ?? null,
     region: String(place.region || ""),
-    placeType,
+    placeCategory,
+    placeCategoryLabel,
     theme: place.theme || place.themeName || "",
     rating: validRating(place.rating ?? place.score ?? place.avgRating),
     image:

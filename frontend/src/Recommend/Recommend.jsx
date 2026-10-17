@@ -8,6 +8,7 @@ import useSessionKey from "../utils/useSessionKey";
 import { getAuthSnapshot } from "../utils/authState";
 import { requireList } from "../api/responseContract";
 import { toApiTheme } from "../utils/placeTheme";
+import { getPlaceCategoryLabel } from "../utils/placeCategory";
 import usePlaceSaving from "../utils/usePlaceSaving";
 import PlaceSavingFeedback, { PlaceSaveModal } from "../components/PlaceSavingFeedback";
 import "./Recommend.css";
@@ -82,34 +83,21 @@ const normalizeTags = (tags) => {
 };
 
 const getTabType = (place) => {
-  const rawType = String(
-    place.tabType ||
-      place.category ||
-      place.categoryName ||
-      place.type ||
-      place.placeType ||
-      ""
-  );
+  const categoryLabel =
+    place.placeCategoryLabel ||
+    getPlaceCategoryLabel(place.placeCategory, "");
 
-  if (rawType.includes("맛") || rawType.toLowerCase().includes("restaurant")) {
-    return "맛집";
-  }
-
-  if (
-    rawType.includes("숙") ||
-    rawType.toLowerCase().includes("stay") ||
-    rawType.toLowerCase().includes("hotel")
-  ) {
-    return "숙소";
-  }
-
-  return rawType || "명소";
+  if (categoryLabel === "맛집") return "맛집";
+  if (categoryLabel === "숙박") return "숙소";
+  return categoryLabel || "명소";
 };
 
 const normalizePlace = (place, selectedTheme, index = 0) => {
   const theme = place.theme || place.themeName || selectedTheme;
   const tabType = getTabType(place);
-  const placeType = place.placeType || place.category || tabType;
+  const placeCategory = place.placeCategory || "";
+  const placeCategoryLabel =
+    place.placeCategoryLabel || getPlaceCategoryLabel(placeCategory, tabType);
   const id = place.id ?? place.placeId ?? place.destinationId ?? `place-${index}`;
 
   return {
@@ -132,8 +120,9 @@ const normalizePlace = (place, selectedTheme, index = 0) => {
     longitude: Number(place.longitude ?? 0),
     rating: optionalNumber(place.rating ?? place.score ?? place.avgRating),
     reviewCount: place.reviewCount || place.reviewsCount || place.reviewCnt || 0,
-    badge: place.badge || place.badgeText || placeType || "PLACE",
-    placeType,
+    badge: place.badge || place.badgeText || placeCategoryLabel || "PLACE",
+    placeCategory,
+    placeCategoryLabel,
     tabType,
     image:
       place.image ||
@@ -143,7 +132,7 @@ const normalizePlace = (place, selectedTheme, index = 0) => {
       place.photoUrl ||
       "",
     tags: normalizeTags(
-      place.tags || place.hashtags || [theme, placeType].filter(Boolean)
+      place.tags || place.hashtags || [theme, placeCategoryLabel].filter(Boolean)
     ),
     originalData: place,
   };

@@ -1,9 +1,9 @@
 # Noman-Go Backend API 명세서
 
-> 기준: `fix/google-authorize-error` 브랜치의 Controller, DTO, SecurityConfig,
+> 기준: `feat/user-flow-foundation` 브랜치의 Controller, DTO, SecurityConfig,
 > GlobalExceptionHandler 및 직접 연결된 Service 구현
 >
-> 최종 확인일: 2026-09-28
+> 최종 확인일: 2026-10-18
 > 이 문서는 희망 설계가 아니라 현재 구현된 요청·응답 계약을 설명한다.
 
 ## 1. 공통 사항
@@ -484,7 +484,8 @@ state, 동일 이메일의 기존 계정 충돌.
   {
     "visitOrder": 1,
     "placeName": "성산일출봉",
-    "placeType": "ATTRACTION",
+    "placeCategory": "LANDMARK",
+    "placeCategoryLabel": "명소",
     "arrivalTime": "10:25",
     "departureTime": "11:25",
     "arrivalDateTime": "2026-10-03T10:25",
@@ -511,7 +512,8 @@ day offset은 해당 여행 일차 기준 날짜로부터 지난 날짜 수다. 
   "latitude": 33.4581,
   "longitude": 126.9425,
   "address": "제주특별자치도 서귀포시",
-  "placeType": "ATTRACTION",
+  "placeCategory": "LANDMARK",
+  "placeCategoryLabel": "명소",
   "day": 1,
   "visitOrder": 1,
   "isStartPoint": false,
@@ -530,7 +532,7 @@ day offset은 해당 여행 일차 기준 날짜로부터 지난 날짜 수다. 
 
 `POST /api/places` — 관리자
 
-요청과 응답에 JPA `Place` 엔티티를 직접 사용한다.
+요청은 JPA `Place` 엔티티로 역직렬화하며 응답은 `PlaceResponse`를 사용한다.
 
 ```json
 {
@@ -541,17 +543,17 @@ day offset은 해당 여행 일차 기준 날짜로부터 지난 날짜 수다. 
   "address": "제주특별자치도 서귀포시",
   "latitude": 33.4581,
   "longitude": 126.9425,
-  "placeType": "ATTRACTION"
+  "placeCategory": "LANDMARK"
 }
 ```
 
-성공: `200 OK`, 생성된 `Place`. `id`는 DB에서 생성된다.
+성공: `200 OK`, 생성된 `PlaceResponse`. `id`는 DB에서 생성된다.
 
 ### 6.2 전체 장소 조회
 
 `GET /api/places` — 사용자
 
-성공: `200 OK`, `Place[]`.
+성공: `200 OK`, `PlaceResponse[]`.
 
 ### 6.3 장소 검색
 
@@ -567,7 +569,7 @@ day offset은 해당 여행 일차 기준 날짜로부터 지난 날짜 수다. 
 
 `GET /api/places/{id}` — 사용자
 
-성공: `200 OK`, `Place`. 존재하지 않으면 `400`이다. 현재 이 API 자체는 최근 본
+성공: `200 OK`, `PlaceResponse`. 존재하지 않으면 `400`이다. 현재 이 API 자체는 최근 본
 장소를 기록하지 않는다.
 
 ### 6.5 장소 삭제
@@ -583,7 +585,10 @@ day offset은 해당 여행 일차 기준 날짜로부터 지난 날짜 수다. 
 `region`, `theme`은 모두 선택이다. 둘 다 있으면 AND, 하나만 있으면 해당 조건,
 둘 다 없으면 전체 장소를 반환한다. 두 필터는 완전 일치다. 응답은 `Place[]`다.
 
-### 6.7 Place/PlaceResponse
+### 6.7 PlaceResponse 및 장소 카테고리
+
+`/api/places`, `/api/places/search`, `/api/places/{id}`, `/api/recent-places`,
+`/api/folders/{folderId}/places`의 장소 응답은 `PlaceResponse` 계약을 사용한다.
 
 | 필드 | 타입 | 설명 |
 |---|---|---|
@@ -595,9 +600,18 @@ day offset은 해당 여행 일차 기준 날짜로부터 지난 날짜 수다. 
 | `address` | string | 주소 |
 | `latitude` | number | 위도 |
 | `longitude` | number | 경도 |
-| `placeType` | string | 장소 유형 |
+| `placeCategory` | string | 장소 카테고리 enum 이름 |
+| `placeCategoryLabel` | string | 사용자 표시용 한국어 카테고리 |
 
-서버 코드에는 `theme`과 `placeType`을 제한하는 enum 또는 입력 검증이 없다.
+`placeCategory`는 `LANDMARK`, `CULTURE`, `NATURE`, `FOOD`, `SHOPPING`,
+`EXPERIENCE`, `STAY` 중 하나다. `placeCategoryLabel`은 각각 `명소`, `문화`,
+`자연`, `맛집`, `쇼핑`, `체험`, `숙박`으로 내려간다.
+
+`POST /api/places` 요청에서 `placeCategory`를 생략하면 서버가 장소명·테마·설명
+등을 기준으로 카테고리를 분류해 저장한다. `theme`은 별도 enum으로 제한하지 않는다.
+
+`GET /api/recommendations`는 현재 JPA `Place[]`를 직접 반환한다. 이 응답에도
+저장된 `placeCategory`는 포함되지만 `placeCategoryLabel`은 포함되지 않는다.
 
 ## 7. 최근 검색 및 최근 장소 API
 

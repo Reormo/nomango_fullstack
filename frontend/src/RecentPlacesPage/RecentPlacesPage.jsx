@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import useReadQuery from "../utils/useReadQuery"; import useSessionKey from "../utils/useSessionKey"; import { getAuthSnapshot } from "../utils/authState"; import usePlaceSaving from "../utils/usePlaceSaving"; import PlaceSavingFeedback, { PlaceSaveModal } from "../components/PlaceSavingFeedback"; import PlacePhoto from "../components/PlacePhoto"; import { getPlaceTypeLabel } from "../utils/placeType";
+import useReadQuery from "../utils/useReadQuery"; import useSessionKey from "../utils/useSessionKey"; import { getAuthSnapshot } from "../utils/authState"; import usePlaceSaving from "../utils/usePlaceSaving"; import PlaceSavingFeedback, { PlaceSaveModal } from "../components/PlaceSavingFeedback"; import PlacePhoto from "../components/PlacePhoto";
 import { getRecentPlacesApi } from "../api/placeApi";
 import "./RecentPlacesPage.css";
 
@@ -16,7 +16,8 @@ function RecentPlacesPage() {
     title: place.title || place.name || place.placeName || "이름 없는 장소",
     desc: place.desc || place.address || "주소 정보 없음", address: place.address || place.desc || "주소 정보 없음",
     image: place.image || place.imageUrl || place.thumbnailUrl || place.thumbnail || place.thumb || place.photoUrl || "",
-    placeType: place.placeType || place.category || place.type || "",
+    placeCategory: place.placeCategory || "",
+    placeCategoryLabel: place.placeCategoryLabel || "장소",
     viewedAt: place.viewedAt && Number.isFinite(Date.parse(place.viewedAt)) ? place.viewedAt : null,
   })), [query.data]);
   const groupedPlaces = useMemo(() => groupPlacesByDate(recentPlaces), [recentPlaces]);
@@ -86,7 +87,7 @@ function RecentPlacesPage() {
                       <h3 className="recent-place-name"><Link to={`/detail?id=${encodeURIComponent(place.id)}`} onClick={event => event.stopPropagation()}>{place.name}</Link></h3>
 
                       <p className="recent-place-category">
-                        {getPlaceTypeLabel(place.placeType)}
+                        {place.placeCategoryLabel}
                       </p>
 
                       <div className="recent-place-actions">

@@ -12,6 +12,7 @@ import com.nomango.nomango.repository.PlaceRepository;
 import com.nomango.nomango.repository.TripPlaceRepository;
 import com.nomango.nomango.repository.TripRepository;
 import com.nomango.nomango.util.MapRoutingUtil;
+import com.nomango.nomango.util.PlaceCategoryClassifier;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -564,7 +565,7 @@ public class TripPlaceService {
             timeline.add(new TimelineResponseDto(
                     tripPlace.getVisitOrder(),
                     tripPlace.getPlace().getName(),
-                    tripPlace.getPlace().getPlaceType(),
+                    PlaceCategoryClassifier.classify(tripPlace.getPlace()),
                     arrivalTime.toLocalTime().toString(),
                     departureTime.toLocalTime().toString(),
                     arrivalTime.toString(),
@@ -738,7 +739,7 @@ public class TripPlaceService {
                 place.getLatitude(),
                 place.getLongitude(),
                 place.getAddress(),
-                place.getPlaceType(),
+                PlaceCategoryClassifier.classify(place),
                 tripPlace.getDay(),
                 tripPlace.getVisitOrder(),
                 tripPlace.getIsStartPoint(),

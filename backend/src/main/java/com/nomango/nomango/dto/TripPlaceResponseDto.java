@@ -1,5 +1,7 @@
 package com.nomango.nomango.dto;
 
+import com.nomango.nomango.entity.PlaceCategory;
+
 import java.time.LocalTime;
 
 public class TripPlaceResponseDto {
@@ -11,7 +13,8 @@ public class TripPlaceResponseDto {
     private Double latitude;
     private Double longitude;
     private String address;
-    private String placeType;
+    private String placeCategory;
+    private String placeCategoryLabel;
     private int day;
     private int visitOrder;
     private Boolean isStartPoint;
@@ -30,7 +33,7 @@ public class TripPlaceResponseDto {
             Double latitude,
             Double longitude,
             String address,
-            String placeType,
+            PlaceCategory placeCategory,
             int day,
             int visitOrder,
             Boolean isStartPoint,
@@ -48,7 +51,8 @@ public class TripPlaceResponseDto {
         this.latitude = latitude;
         this.longitude = longitude;
         this.address = address;
-        this.placeType = placeType;
+        this.placeCategory = placeCategory.name();
+        this.placeCategoryLabel = placeCategory.getLabel();
         this.day = day;
         this.visitOrder = visitOrder;
         this.isStartPoint = isStartPoint;
@@ -88,8 +92,12 @@ public class TripPlaceResponseDto {
         return address;
     }
 
-    public String getPlaceType() {
-        return placeType;
+    public String getPlaceCategory() {
+        return placeCategory;
+    }
+
+    public String getPlaceCategoryLabel() {
+        return placeCategoryLabel;
     }
 
     public int getDay() {

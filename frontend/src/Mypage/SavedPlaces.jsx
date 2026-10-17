@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import api from "../api/api";
 import "./SavedPlaces.css";
-import useReadQuery from "../utils/useReadQuery"; import { requireList } from "../api/responseContract"; import PlacePhoto from "../components/PlacePhoto"; import { getPlaceTypeLabel } from "../utils/placeType"; import { useSavedPlaces } from "../Context/SavedPlacesContext"; import { readSavedFolderSnapshot } from "../utils/useFolderSavedPlaces";
+import useReadQuery from "../utils/useReadQuery"; import { requireList } from "../api/responseContract"; import PlacePhoto from "../components/PlacePhoto"; import { useSavedPlaces } from "../Context/SavedPlacesContext"; import { readSavedFolderSnapshot } from "../utils/useFolderSavedPlaces";
 import useSessionKey from "../utils/useSessionKey";
 import { getAuthSnapshot } from "../utils/authState";
 import InputDialog from "../components/InputDialog";
@@ -186,9 +186,9 @@ const normalizeFolderPlace = (record = {}, index = 0) => {
     getTextValue(place.address, place.location, place.roadAddress, place.region) ||
     "위치 정보 없음";
 
-  const placeType =
-    getTextValue(place.placeType, place.theme, place.category, place.categoryName) ||
-    "저장 장소";
+  const placeCategory = getTextValue(place.placeCategory);
+  const placeCategoryLabel =
+    getTextValue(place.placeCategoryLabel) || "장소";
 
   const rating =
     getNumberValue(place.rating, place.score, place.reviewScore);
@@ -204,9 +204,9 @@ const normalizeFolderPlace = (record = {}, index = 0) => {
     name: title,
     placeName: title,
     address,
-    placeType,
+    placeCategory,
+    placeCategoryLabel,
     rating: rating === null ? null : rating % 1 === 0 ? rating.toFixed(1) : String(rating),
-    placeTypeLabel: getPlaceTypeLabel(placeType),
     image: getPlaceImage({ ...place, title, address }, index),
     latitude,
     longitude,
@@ -376,7 +376,7 @@ function SavedPlacesContent() {
                   <span className="place-photo-frame saved-place-image"><PlacePhoto place={place} src={place.image} alt={place.title} className="place-photo-frame-image" /></span>
 
                   <div className="saved-place-body">
-                    <span className="saved-place-type">{place.placeTypeLabel}</span>
+                    <span className="saved-place-type">{place.placeCategoryLabel}</span>
 
                     <h2>{place.title}</h2>
 

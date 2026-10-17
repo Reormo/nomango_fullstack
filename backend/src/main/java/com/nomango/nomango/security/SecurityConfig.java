@@ -16,6 +16,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.filter.CorsFilter;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
 import java.util.Arrays;
 import java.util.List;
@@ -48,12 +49,20 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        PathPatternRequestMatcher.Builder paths =
+                PathPatternRequestMatcher.withDefaults();
+
         http
                 .csrf(csrf -> csrf.disable())
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .sessionManagement(session ->
+                        session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+
+                        .requestMatchers(
+                                paths.matcher(HttpMethod.OPTIONS, "/**")
+                        ).permitAll()
+
                         .requestMatchers(
                                 "/api/auth/**",
                                 "/api/email/**",
@@ -62,15 +71,47 @@ public class SecurityConfig {
                                 "/v3/api-docs/**",
                                 "/swagger-ui.html"
                         ).permitAll()
+
+                        .requestMatchers(
+                                paths.matcher(HttpMethod.GET, "/api/places"),
+                                paths.matcher(HttpMethod.GET, "/api/places/search"),
+                                paths.matcher(HttpMethod.GET, "/api/places/{placeId}"),
+                                paths.matcher(HttpMethod.GET, "/api/places/{placeId}/reviews"),
+                                paths.matcher(HttpMethod.GET, "/api/recommendations")
+                        ).permitAll()
+
                         .requestMatchers("/api/inquiries/admin/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/places", "/api/places/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/places", "/api/places/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PATCH, "/api/places", "/api/places/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/places", "/api/places/**").hasRole("ADMIN")
+
+                        .requestMatchers(
+                                paths.matcher(HttpMethod.POST, "/api/places"),
+                                paths.matcher(HttpMethod.POST, "/api/places/{placeId}")
+                        ).hasRole("ADMIN")
+
+                        .requestMatchers(
+                                paths.matcher(HttpMethod.PUT, "/api/places"),
+                                paths.matcher(HttpMethod.PUT, "/api/places/**")
+                        ).hasRole("ADMIN")
+
+                        .requestMatchers(
+                                paths.matcher(HttpMethod.PATCH, "/api/places"),
+                                paths.matcher(HttpMethod.PATCH, "/api/places/**")
+                        ).hasRole("ADMIN")
+
+                        .requestMatchers(
+                                paths.matcher(HttpMethod.DELETE, "/api/places"),
+                                paths.matcher(HttpMethod.DELETE, "/api/places/**")
+                        ).hasRole("ADMIN")
+
                         .anyRequest().authenticated()
                 )
-                .addFilterBefore(new CorsFilter(corsConfigurationSource()), UsernamePasswordAuthenticationFilter.class)
-                .addFilterBefore(new JwtFilter(jwtProvider, userRepository), UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(
+                        new CorsFilter(corsConfigurationSource()),
+                        UsernamePasswordAuthenticationFilter.class
+                )
+                .addFilterBefore(
+                        new JwtFilter(jwtProvider, userRepository),
+                        UsernamePasswordAuthenticationFilter.class
+                );
 
         return http.build();
     }
