@@ -4,77 +4,63 @@
 > Secret은 기록하지 않는다.
 
 ## Current Task
-- Noman-Go 사용자 흐름/UX 개선 착수 전 개발 기반 정리
-- AI Development Harness 1.1.1 프로젝트별 초기 설정
-- 다음 기능 작업 후보: `feat/user-flow-foundation`
+- 사용자 흐름 개선 로드맵의 1단계 `destination/place data cleanup` 진행 중
+- 1D-A: legacy 장소 유형 코드/API/frontend 의존 제거 및 검증 완료
+- 다음 작업: 1D-B에서 로컬 MySQL의 legacy `place_type` 물리 컬럼을 검증 후 제거
 
 ## Current Branch
-- `main`
-- Harness 초기 설정 커밋 후 기능 브랜치를 생성한다.
+- `feat/user-flow-foundation`
+- 기능 작업과 검증은 이 브랜치에서 진행한다.
 
 ## Base Commit
-- `3ffc26c74572764d6dbf090e03e6372b64349754`
-- Commit: `chore: IDE 설정 파일 제외`
+- `f959c90b14f78e6fb808018a3933dc5e7f1180a2`
+- Commit: `feat: 장소 카테고리 재분류 영속화`
+- 위 커밋은 1D-A 작업의 기준 시작점이다.
 
 ## Completed
-- `nomango_fullstack`에 `frontend/`와 `backend/` 통합
-- Java 17 실행 환경 확인
-- Backend Gradle test 성공
-- Frontend `npm ci` 성공
-- Local MySQL 8.4 연결 성공
-- Backend `localhost:8080` 실행 성공
-- Frontend `localhost:3000` 실행 성공
-- AI Development Harness 1.1.1 설치 완료
+- 작업 트리 정리(로드맵 0단계) 완료
+- 장소 카테고리 enum 도입 및 영속화 완료
+- 600개 seed/DB 장소를 7개 카테고리로 재분류 완료: `LANDMARK/CULTURE/NATURE/FOOD/SHOPPING/EXPERIENCE/STAY`
+- 대표 보정: 긴자 식스 → `SHOPPING`, 오다이바 해변공원 → `NATURE`
+- Backend Entity/DTO/Service/seed/test에서 legacy 장소 유형 필드 의존 제거
+- 일회성 카테고리 backfill runner 제거
+- Timeline/TripPlace 응답을 `placeCategory` + `placeCategoryLabel`로 전환
+- Frontend 전체를 `placeCategory` + `placeCategoryLabel` 계약으로 전환
+- legacy frontend category 유틸 및 테스트 제거/교체
+- Source grep 기준 legacy 참조 0건 확인
 
 ## Important Decisions
-- `nomango_fullstack`을 프론트엔드/백엔드 통합 개발 및 검증 기준 저장소로 사용한다.
-- Google/Kakao OAuth 연결보다 사용자 흐름과 UX 개선을 우선한다.
-- 프론트만으로 해결되지 않는 사용자 요구사항은 백엔드 변경까지 같은 기능 범위에서 검토한다.
-- 자세한 결정 근거는 `docs/DECISIONS.md` 참고.
-
-## Changed Files
-- Harness installer가 생성한 공통 파일:
-  - `AGENTS.md`
-  - `.harness-version`
-  - `.ai-harness/*`
-- 프로젝트별 초기 설정:
-  - `docs/PROJECT_RULES.md`
-  - `docs/CURRENT_STATE.md`
-  - `docs/DECISIONS.md`
-  - `scripts/verify.ps1`
+- 도쿄/오사카/홍콩/서울/제주는 개별 장소가 아니라 destination/city 개념으로 취급한다.
+- Home은 랜덤 개별 장소가 아니라 destination을 추천한다.
+- Home/Search/Recommend는 Destination Explore 화면으로 수렴한다.
+- 장소 카테고리는 `LANDMARK/CULTURE/NATURE/FOOD/SHOPPING/EXPERIENCE/STAY`만 사용한다.
+- 장소 상세의 핵심 액션은 `저장`과 `기존 일정에 추가`다.
+- 지도 열기는 국내 KakaoMap, 해외 Google Maps를 사용하고 좌표를 우선한다.
+- AI 역할은 일정 생성이 아니라 사용자가 선택한 장소의 `AI 동선 최적화`다.
+- Hibernate `ddl-auto=update`에 컬럼 삭제를 맡기지 않는다.
+- DB의 legacy `place_type` 물리 컬럼 제거는 별도 1D-B 작업으로 진행한다.
 
 ## Verification
-- Harness 설치 직후 검사:
-  - 0 failures
-  - 2 warnings: PROJECT_RULES template placeholder, project verification script missing
-- Backend:
-  - `.\gradlew.bat test` 성공
-  - `.\gradlew.bat bootRun` 성공
-  - MySQL 연결 및 Tomcat 8080 시작 확인
-- Frontend:
-  - `npm ci` 성공
-  - `npm start` 성공
-  - `html2pdf.js` source map warning 1개 존재
-- Harness 프로젝트별 설정 완료 후 `check-harness.ps1`를 다시 실행해야 한다.
+- Backend: `.\gradlew.bat test` 성공
+- Frontend: `npm test -- --watchAll=false` 성공 — 75 test suites, 551 tests passed
+- Frontend: `npm run build` 성공 (`Compiled successfully`)
+- Repository: `git diff --check` 성공
+- `backend/src/main`, `backend/src/test`, `frontend/src` legacy source grep 0건
 
 ## Known Issues / Drift
-- Header/Footer가 스크롤과 함께 사라진다.
-- Home의 추천 목록은 현재 개인화 추천이 아니다.
-- Home에 주변 탐색 CTA가 있으나 Search에서 실제 nearby 조회는 아직 지원하지 않는다.
-- 일부 AI/실시간 관련 문구가 실제 구현 수준보다 강하다.
-- 온보딩과 랜딩의 첫 진입 흐름이 중복된다.
-- `/schedule`과 `/my-schedule` 역할이 중복된다.
-- 저장 장소에서 일정 생성으로 이어지는 흐름이 약하다.
-- 일부 일정 화면에 하드코딩 좌표/fallback 데이터가 남아 있다.
-- Frontend에는 오래된 의존성 경고와 audit 취약점이 있으며 별도 유지보수 작업으로 다룬다.
+- 로컬 MySQL 스키마에는 아직 legacy `place_type` 물리 컬럼이 남아 있다.
+- `GET /api/recommendations`는 아직 JPA `Place[]`를 직접 반환하며 `placeCategoryLabel`이 없다.
+- destination/city와 개별 place의 데이터 모델 분리는 아직 완료되지 않았다.
+- 국내/해외, country, city 메타데이터 정리는 아직 남아 있다.
+- Header/Footer 고정, Home/Search/Recommend UX 개편 등 후속 로드맵 작업이 남아 있다.
+- Frontend의 오래된 의존성/Browserslist 경고는 별도 유지보수 작업으로 다룬다.
 
 ## Remaining Work
-- Harness 프로젝트별 설정 패치 적용
-- `check-harness.ps1`에서 warning 0개 확인
-- Harness 초기 설정 커밋
-- `feat/user-flow-foundation` 브랜치 생성
-- 사용자 흐름 기반 개선 착수
-- 실제 서비스 반영 전 원본 프론트/백엔드 배포 저장소 동기화 절차 확인
+1. 1D-B 시작 전 DB audit: `place_category` 유효성, 실제 컬럼/인덱스/제약, 외부 `place_type` 소비 여부 확인
+2. 검증 후 로컬 MySQL의 legacy `place_type` 물리 컬럼 제거
+3. 컬럼 제거 상태에서 backend boot/test 재검증
+4. destination/place 데이터 정리의 나머지 항목 진행: destination/city 분리, domestic/international, country, city
+5. 이후 검색 → Destination Explore → Home → Recommend 순으로 사용자 흐름 개선
 
 ## Blockers
 - 없음

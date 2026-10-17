@@ -26,7 +26,8 @@
     "address": "서울특별시 성동구",
     "latitude": 37.5444,
     "longitude": 127.0374,
-    "placeType": "ATTRACTION"
+    "placeCategory": "NATURE",
+    "placeCategoryLabel": "자연"
   }
 ]
 ```

@@ -39,7 +39,7 @@ class PlaceServiceTest {
                 "서울특별시 성동구",
                 37.5444,
                 127.0374,
-                "ATTRACTION"
+                null
         );
         when(placeRepository.save(place)).thenReturn(place);
 
@@ -59,7 +59,7 @@ class PlaceServiceTest {
                 "서울특별시 성동구",
                 37.5444,
                 127.0374,
-                "관광지"
+                null
         );
         when(placeRepository.searchByKeyword("서울 숲")).thenReturn(List.of(place));
 

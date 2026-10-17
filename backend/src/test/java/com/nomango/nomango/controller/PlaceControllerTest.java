@@ -54,14 +54,13 @@ class PlaceControllerTest {
                 "서울특별시 성동구",
                 37.5443,
                 127.0374,
-                "ATTRACTION"
+                null
         );
         when(placeService.getAllPlaces()).thenReturn(List.of(place));
 
         mockMvc.perform(get("/api/places"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].name").value("서울숲 공원"))
-                .andExpect(jsonPath("$[0].placeType").doesNotExist())
                 .andExpect(jsonPath("$[0].placeCategory").value("NATURE"))
                 .andExpect(jsonPath("$[0].placeCategoryLabel").value("자연"));
     }

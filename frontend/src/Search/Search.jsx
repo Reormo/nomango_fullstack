@@ -409,9 +409,9 @@ function Search() {
                 className="search-result-image"
               />
             </div>
-            <div className="search-result-copy"><span className="search-result-region">{place.region || place.placeType || "장소"}</span><span className="popular-text">{place.name}</span>
+            <div className="search-result-copy"><span className="search-result-region">{place.region || place.placeCategoryLabel || "장소"}</span><span className="popular-text">{place.name}</span>
               <span className="search-result-address">{place.address || "주소 정보 없음"}</span></div>
-            <button type="button" className="place-photo-card-action" aria-label={`${place.region || place.placeType || "장소"} ${place.name} ${place.address || "주소 정보 없음"}`} onClick={() => handleResultClick(place)} />
+            <button type="button" className="place-photo-card-action" aria-label={`${place.region || place.placeCategoryLabel || "장소"} ${place.name} ${place.address || "주소 정보 없음"}`} onClick={() => handleResultClick(place)} />
           </article>)}
         </div>
         {totalPages > 1 && <nav className="search-pagination" aria-label="장소 목록 페이지">

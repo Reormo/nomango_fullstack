@@ -25,6 +25,10 @@ public final class PlaceCategoryClassifier {
             Map.entry("레인보우 브리지", PlaceCategory.LANDMARK)
     );
 
+    private static final String[] STAY_NAME_KEYWORDS = {
+            "호텔", "리조트", "호스텔", "게스트하우스", "료칸", "펜션", "모텔", "풀빌라"
+    };
+
     private static final String[] LANDMARK_NAME_KEYWORDS = {
             "타워", "전망대", "브리지", "교차로", "스카이워크", "skywalk"
     };
@@ -58,6 +62,10 @@ public final class PlaceCategoryClassifier {
             "forest", "lake", "waterfall", "island"
     };
 
+    private static final String[] STAY_TEXT_KEYWORDS = {
+            "호텔", "리조트", "숙소", "숙박", "호스텔", "게스트하우스", "료칸", "펜션", "풀빌라"
+    };
+
     private static final String[] CULTURE_TEXT_KEYWORDS = {
             "박물관", "미술관", "궁궐", "사찰", "사원", "신궁", "신사", "성당",
             "수도원", "요새", "유적", "문화유산", "museum", "gallery", "temple",
@@ -83,7 +91,7 @@ public final class PlaceCategoryClassifier {
     };
 
     private static final String[] FOOD_TEXT_KEYWORDS = {
-            "맛집", "먹거리", "길거리 음식", "레스토랑", "음식점", "카페 거리",
+            "맛집", "먹거리", "길거리 음식", "레스토랑", "음식점", "식당", "카페",
             "미식", "푸드코트"
     };
 
@@ -99,29 +107,17 @@ public final class PlaceCategoryClassifier {
             return place.getPlaceCategory();
         }
 
-        return reclassify(place);
-    }
-
-    public static PlaceCategory reclassify(Place place) {
-        if (place == null) {
-            return PlaceCategory.LANDMARK;
-        }
-
-        String placeType = normalize(place.getPlaceType());
-        if ("hotel".equals(placeType)) {
-            return PlaceCategory.STAY;
-        }
-
         String name = normalize(place.getName());
         PlaceCategory override = NAME_OVERRIDES.get(name);
         if (override != null) {
             return override;
         }
 
-        String text = normalize(
-                safe(place.getName()) + " " + safe(place.getDescription())
-        );
+        String text = normalize(safe(place.getName()) + " " + safe(place.getDescription()));
 
+        if (containsAny(name, STAY_NAME_KEYWORDS)) {
+            return PlaceCategory.STAY;
+        }
         if (containsAny(name, LANDMARK_NAME_KEYWORDS)) {
             return PlaceCategory.LANDMARK;
         }
@@ -144,6 +140,9 @@ public final class PlaceCategoryClassifier {
             return PlaceCategory.FOOD;
         }
 
+        if (containsAny(text, STAY_TEXT_KEYWORDS)) {
+            return PlaceCategory.STAY;
+        }
         if (containsAny(text, CULTURE_TEXT_KEYWORDS)) {
             return PlaceCategory.CULTURE;
         }
@@ -157,10 +156,6 @@ public final class PlaceCategoryClassifier {
             return PlaceCategory.NATURE;
         }
         if (containsAny(text, FOOD_TEXT_KEYWORDS)) {
-            return PlaceCategory.FOOD;
-        }
-
-        if ("restaurant".equals(placeType)) {
             return PlaceCategory.FOOD;
         }
 

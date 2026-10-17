@@ -76,7 +76,7 @@ class FolderServiceTest {
                 "서울",
                 37.5,
                 127.0,
-                "ATTRACTION"
+                null
         );
 
         when(folderRepository.findById(1L)).thenReturn(Optional.of(folder));

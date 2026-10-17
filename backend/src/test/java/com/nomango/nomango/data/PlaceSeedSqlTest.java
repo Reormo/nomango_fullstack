@@ -28,7 +28,7 @@ class PlaceSeedSqlTest {
                     + "(-?\\d+(?:\\.\\d+)?),\\s*(-?\\d+(?:\\.\\d+)?),\\s*'([^']+)'\\)"
     );
     private static final Set<String> THEMES = Set.of("ACTIVITY", "FOOD", "HEALING", "PHOTO");
-    private static final Set<String> PLACE_TYPES = Set.of("ATTRACTION", "HOTEL", "RESTAURANT");
+    private static final Set<String> PLACE_CATEGORIES = Set.of("LANDMARK", "CULTURE", "NATURE", "FOOD", "SHOPPING", "EXPERIENCE", "STAY");
 
     @Test
     void 장소_시드의_모든_행이_일관된_형식과_유효한_좌표를_가진다() throws IOException {
@@ -52,7 +52,7 @@ class PlaceSeedSqlTest {
             assertFalse(place.description().isBlank());
             assertFalse(place.address().isBlank());
             assertTrue(THEMES.contains(place.theme()), "허용되지 않은 테마: " + place.theme());
-            assertTrue(PLACE_TYPES.contains(place.placeType()), "허용되지 않은 장소 유형: " + place.placeType());
+            assertTrue(PLACE_CATEGORIES.contains(place.placeCategory()), "허용되지 않은 장소 카테고리: " + place.placeCategory());
             assertTrue(place.latitude() >= -90.0 && place.latitude() <= 90.0,
                     "위도 범위 오류: " + place.name());
             assertTrue(place.longitude() >= -180.0 && place.longitude() <= 180.0,
@@ -63,19 +63,21 @@ class PlaceSeedSqlTest {
     }
 
     @Test
-    void 도쿄_시드는_폐업_장소와_잘못된_호텔_분류를_포함하지_않는다() throws IOException {
+    void 도쿄_시드는_폐업_장소를_제외하고_최종_장소_카테고리를_반영한다() throws IOException {
         Map<String, SeedPlace> tokyoPlaces = parsePlaces(readSeedSql()).stream()
                 .filter(place -> place.region().equals("도쿄"))
                 .collect(Collectors.toMap(SeedPlace::name, Function.identity()));
 
         assertFalse(tokyoPlaces.containsKey("오에도 온천 모노가타리"));
         assertFalse(tokyoPlaces.containsKey("셔틀 도쿄 시티 호텔"));
-        assertEquals("HOTEL", requirePlace(tokyoPlaces, "호텔 친잔소 도쿄").placeType());
-        assertEquals("ATTRACTION", requirePlace(tokyoPlaces, "도쿄 토요스 만요클럽").placeType());
-        assertEquals("ATTRACTION", requirePlace(tokyoPlaces, "도쿄 도청 전망대").placeType());
-        assertEquals("ATTRACTION", requirePlace(tokyoPlaces, "이노카시라 온시 공원").placeType());
-        assertEquals("ATTRACTION", requirePlace(tokyoPlaces, "시부야 파르코").placeType());
-        assertEquals("ATTRACTION", requirePlace(tokyoPlaces, "맥셀 아쿠아 파크 시나가와").placeType());
+        assertEquals("STAY", requirePlace(tokyoPlaces, "호텔 친잔소 도쿄").placeCategory());
+        assertEquals("EXPERIENCE", requirePlace(tokyoPlaces, "도쿄 토요스 만요클럽").placeCategory());
+        assertEquals("LANDMARK", requirePlace(tokyoPlaces, "도쿄 도청 전망대").placeCategory());
+        assertEquals("NATURE", requirePlace(tokyoPlaces, "이노카시라 온시 공원").placeCategory());
+        assertEquals("SHOPPING", requirePlace(tokyoPlaces, "시부야 파르코").placeCategory());
+        assertEquals("EXPERIENCE", requirePlace(tokyoPlaces, "맥셀 아쿠아 파크 시나가와").placeCategory());
+        assertEquals("SHOPPING", requirePlace(tokyoPlaces, "긴자 식스").placeCategory());
+        assertEquals("NATURE", requirePlace(tokyoPlaces, "오다이바 해변공원").placeCategory());
     }
 
     private SeedPlace requirePlace(Map<String, SeedPlace> places, String name) {
@@ -121,7 +123,7 @@ class PlaceSeedSqlTest {
             String address,
             double latitude,
             double longitude,
-            String placeType
+            String placeCategory
     ) {
     }
 }
