@@ -1,5 +1,6 @@
 package com.nomango.nomango.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 @Entity
@@ -10,6 +11,10 @@ public class Place {
     private Long id;
 
     private String region;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "destination_id")
+    private Destination destination;
 
     private String name;
 
@@ -53,6 +58,15 @@ public class Place {
 
     public void setRegion(String region) {
         this.region = region;
+    }
+
+    @JsonIgnore
+    public Destination getDestination() {
+        return destination;
+    }
+
+    public void setDestination(Destination destination) {
+        this.destination = destination;
     }
 
     public String getName() {

@@ -7,15 +7,15 @@
 - 사용자 흐름 개선 로드맵의 1단계 `destination/place data cleanup` 진행 중
 - 1D-A: legacy 장소 유형 코드/API/frontend 의존 제거 및 검증 완료
 - 1D-B: 로컬 MySQL legacy `place_type` 물리 컬럼 제거 완료
-- 다음 작업: destination/city와 개별 place 데이터 모델 분리 및 country/city 메타데이터 정리
+- 1E-A: Destination 모델/FK + 15개 destination / 600개 place backfill 완료 (로컬 DB)
+- 다음 작업: 1E-B Destination API + 신규 Place 저장 시 destination 연결 + 프론트 API 계약
+
 ## Current Branch
-- `feat/user-flow-foundation`
+- `feat/destination-place-model`
 - 기능 작업과 검증은 이 브랜치에서 진행한다.
 
 ## Base Commit
-- `33ff266`
-- Commit: `refactor: legacy placeType 제거`
-- 1D-A 완료 커밋이며, 1D-B DB 정리 작업의 기준 커밋이다.
+- `58fd85eda2a56b1623be5467025d13148e71418a` (`main`의 PR #1 병합 커밋)
 ## Completed
 - 작업 트리 정리(로드맵 0단계) 완료
 - 장소 카테고리 enum 도입 및 영속화 완료
@@ -35,6 +35,12 @@
   - 제거 후 장소 600개 유지 / `place_category` NULL 0건 확인
   - repo-wide 실행 코드의 `place_type` / `placeType` 참조 0건 확인
   - `frontend/scripts/prepare-place-images.cjs`를 `placeCategory` 계약으로 전환
+
+- 1E-A 완료 (로컬 DB + 백엔드)
+  - Destination/Scope/Repository, Place.destination 관계 추가
+  - 수동 forward migration으로 15개 destination 생성 및 Place 600개 연결
+  - 연결 누락 0건, region 불일치 0건, FK 확인
+  - `Place.region` 및 기존 조회 API 계약 유지
 ## Important Decisions
 - 도쿄/오사카/홍콩/서울/제주는 개별 장소가 아니라 destination/city 개념으로 취급한다.
 - Home은 랜덤 개별 장소가 아니라 destination을 추천한다.
@@ -44,26 +50,27 @@
 - 지도 열기는 국내 KakaoMap, 해외 Google Maps를 사용하고 좌표를 우선한다.
 - AI 역할은 일정 생성이 아니라 사용자가 선택한 장소의 `AI 동선 최적화`다.
 - Hibernate `ddl-auto=update`에 컬럼 삭제를 맡기지 않는다.
-- DB의 legacy `place_type` 물리 컬럼 제거는 별도 1D-B 작업으로 진행한다.
+- DB의 legacy `place_type` 물리 컬럼 제거는 1D-B에서 완료했다.
+- 1E-A에서는 기존 Place.region을 유지하며 Destination FK만 추가한다.
 
 ## Verification
-- Backend: `.\gradlew.bat test` 성공
+- Backend: `.\gradlew.bat test` 성공 (1D); 1E-A `.\gradlew.bat build` 성공
 - Frontend: `npm test -- --watchAll=false` 성공 — 75 test suites, 551 tests passed
 - Frontend: `npm run build` 성공 (`Compiled successfully`)
 - Repository: `git diff --check` 성공
 - `backend/src/main`, `backend/src/test`, `frontend/src` legacy source grep 0건
 
 ## Known Issues / Drift
-- 로컬 MySQL 스키마에는 아직 legacy `place_type` 물리 컬럼이 남아 있다.
+- 1E-A에서 `destination_id`는 nullable이다. 기존 600건 연결은 완료했지만 신규 Place 저장 연결은 1E-B에서 구현해야 한다.
 - `GET /api/recommendations`는 아직 JPA `Place[]`를 직접 반환하며 `placeCategoryLabel`이 없다.
-- destination/city와 개별 place의 데이터 모델 분리는 아직 완료되지 않았다.
-- 국내/해외, country, city 메타데이터 정리는 아직 남아 있다.
+- Destination/Place 관계의 DB 기반은 도입되었으나 Destination API와 화면 연결은 아직 미완료다.
+- Destination에 countryCode/countryName/scope를 추가했고, 기존 프론트 정적 카탈로그와 API 동기화는 아직 남아 있다.
 - Header/Footer 고정, Home/Search/Recommend UX 개편 등 후속 로드맵 작업이 남아 있다.
 - Frontend의 오래된 의존성/Browserslist 경고는 별도 유지보수 작업으로 다룬다.
 
 ## Remaining Work
-1. destination/city와 개별 place 데이터 모델 분리
-2. domestic/international, country, city 메타데이터 정리
+1. 1E-B: Destination API 및 신규 Place 저장 시 Destination 연결
+2. 기존 프론트 country/destination 카탈로그의 서버 계약 전환
 3. 검색 개편
 4. Destination Explore 화면 구현
 5. Home → Recommend → 일정 흐름 순차 개선
