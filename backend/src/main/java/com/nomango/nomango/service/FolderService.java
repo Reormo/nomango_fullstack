@@ -3,8 +3,8 @@ package com.nomango.nomango.service;
 import com.nomango.nomango.dto.FolderResponseDto;
 import com.nomango.nomango.dto.PlaceResponseDto;
 import com.nomango.nomango.entity.Folder;
+import com.nomango.nomango.entity.FolderSystemType;
 import com.nomango.nomango.entity.Place;
-import com.nomango.nomango.entity.SavedPlace;
 import com.nomango.nomango.entity.User;
 import com.nomango.nomango.repository.FolderRepository;
 import com.nomango.nomango.repository.PlaceRepository;
@@ -38,15 +38,11 @@ public class FolderService {
     }
 
     public void savePlaceToFolder(String email, Long folderId, Long placeId) {
-        Folder folder = getOwnedFolder(folderId, email);
-        Place place = placeRepository.findById(placeId)
+        getOwnedFolder(folderId, email);
+        placeRepository.findById(placeId)
                 .orElseThrow(() -> new IllegalArgumentException("장소를 찾을 수 없습니다."));
-
-        if (savedPlaceRepository.existsByFolderIdAndPlaceId(folderId, placeId)) {
-            return;
-        }
-
-        savedPlaceRepository.save(new SavedPlace(folder, place));
+        // Atomic upsert also handles simultaneous favorite and folder-picker saves.
+        savedPlaceRepository.insertIfAbsent(folderId, placeId);
     }
 
     public void deleteSavedPlace(String email, Long folderId, Long placeId) {
@@ -66,12 +62,15 @@ public class FolderService {
                 .collect(Collectors.toList());
     }
 
-    @Transactional(readOnly = true)
+    // The default folder is provisioned lazily for existing and newly registered users.
+    // This GET path writes once per user (using an atomic DB upsert).
     public List<FolderResponseDto> getMyFolders(String email) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new IllegalArgumentException("유저를 찾을 수 없습니다."));
+        folderRepository.ensureFavoritesFolder(user.getId(), "좋아하는 장소");
         return folderRepository.findByUser(user).stream()
-                .map(f -> new FolderResponseDto(f.getId(), f.getName()))
+                .map(f -> new FolderResponseDto(f.getId(), f.getName(),
+                        f.getSystemType() == FolderSystemType.FAVORITES ? "FAVORITES" : null))
                 .collect(Collectors.toList());
     }
 

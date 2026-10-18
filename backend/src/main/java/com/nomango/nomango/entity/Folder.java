@@ -13,6 +13,10 @@
         private Long id;
         private String name;
 
+        @Enumerated(EnumType.STRING)
+        @Column(name = "system_type", length = 20)
+        private FolderSystemType systemType;
+
         @ManyToOne(fetch = FetchType.LAZY)
         @JoinColumn(name = "user_id")
         private User user;
@@ -21,7 +25,12 @@
         private List<SavedPlace> savedPlaces = new ArrayList<>();
 
         public Folder(String name, User user) {
+            this(name, user, null);
+        }
+
+        public Folder(String name, User user, FolderSystemType systemType) {
             this.name = name;
             this.user = user;
+            this.systemType = systemType;
         }
     }

@@ -14,9 +14,13 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
 
+import java.util.List;
 import java.util.Optional;
+import com.nomango.nomango.entity.FolderSystemType;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -81,11 +85,28 @@ class FolderServiceTest {
 
         when(folderRepository.findById(1L)).thenReturn(Optional.of(folder));
         when(placeRepository.findById(10L)).thenReturn(Optional.of(place));
-        when(savedPlaceRepository.existsByFolderIdAndPlaceId(1L, 10L)).thenReturn(true);
-
         folderService.savePlaceToFolder("owner@example.com", 1L, 10L);
 
+        // The database handles the duplicate, without a racy exists()->save().
+        verify(savedPlaceRepository).insertIfAbsent(1L, 10L);
         verify(savedPlaceRepository, never()).save(any());
+    }
+
+    @Test
+    void creates_a_separate_system_folder_instead_of_reusing_same_named_normal_folder() {
+        ReflectionTestUtils.setField(owner, "id", 8L);
+        Folder ordinary = new Folder("좋아하는 장소", owner);
+        Folder favorite = new Folder("좋아하는 장소", owner, FolderSystemType.FAVORITES);
+        ReflectionTestUtils.setField(ordinary, "id", 1L);
+        ReflectionTestUtils.setField(favorite, "id", 2L);
+        when(userRepository.findByEmail("owner@example.com")).thenReturn(Optional.of(owner));
+        when(folderRepository.findByUser(owner)).thenReturn(List.of(ordinary, favorite));
+
+        var folders = folderService.getMyFolders("owner@example.com");
+
+        verify(folderRepository).ensureFavoritesFolder(8L, "좋아하는 장소");
+        assertEquals(null, folders.get(0).getSystemType());
+        assertEquals("FAVORITES", folders.get(1).getSystemType());
     }
 
     @Test

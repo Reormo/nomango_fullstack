@@ -75,6 +75,7 @@ public class SecurityConfig {
                         .requestMatchers(
                                 paths.matcher(HttpMethod.GET, "/api/places"),
                                 paths.matcher(HttpMethod.GET, "/api/places/search"),
+                                paths.matcher(HttpMethod.GET, "/api/places/engagement"),
                                 paths.matcher(HttpMethod.GET, "/api/places/{placeId}"),
                                 paths.matcher(HttpMethod.GET, "/api/places/{placeId}/reviews"),
                                 paths.matcher(HttpMethod.GET, "/api/recommendations"),
