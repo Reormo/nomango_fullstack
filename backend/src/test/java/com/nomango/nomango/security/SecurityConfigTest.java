@@ -27,7 +27,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(InquiryController.class)
-@Import({SecurityConfig.class, SecurityConfigTest.OpenApiProbeController.class})
+@Import({SecurityConfig.class, SecurityConfigTest.OpenApiProbeController.class,
+        SecurityConfigTest.DestinationProbeController.class})
 @TestPropertySource(properties =
         "app.cors.allowed-origins=http://localhost:3000, https://frontend.example.com")
 class SecurityConfigTest {
@@ -100,6 +101,16 @@ class SecurityConfigTest {
                 .andExpect(status().isOk());
     }
 
+    @Test
+    void guestCanReadDestinationEndpoints() throws Exception {
+        mockMvc.perform(get("/api/destinations"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/destinations/tokyo"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/destinations/tokyo/places"))
+                .andExpect(status().isOk());
+    }
+
     private void mockAuthenticatedUser(String email, Role role) {
         User user = User.builder()
                 .email(email)
@@ -120,5 +131,17 @@ class SecurityConfigTest {
         Map<String, String> openApi() {
             return Map.of("openapi", "test");
         }
+    }
+
+    @RestController
+    static class DestinationProbeController {
+        @GetMapping("/api/destinations")
+        String list() { return "ok"; }
+
+        @GetMapping("/api/destinations/{code}")
+        String detail() { return "ok"; }
+
+        @GetMapping("/api/destinations/{code}/places")
+        String places() { return "ok"; }
     }
 }

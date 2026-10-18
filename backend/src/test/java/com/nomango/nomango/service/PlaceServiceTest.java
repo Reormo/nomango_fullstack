@@ -1,8 +1,11 @@
 package com.nomango.nomango.service;
 
 import com.nomango.nomango.dto.PlaceResponseDto;
+import com.nomango.nomango.entity.Destination;
+import com.nomango.nomango.entity.DestinationScope;
 import com.nomango.nomango.entity.Place;
 import com.nomango.nomango.entity.PlaceCategory;
+import com.nomango.nomango.repository.DestinationRepository;
 import com.nomango.nomango.repository.PlaceRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -11,8 +14,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
@@ -22,17 +27,20 @@ class PlaceServiceTest {
     @Mock
     private PlaceRepository placeRepository;
 
+    @Mock
+    private DestinationRepository destinationRepository;
+
     private PlaceService placeService;
 
     @BeforeEach
     void setUp() {
-        placeService = new PlaceService(placeRepository);
+        placeService = new PlaceService(placeRepository, destinationRepository);
     }
 
     @Test
-    void 새_장소는_저장하기_전에_장소_분류를_확정한다() {
+    void 새_장소는_여행지를_연결하고_저장하기_전에_장소_분류를_확정한다() {
         Place place = new Place(
-                "서울",
+                " 서울 ",
                 "서울숲 공원",
                 "HEALING",
                 "도심 속 대형 공원",
@@ -41,12 +49,36 @@ class PlaceServiceTest {
                 127.0374,
                 null
         );
+        Destination destination = new Destination(
+                "seoul", "서울", "KR", "대한민국", DestinationScope.DOMESTIC
+        );
+        when(destinationRepository.findByName("서울")).thenReturn(Optional.of(destination));
         when(placeRepository.save(place)).thenReturn(place);
 
         Place saved = placeService.createPlace(place);
 
+        assertEquals("서울", saved.getRegion());
+        assertSame(destination, saved.getDestination());
         assertEquals(PlaceCategory.NATURE, saved.getPlaceCategory());
         verify(placeRepository).save(place);
+    }
+
+    @Test
+    void 등록되지_않은_지역은_저장하지_않는다() {
+        Place place = new Place("미등록도시", "테스트 장소", "HEALING", "설명", "주소", 0.0, 0.0, null);
+        when(destinationRepository.findByName("미등록도시")).thenReturn(Optional.empty());
+
+        assertThrows(IllegalArgumentException.class, () -> placeService.createPlace(place));
+        verify(placeRepository, never()).save(any());
+    }
+
+    @Test
+    void 비어_있는_지역은_여행지_조회도_없이_거부한다() {
+        Place place = new Place("  ", "테스트 장소", "HEALING", "설명", "주소", 0.0, 0.0, null);
+
+        assertThrows(IllegalArgumentException.class, () -> placeService.createPlace(place));
+        verifyNoInteractions(destinationRepository);
+        verify(placeRepository, never()).save(any());
     }
 
     @Test

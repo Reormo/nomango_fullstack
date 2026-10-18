@@ -77,7 +77,10 @@ public class SecurityConfig {
                                 paths.matcher(HttpMethod.GET, "/api/places/search"),
                                 paths.matcher(HttpMethod.GET, "/api/places/{placeId}"),
                                 paths.matcher(HttpMethod.GET, "/api/places/{placeId}/reviews"),
-                                paths.matcher(HttpMethod.GET, "/api/recommendations")
+                                paths.matcher(HttpMethod.GET, "/api/recommendations"),
+                                paths.matcher(HttpMethod.GET, "/api/destinations"),
+                                paths.matcher(HttpMethod.GET, "/api/destinations/{code}"),
+                                paths.matcher(HttpMethod.GET, "/api/destinations/{code}/places")
                         ).permitAll()
 
                         .requestMatchers("/api/inquiries/admin/**").hasRole("ADMIN")

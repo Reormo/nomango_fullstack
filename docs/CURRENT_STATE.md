@@ -8,7 +8,8 @@
 - 1D-A: legacy 장소 유형 코드/API/frontend 의존 제거 및 검증 완료
 - 1D-B: 로컬 MySQL legacy `place_type` 물리 컬럼 제거 완료
 - 1E-A: Destination 모델/FK + 15개 destination / 600개 place backfill 완료 (로컬 DB)
-- 다음 작업: 1E-B Destination API + 신규 Place 저장 시 destination 연결 + 프론트 API 계약
+- 1E-B: Destination 공개 조회 API + 신규 Place FK 자동 연결 + 프론트 API 클라이언트 구현
+- 다음 작업: destination 기반 Search UX / Destination Explore 연결
 
 ## Current Branch
 - `feat/destination-place-model`
@@ -41,6 +42,12 @@
   - 수동 forward migration으로 15개 destination 생성 및 Place 600개 연결
   - 연결 누락 0건, region 불일치 0건, FK 확인
   - `Place.region` 및 기존 조회 API 계약 유지
+
+- 1E-B 구현 (API 및 서비스)
+  - Destination 목록/단건/소속 장소 조회 공개 엔드포인트 추가
+  - 신규 Place 생성 시 `region`에 해당하는 Destination 필수 연결
+  - 기존 추천/검색 API와 `Place.region` 호환 유지
+  - 프론트 Destination API 클라이언트 및 회귀 테스트 추가
 ## Important Decisions
 - 도쿄/오사카/홍콩/서울/제주는 개별 장소가 아니라 destination/city 개념으로 취급한다.
 - Home은 랜덤 개별 장소가 아니라 destination을 추천한다.
@@ -61,18 +68,17 @@
 - `backend/src/main`, `backend/src/test`, `frontend/src` legacy source grep 0건
 
 ## Known Issues / Drift
-- 1E-A에서 `destination_id`는 nullable이다. 기존 600건 연결은 완료했지만 신규 Place 저장 연결은 1E-B에서 구현해야 한다.
+- `destination_id` DB 컬럼은 아직 nullable이다. 기존 600건과 신규 Place 생성 시 FK 연결은 되지만, DB 자체 NOT NULL 강제는 후속 검증 후 진행한다.
 - `GET /api/recommendations`는 아직 JPA `Place[]`를 직접 반환하며 `placeCategoryLabel`이 없다.
-- Destination/Place 관계의 DB 기반은 도입되었으나 Destination API와 화면 연결은 아직 미완료다.
+- Destination API는 마련했지만 Home/Search/Recommend의 UI 및 기존 프론트 정적 카탈로그는 아직 서버 API로 전환하지 않았다.
 - Destination에 countryCode/countryName/scope를 추가했고, 기존 프론트 정적 카탈로그와 API 동기화는 아직 남아 있다.
 - Header/Footer 고정, Home/Search/Recommend UX 개편 등 후속 로드맵 작업이 남아 있다.
 - Frontend의 오래된 의존성/Browserslist 경고는 별도 유지보수 작업으로 다룬다.
 
 ## Remaining Work
-1. 1E-B: Destination API 및 신규 Place 저장 시 Destination 연결
-2. 기존 프론트 country/destination 카탈로그의 서버 계약 전환
-3. 검색 개편
-4. Destination Explore 화면 구현
-5. Home → Recommend → 일정 흐름 순차 개선
+1. 기존 프론트 country/destination 카탈로그의 서버 계약 전환
+2. 검색 개편
+3. Destination Explore 화면 구현
+4. Home → Recommend → 일정 흐름 순차 개선
 ## Blockers
 - 없음

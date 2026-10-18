@@ -1,5 +1,6 @@
 package com.nomango.nomango.repository;
 
+import com.nomango.nomango.entity.Destination;
 import com.nomango.nomango.entity.Place;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -14,6 +15,8 @@ public interface PlaceRepository extends JpaRepository<Place, Long> {
     List<Place> findByRegion(String region);
 
     List<Place> findByRegionAndTheme(String region, String theme);
+
+    List<Place> findByDestinationOrderByNameAsc(Destination destination);
 
     @Query("""
             select p from Place p

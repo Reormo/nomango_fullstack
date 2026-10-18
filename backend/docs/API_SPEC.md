@@ -613,6 +613,37 @@ day offset은 해당 여행 일차 기준 날짜로부터 지난 날짜 수다. 
 `GET /api/recommendations`는 현재 JPA `Place[]`를 직접 반환한다. 이 응답에도
 저장된 `placeCategory`는 포함되지만 `placeCategoryLabel`은 포함되지 않는다.
 
+### 6.8 Destination 조회 API
+
+여행지는 개별 `Place`와 구분하며, URL에는 DB 정수 ID 대신 안정적인 `code`를 쓴다.
+세 API 모두 **공개 GET**이며 인증 토큰이 없어도 조회할 수 있다.
+
+- `GET /api/destinations` — 여행지 목록 (`name` 오름차순)
+- `GET /api/destinations/{code}` — 여행지 단건 (예: `tokyo`)
+- `GET /api/destinations/{code}/places` — 해당 여행지에 속한 장소 목록 (`name` 오름차순)
+
+여행지 DTO 예시:
+
+```json
+{
+  "id": 1,
+  "code": "tokyo",
+  "name": "도쿄",
+  "countryCode": "JP",
+  "countryName": "일본",
+  "scope": "OVERSEAS"
+}
+```
+
+`scope`는 `DOMESTIC` 또는 `OVERSEAS`다. 목록/소속 장소 응답은 배열이며,
+소속 장소는 기존 `PlaceResponse` DTO와 같은 필드를 사용한다.
+등록되지 않은 `code`는 `404 Not Found`다.
+
+`POST /api/places`는 기존 `region` 필드를 계속 받지만, 서버에서 일치하는
+Destination을 조회해 FK를 연결한다. `region` 앞뒤 공백은 제거하고,
+비어 있거나 미등록된 `region`은 `400 Bad Request`로 거부한다.
+`destination_id`를 요청자가 직접 지정하는 방식은 지원하지 않는다.
+
 ## 7. 최근 검색 및 최근 장소 API
 
 ### 7.1 최근 검색어 조회
