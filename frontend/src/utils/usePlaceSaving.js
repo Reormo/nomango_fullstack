@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { savePlaceToFolderApi, removePlaceFromFolderApi } from "../api/placeApi";
+import { likePlaceApi, unlikePlaceApi } from "../api/favoritesApi";
 import { useSavedPlaces } from "../Context/SavedPlacesContext";
 import { getAuthSnapshot } from "./authState";
 import { buildLoginPath } from "./authRedirect";
@@ -12,6 +13,7 @@ export default function usePlaceSaving() {
   const folders = useFolderSavedPlaces();
   const context = useSavedPlaces();
   const task = useMutationTask(`${folders.account}:place-save`);
+  const favoriteTask = useMutationTask(`${folders.account}:favorite`);
   const [target, setTarget] = useState(null);
   const [open, setOpen] = useState(false);
   const [removing, setRemoving] = useState(false);
@@ -22,6 +24,36 @@ export default function usePlaceSaving() {
   useEffect(() => { active.current = folders.account; selection.current = null; setMapping(false); setOpen(false); setTarget(null); setError(""); return () => { active.current = null; selection.current = null; }; }, [folders.account]);
   const alive = () => active.current === folders.account && getAuthSnapshot().accountKey === folders.account;
   const isSaved = id => Boolean(folders.data?.placeFolders[String(id)]?.length) || context.isSaved(id);
+  // A saved place is NOT necessarily liked: only the system FAVORITES folder counts.
+  const favoritesFolder = folders.data?.folders.find(folder => folder.systemType === "FAVORITES");
+  const isLiked = id => Boolean(favoritesFolder && folders.data?.placeFolders[String(id)]?.includes(favoritesFolder.id));
+  const favoriteBlocked = folders.account !== "anonymous" &&
+    (favoriteTask.blocked || task.blocked || mapping || folders.status !== "success" ||
+      folders.data?.complete !== true || !favoritesFolder);
+  const toggleFavorite = async (event, place) => {
+    event?.stopPropagation();
+    if (folders.account === "anonymous") { navigate(buildLoginPath()); return; }
+    const id = savedPlaceId(place);
+    if (!Number.isSafeInteger(Number(id)) || Number(id) <= 0 || favoriteBlocked || open || !alive()) return;
+    const targetFolderId = favoritesFolder.id;
+    const shouldLike = !isLiked(id);
+    await favoriteTask.run(
+      () => shouldLike ? likePlaceApi(id) : unlikePlaceApi(id),
+      async () => {
+        const snapshot = await folders.read();
+        if (!snapshot?.complete || !alive()) throw new Error("좋아요 최신 상태 확인 실패");
+        const folder = snapshot.folders.find(item => item.systemType === "FAVORITES");
+        if (!folder || folder.id !== targetFolderId ||
+            Boolean(snapshot.placeFolders[id]?.includes(targetFolderId)) !== shouldLike) {
+          throw new Error("좋아요 변경 결과가 예상과 다릅니다.");
+        }
+        return { confirmed: true };
+      },
+      { success: shouldLike ? "좋아하는 장소에 추가했어요." : "좋아요를 해제했어요.",
+        failure: "좋아요를 변경하지 못했어요.",
+        refreshFailure: "요청 후 좋아요 상태를 확인하지 못했어요. 재조회해 주세요." }
+    );
+  };
   const apply = async (place, folder, remove, keepOpen = false) => {
     const id = savedPlaceId(place);
     if (!id || !folder?.id || task.blocked || !alive()) return;
@@ -85,7 +117,9 @@ export default function usePlaceSaving() {
     void apply(target, folder, !checked, true);
   };
   const modalFolders = removing ? folders.data?.folders.filter(folder => folders.data.placeFolders[savedPlaceId(target)]?.includes(folder.id)) : undefined;
-  return { isSaved, toggle, openFolderPicker, setFolderMembership, target, isSavingId: mapping || task.status === "running" ? target?.id : null,
+  return { isSaved, isLiked, toggleFavorite, favoriteBlocked, favoriteStatus: favoriteTask.status,
+    favoriteMessage: favoriteTask.message, retryFavoriteRead: favoriteTask.retryRead,
+    toggle, openFolderPicker, setFolderMembership, target, isSavingId: mapping || task.status === "running" ? target?.id : null,
     blocked: mapping || task.blocked, busy: mapping || task.status === "running", message: error || task.message,
     mutationStatus: task.status,
     uncertain: ["unknown", "refreshError"].includes(task.status), retryRead: task.retryRead,

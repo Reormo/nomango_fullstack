@@ -8,6 +8,7 @@ import { getDestinationHero } from "./destinationHeroPhotos";
 import PlacePhoto from "../components/PlacePhoto";
 import usePlaceSaving from "../utils/usePlaceSaving";
 import { PlaceSaveModal } from "../components/PlaceSavingFeedback";
+import FavoriteHeart from "../components/FavoriteHeart";
 import QuickTripAddModal from "./QuickTripAddModal";
 import useReadQuery from "../utils/useReadQuery";
 import useSessionKey from "../utils/useSessionKey";
@@ -86,6 +87,11 @@ function ExploreContent({ destination, places }) {
     </section>
 
     <section className="destination-explore-section destination-results" aria-label="장소 탐색 결과">
+      {["error", "unknown", "refreshError"].includes(saving.favoriteStatus) && <div role="alert">
+        <p>{saving.favoriteMessage}</p>
+        {["unknown", "refreshError"].includes(saving.favoriteStatus) &&
+          <button type="button" onClick={saving.retryFavoriteRead}>좋아요 상태 다시 확인</button>}
+      </div>}
       {(keyword.trim() || selectedCategory !== "ALL") && <p className="destination-result-summary" role="status">검색 결과 {filtered.length}곳</p>}
       {filtered.length === 0 ? <div className="destination-explore-empty">
         <p>{places.length === 0 ? "등록된 장소가 없습니다." : "조건에 맞는 장소가 없어요."}</p>
@@ -94,7 +100,10 @@ function ExploreContent({ destination, places }) {
         <article className="destination-place-card">
           <div className="destination-place-photo"><PlacePhoto place={place} src={getPlacePhoto(place.name).image} alt={place.name} /></div>
           <div className="destination-place-body">
-            <span className="destination-place-kind">{place.region} · {place.placeCategoryLabel || getPlaceCategoryLabel(place.placeCategory)}</span>
+            <div className="destination-place-topline">
+              <span className="destination-place-kind">{place.region} · {place.placeCategoryLabel || getPlaceCategoryLabel(place.placeCategory)}</span>
+              <FavoriteHeart place={place} saving={saving} />
+            </div>
             <h3>{place.name}</h3>
             <div className="destination-place-actions">
               <button type="button" className="destination-place-folder"
