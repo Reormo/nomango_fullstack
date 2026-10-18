@@ -150,8 +150,11 @@ test("recent photo aliases and category label render; saving calls the folder AP
   api.post.mockImplementation(async()=>{places=[{id:71,name:'최근 장소'}];return{data:{}};}); setup(<RecentPlacesPage />,'/mypage/recent-places');
   expect(await screen.findByRole('img',{name:'최근 장소',exact:true})).toHaveAttribute('src','/actual-photo.jpg'); expect(screen.getByText('맛집')).toBeInTheDocument();
   const save=screen.getByRole('button',{name:'최근 장소 저장',exact:true}); await waitFor(()=>expect(save).toBeEnabled()); fireEvent.click(save);
-  const confirmSave=await screen.findByRole('button',{name:'저장',exact:true}); await waitFor(()=>expect(confirmSave).toBeEnabled()); fireEvent.click(confirmSave);
+  const folderCheckbox=await screen.findByRole('checkbox',{name:'폴더 A 저장'});
+  await waitFor(()=>expect(folderCheckbox).toBeEnabled());
+  fireEvent.click(folderCheckbox);
   await waitFor(()=>expect(api.post).toHaveBeenCalledWith('/api/folders/1/places/71'));
+  expect(await screen.findByRole('checkbox',{name:'폴더 A 저장 해제'})).toHaveAttribute('aria-checked','true');
   expect(await screen.findByRole('button',{name:'최근 장소 저장 해제'})).toHaveAttribute('aria-pressed','true');
   expect(screen.getByRole('link',{name:'최근 장소',exact:true})).toHaveAttribute('href','/detail?id=71');
 });

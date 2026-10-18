@@ -22,7 +22,7 @@ export default function usePlaceSaving() {
   useEffect(() => { active.current = folders.account; selection.current = null; setMapping(false); setOpen(false); setTarget(null); setError(""); return () => { active.current = null; selection.current = null; }; }, [folders.account]);
   const alive = () => active.current === folders.account && getAuthSnapshot().accountKey === folders.account;
   const isSaved = id => Boolean(folders.data?.placeFolders[String(id)]?.length) || context.isSaved(id);
-  const apply = async (place, folder, remove) => {
+  const apply = async (place, folder, remove, keepOpen = false) => {
     const id = savedPlaceId(place);
     if (!id || !folder?.id || task.blocked || !alive()) return;
     setError("");
@@ -30,7 +30,7 @@ export default function usePlaceSaving() {
       const snapshot = await folders.read();
       if (!snapshot?.complete || !alive()) throw new Error("저장 상태 확인 실패");
       const present = snapshot.placeFolders[id]?.includes(String(folder.id)) || false;
-      if (present === !remove) { setOpen(false); return { confirmed: true }; }
+      if (present === !remove) { if (!keepOpen) setOpen(false); return { confirmed: true }; }
       throw new Error("최신 저장 결과를 확인해 주세요.");
     };
     await task.run(
@@ -66,9 +66,28 @@ export default function usePlaceSaving() {
       }
     }
   };
+  // Unlike toggle(), this always opens the ADD picker, even when the place is
+  // already saved elsewhere. This keeps folder selection independent of hearts.
+  const openFolderPicker = (event, place) => {
+    event?.stopPropagation();
+    if (folders.account === "anonymous") { navigate(buildLoginPath()); return; }
+    if (task.blocked || folders.status === "loading" || selection.current || !alive()) return;
+    if (!savedPlaceId(place)) return;
+    task.reset();
+    setTarget(place);
+    setError("");
+    setRemoving(false);
+    setOpen(true);
+  };
+  // Checkbox mutations use the same read-back/uncertainty guard as legacy folder saving.
+  const setFolderMembership = (folder, checked) => {
+    if (!target || folders.data?.complete !== true || task.blocked) return;
+    void apply(target, folder, !checked, true);
+  };
   const modalFolders = removing ? folders.data?.folders.filter(folder => folders.data.placeFolders[savedPlaceId(target)]?.includes(folder.id)) : undefined;
-  return { isSaved, toggle, target, isSavingId: mapping || task.status === "running" ? target?.id : null,
+  return { isSaved, toggle, openFolderPicker, setFolderMembership, target, isSavingId: mapping || task.status === "running" ? target?.id : null,
     blocked: mapping || task.blocked, busy: mapping || task.status === "running", message: error || task.message,
+    mutationStatus: task.status,
     uncertain: ["unknown", "refreshError"].includes(task.status), retryRead: task.retryRead,
     folders, open, removing, modalFolders,
     close: () => { if (!mapping && task.status !== "running") setOpen(false); },

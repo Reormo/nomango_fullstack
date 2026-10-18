@@ -42,6 +42,7 @@ const OAuthCallback = lazy(() => import("./Login/OAuthCallback"));
 
 const Home = lazy(() => import("./Homepage/Home"));
 const Search = lazy(() => import("./Search/Search"));
+const DestinationExplore = lazy(() => import("./Destinations/DestinationExplore"));
 const Recommend = lazy(() => import("./Recommend/Recommend"));
 const Total = lazy(() => import("./Recommend/Total"));
 const Detail = lazy(() => import("./Recommend/Detail"));
@@ -201,6 +202,7 @@ function Layout() {
 
               <Route path="/home" element={<Home />} />
               <Route path="/search" element={<Search />} />
+              <Route path="/destinations/:code" element={<DestinationExplore />} />
               <Route path="/recommend" element={<Recommend />} />
               <Route path="/total" element={<Total />} />
               <Route path="/mypage" element={<RequireAuth><MyPage /></RequireAuth>} />

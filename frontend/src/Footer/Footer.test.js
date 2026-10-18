@@ -20,3 +20,7 @@ test("모든 GNB 클릭 시 경로 변경, 동일 SVG DOM 유지", () => {
     screen.getAllByRole("button").forEach((button, index) => expect(button.querySelector("svg")).toBe(icons[index]));
   }
 });
+test("Destination Explore 화면에서는 검색 탭이 활성화된다", () => {
+  render(<MemoryRouter initialEntries={["/destinations/tokyo"]}><Footer /></MemoryRouter>);
+  expect(screen.getByRole("button", { name: "검색" })).toHaveAttribute("aria-pressed", "true");
+});

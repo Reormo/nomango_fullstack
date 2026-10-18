@@ -1,0 +1,176 @@
+import React from "react";
+import fs from "fs";
+import path from "path";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import DestinationExplore from "./DestinationExplore";
+import { getDestinationApi, getDestinationPlacesApi } from "../api/destinationApi";
+const mockOpenFolderPicker = jest.fn();
+const mockQuickTripAddModal = jest.fn(() => null);
+jest.mock("./QuickTripAddModal", () => ({ __esModule: true,
+  default: props => mockQuickTripAddModal(props),
+}));
+jest.mock("../utils/usePlaceSaving", () => ({ __esModule: true, default: () => ({
+  openFolderPicker: mockOpenFolderPicker, folders: { account: "anonymous", status: "idle" },
+  blocked: false, open: false,
+}) }));
+jest.mock("../components/PlaceSavingFeedback", () => ({ __esModule: true,
+  default: () => "INLINE_FEEDBACK_SHOULD_NOT_RENDER", PlaceSaveModal: () => null,
+}));
+
+jest.mock("../api/destinationApi", () => ({ getDestinationApi: jest.fn(), getDestinationPlacesApi: jest.fn() }));
+jest.mock("../utils/useSessionKey", () => ({ __esModule: true, default: () => "account:A" }));
+jest.mock("../utils/authState", () => ({ getAuthSnapshot: () => ({ accountKey: "account:A" }) }));
+
+const destination = { code: "tokyo", name: "도쿄", countryName: "일본", scope: "OVERSEAS" };
+const places = Array.from({ length: 14 }, (_, i) => ({
+  id: i + 1, name: i ? `도쿄 장소 ${i}` : "센소지", region: "도쿄", address: "일본 도쿄",
+  placeCategory: i < 3 ? "LANDMARK" : "FOOD", placeCategoryLabel: i < 3 ? "명소" : "맛집",
+}));
+function CurrentPath() { const location = useLocation(); return <output data-testid="current-path">{location.pathname + location.search}</output>; }
+function View({ initial = "/destinations/tokyo" }) {
+  return <MemoryRouter initialEntries={[initial]}><CurrentPath /><Routes>
+    <Route path="/destinations/:code" element={<DestinationExplore />} />
+    <Route path="/detail" element={<p>장소 상세</p>} />
+  </Routes></MemoryRouter>;
+}
+beforeEach(() => {
+  jest.resetAllMocks();
+  getDestinationApi.mockResolvedValue(destination);
+  getDestinationPlacesApi.mockResolvedValue(places);
+});
+
+test("도쿄 정보와 실제 소속 장소를 보여주고 최초에는 12개만 렌더링", async () => {
+  render(<View />);
+  expect(await screen.findByRole("heading", { name: "도쿄" })).toBeInTheDocument();
+  expect(screen.queryByText("INLINE_FEEDBACK_SHOULD_NOT_RENDER")).not.toBeInTheDocument();
+  expect(screen.queryByText("14곳의 장소를 둘러보세요")).not.toBeInTheDocument();
+  expect(screen.getAllByRole("button", { name: /상세 보기$/ })).toHaveLength(12);
+  fireEvent.click(screen.getByRole("button", { name: /장소 더 보기/ }));
+  expect(screen.getAllByRole("button", { name: /상세 보기$/ })).toHaveLength(14);
+  expect(getDestinationApi).toHaveBeenCalledWith("tokyo", expect.objectContaining({ signal: expect.any(AbortSignal) }));
+  expect(getDestinationPlacesApi).toHaveBeenCalledTimes(1);
+});
+
+test("카테고리는 서버에서 확인된 장소만 필터링하고 ID로 상세 이동", async () => {
+  render(<View />);
+  await screen.findByRole("heading", { name: "도쿄" });
+  fireEvent.click(within(screen.getByRole("group", { name: "장소 카테고리" })).getByRole("button", { name: "명소" }));
+  expect(screen.getByText("검색 결과 3곳")).toBeInTheDocument();
+  expect(screen.getAllByRole("button", { name: /상세 보기$/ })).toHaveLength(3);
+  fireEvent.click(screen.getByRole("button", { name: "센소지 상세 보기" }));
+  expect(screen.getByTestId("current-path")).toHaveTextContent("/detail?id=1&source=destination");
+});
+
+test("여행지 코드와 장소 지역이 불일치하면 잘못된 목록을 표시하지 않음", async () => {
+  getDestinationPlacesApi.mockResolvedValue([{ ...places[0], region: "서울" }]);
+  render(<View />);
+  expect(await screen.findByRole("alert")).toHaveTextContent("여행지 정보를 확인하지 못했어요");
+  expect(screen.queryByRole("heading", { name: "도쿄" })).not.toBeInTheDocument();
+});
+
+test("유효하지 않은 코드에서는 네트워크 요청을 보내지 않음", async () => {
+  render(<View initial="/destinations/INVALID_CODE" />);
+  expect(screen.getByRole("alert")).toHaveTextContent("올바르지 않은 여행지 주소");
+  await waitFor(() => expect(getDestinationApi).not.toHaveBeenCalled());
+  expect(getDestinationPlacesApi).not.toHaveBeenCalled();
+});
+
+test("요청 실패 시 재조회 가능", async () => {
+  getDestinationApi.mockRejectedValueOnce(new Error("offline")).mockResolvedValue(destination);
+  render(<View />);
+  const retry = await screen.findByRole("button", { name: "다시 조회" });
+  fireEvent.click(retry);
+  expect(await screen.findByRole("heading", { name: "도쿄" })).toBeInTheDocument();
+  expect(getDestinationApi).toHaveBeenCalledTimes(2);
+});
+
+
+test("여행지 내 검색은 실제 등록된 장소만 필터링하고 추가 서버 호출을 하지 않음", async () => {
+  render(<View />);
+  await screen.findByRole("heading", { name: "도쿄" });
+  fireEvent.change(screen.getByRole("searchbox", { name: "이 여행지 안에서 장소 찾기" }), { target: { value: "센소지" } });
+  expect(screen.getByText("검색 결과 1곳")).toBeInTheDocument();
+  expect(screen.getAllByRole("button", { name: /상세 보기$/ })).toHaveLength(1);
+  expect(screen.getByRole("button", { name: "센소지 상세 보기" })).toBeInTheDocument();
+  expect(getDestinationPlacesApi).toHaveBeenCalledTimes(1);
+});
+
+test("카테고리와 검색어가 교집합으로 적용되고 조건을 초기화할 수 있음", async () => {
+  render(<View />);
+  await screen.findByRole("heading", { name: "도쿄" });
+  fireEvent.click(within(screen.getByRole("group", { name: "장소 카테고리" })).getByRole("button", { name: "맛집" }));
+  fireEvent.change(screen.getByRole("searchbox", { name: "이 여행지 안에서 장소 찾기" }), { target: { value: "센소지" } });
+  expect(screen.getByText("검색 결과 0곳")).toBeInTheDocument();
+  expect(screen.getByText("조건에 맞는 장소가 없어요.")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "조건 초기화" }));
+  expect(screen.queryByText("14곳의 장소를 둘러보세요")).not.toBeInTheDocument();
+  expect(screen.getByRole("searchbox", { name: "이 여행지 안에서 장소 찾기" })).toHaveValue("");
+  expect(within(screen.getByRole("group", { name: "장소 카테고리" })).getByRole("button", { name: "전체" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("가로형 한 열 카드와 하단 고정 메뉴 안전 여백을 사용", () => {
+  const css = fs.readFileSync(path.join(process.cwd(), "src/Destinations/DestinationExplore.css"), "utf8");
+  expect(css).toMatch(/\.destination-place-grid\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/s);
+  expect(css).toMatch(/\.destination-place-card\s*\{[^}]*display:\s*grid/s);
+  expect(css).toMatch(/padding:\s*0 16px calc\(108px \+ env\(safe-area-inset-bottom, 0px\)\)/);
+  expect(css).not.toMatch(/grid-template-columns:\s*repeat\(3,/);
+});
+
+
+test("도쿄 대표 배너는 장소 사진이 아니라 도시별 출처가 있는 가로형 이미지", async () => {
+  render(<View />);
+  const heroImage = await screen.findByRole("img", { name: "도쿄 도시 전경" });
+  expect(heroImage.getAttribute("src")).toContain("Shinjuku_skyline");
+  expect(heroImage.getAttribute("src")).toContain("1280px-Shinjuku");
+  expect(screen.getByRole("link", { name: /Luke Ma/ })).toHaveAttribute("href", expect.stringContaining("commons.wikimedia.org"));
+  fireEvent.error(heroImage);
+  expect(screen.queryByRole("img", { name: "도쿄 도시 전경" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /Luke Ma/ })).not.toBeInTheDocument();
+  const css = fs.readFileSync(path.join(process.cwd(), "src/Destinations/DestinationExplore.css"), "utf8");
+  expect(css).toMatch(/\.destination-explore-hero\s*\{[^}]*margin:\s*0 -16px/s);
+  expect(css).toMatch(/\.destination-hero-media > img\s*\{[^}]*object-fit:\s*cover/s);
+});
+
+test("대표사진이 없는 도시는 첫 장소 사진을 배너로 잘못 재사용하지 않음", async () => {
+  getDestinationApi.mockResolvedValue({ code: "busan", name: "부산", countryName: "대한민국", scope: "DOMESTIC" });
+  getDestinationPlacesApi.mockResolvedValue([{ ...places[0], region: "부산", name: "해운대" }]);
+  render(<View initial="/destinations/busan" />);
+  expect(await screen.findByRole("heading", { name: "부산" })).toBeInTheDocument();
+  expect(screen.queryByRole("img", { name: "부산 도시 전경" })).not.toBeInTheDocument();
+  expect(screen.queryByText(/등록 장소 사진/)).not.toBeInTheDocument();
+});
+
+test("홍콩·오사카 도시 대표사진은 각각 독립된 사진 및 출처를 가짐", () => {
+  const { getDestinationHero } = require("./destinationHeroPhotos");
+  const tokyo = getDestinationHero("tokyo");
+  const hongKong = getDestinationHero("hong-kong");
+  const osaka = getDestinationHero("osaka");
+  expect([tokyo, hongKong, osaka].every(hero => hero.src.startsWith("https://upload.wikimedia.org/"))).toBe(true);
+  expect(new Set([tokyo.src, hongKong.src, osaka.src]).size).toBe(3);
+  expect([tokyo, hongKong, osaka].every(hero => hero.source.startsWith("https://commons.wikimedia.org/") && hero.author && hero.license)).toBe(true);
+  expect(getDestinationHero("__proto__")).toBeNull();
+});
+
+test("카테고리 숫자·불필요한 제목·주소를 없애고 각 장소에서 폴더 저장을 선택할 수 있음", async () => {
+  render(<View />);
+  await screen.findByRole("heading", { name: "도쿄" });
+  const group = screen.getByRole("group", { name: "장소 카테고리" });
+  expect(within(group).getByRole("button", { name: "전체" })).toBeInTheDocument();
+  expect(within(group).getByRole("button", { name: "명소" })).toBeInTheDocument();
+  expect(within(group).queryByText("14")).not.toBeInTheDocument();
+  expect(screen.queryByText("도시의 장소들")).not.toBeInTheDocument();
+  expect(screen.queryByText("일본 도쿄")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "센소지 폴더에 저장" }));
+  expect(mockOpenFolderPicker).toHaveBeenCalledTimes(1);
+  expect(mockOpenFolderPicker.mock.calls[0][1]).toMatchObject({ id: 1, name: "센소지" });
+});
+
+test("도시 탐색 카드에서 장소별 빠른 일정 추가 창을 열고 닫을 수 있음", async () => {
+  render(<View />);
+  await screen.findByRole("heading", { name: "도쿄" });
+  fireEvent.click(screen.getByRole("button", { name: "센소지 일정에 추가" }));
+  const call = mockQuickTripAddModal.mock.calls.findLast(([props]) => props.place?.id === 1);
+  expect(call?.[0].place.name).toBe("센소지");
+  act(() => call[0].onClose());
+});

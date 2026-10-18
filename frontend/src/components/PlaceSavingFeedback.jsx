@@ -1,5 +1,7 @@
 import FolderSelectModal from "../FolderSelectModal/FolderSelectModal";
+import { savedPlaceId } from "../utils/useFolderSavedPlaces";
 import "./PlaceSavingFeedback.css";
+import "./FolderCheckbox.css";
 
 export default function PlaceSavingFeedback({ saving }) {
   const { folders } = saving;
@@ -12,9 +14,14 @@ export default function PlaceSavingFeedback({ saving }) {
 }
 
 export function PlaceSaveModal({ saving }) {
+  const savedFolderIds = saving.folders.data?.placeFolders?.[savedPlaceId(saving.target)] || [];
   return <FolderSelectModal open={saving.open} onClose={saving.close} onSave={saving.save} isSaving={saving.busy}
     folders={saving.modalFolders} contextKey={saving.target?.id || ""}
-    allowCreate={!saving.removing && !saving.blocked} saveDisabled={saving.blocked}
+    onToggleFolder={!saving.removing ? saving.setFolderMembership : undefined}
+    membershipMessage={["success", "running"].includes(saving.mutationStatus) ? "" : saving.message}
+    onRetryMembership={saving.uncertain ? saving.retryRead : saving.folders.data?.complete === false ? saving.folders.retry : undefined}
+    savedFolderIds={saving.removing ? [] : savedFolderIds} membershipComplete={saving.folders.data?.complete === true}
+    allowCreate={!saving.removing} saveDisabled={saving.blocked}
     title={saving.removing ? "제거할 폴더 선택" : undefined}
     saveText={saving.removing ? "선택한 폴더에서 제거" : undefined} />;
 }
