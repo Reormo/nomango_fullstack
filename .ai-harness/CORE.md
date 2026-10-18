@@ -100,6 +100,10 @@ base 최신화 → focused branch → 구현 → 테스트 → diff → 명시�
 
 ## 검증
 
+실행 시 `.ai-harness/VALIDATION.md`의 검증 게이트를 따른다.
+패치 전체 적용, 셸 종료 코드, Unicode/API JSON 타입을 개별 검증한다.
+
+
 권장 순서:
 
 1. 정적 확인
@@ -111,6 +115,8 @@ base 최신화 → focused branch → 구현 → 테스트 → diff → 명시�
 7. 실제 실행(필요 시)
 8. API/UI/DB 확인
 9. `git diff`
-10. `git diff --check`
+10. `git diff --check` 및 `git diff --cached --check`
+
+실행 환경에서 확인하지 못한 것은 '미검증'으로 남긴다. 최종 출력 문자열 대신 단계별 종료 코드/응답/실제 데이터를 증거로 삼는다.
 
 실제 존재하는 명령만 사용한다. CI가 없으면 CI 통과라고 말하지 않는다.

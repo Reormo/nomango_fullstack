@@ -1,6 +1,6 @@
 # AGENTS.md
 
-> AI Development Harness v1.1.1
+> AI Development Harness v1.2.0
 >
 > 이 파일은 이 저장소에서 AI가 따라야 하는 최상위 개발 진입 규칙이다.
 >
@@ -37,6 +37,9 @@
 5. 원인 및 영향 범위 분석
 6. patch 기준 branch와 **exact base commit SHA** 확인
 7. proper unified Git patch 또는 정확한 변경안을 생성
+   - 실제 base commit의 원본 파일을 기준으로 모든 hunk를 생성한다.
+   - 전달 전 동일 base snapshot에서 전체 patch의 `git apply --check`와 `git apply`를 검증한다.
+   - 복제 환경의 검증은 사용자 로컬 저장소에서의 검증과 구분하여 보고한다.
 8. 개발자가 로컬에서 적용
 9. IDE에서 diff 검토
 10. 테스트 / lint / build
@@ -53,6 +56,9 @@ PATCH 규칙:
 - patch마다 명확한 목적 하나
 - base branch와 exact base commit SHA 보고
 - secret 포함 금지
+- Git/Gradle/npm 등 외부 명령의 종료 코드를 확인하고 실패 시 즉시 중단
+- 패치 적용·테스트·빌드·실제 API/DB 검증을 각각 별도 상태로 보고
+- Windows PowerShell 5.1/PowerShell 7, UTF-8, JSON 배열 특성 고려
 
 GitHub 원격 변경은 **사용자가 명시적으로 요청한 경우에만** 수행한다.
 
@@ -102,6 +108,7 @@ DIRECT는 로컬 저장소를 직접 수정할 수 있다는 뜻이지, GitHub �
 - 위험 변경: `.ai-harness/RISK_LEVELS.md`
 - 기능 구현/수정: `.ai-harness/WORKFLOWS.md`
 - 버그/장애: `.ai-harness/DEBUGGING.md`
+- 패치·검증 스크립트·API·다국어 데이터: `.ai-harness/VALIDATION.md`
 - 인증/인가/secret: `.ai-harness/SECURITY.md`
 - 배포/인프라: `.ai-harness/DEPLOYMENT.md`
 
@@ -118,6 +125,8 @@ DIRECT는 로컬 저장소를 직접 수정할 수 있다는 뜻이지, GitHub �
 - 요청한 범위만 최소 수정한다.
 - 기존 사용자 변경을 보호한다.
 - 테스트하지 않은 것을 "통과"라고 하지 않는다.
+- 검증 스크립트/인코딩 오류를 제품 버그로 오인하여 코드·DB를 수정하지 않는다.
+- 증거 없는 원인 추정은 확정된 root cause처럼 보고하지 않는다.
 - 실제 서비스에서 확인하지 않은 것을 "배포 완료"라고 하지 않는다.
 - GitHub 최신 코드와 실행 중인 배포 artifact가 같다고 가정하지 않는다.
 - 적용된 migration을 임의 수정하지 않는다.
