@@ -76,4 +76,25 @@ class MyPageProfileServiceTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("사용자를 찾을 수 없습니다");
     }
+
+    @Test
+    void 닉네임은_서버에서_인증한_사용자에게만_수정된다() {
+        String email = "member@example.com";
+        User user = User.builder().email(email).password("hashed")
+                .nickname("기존닉네임").provider(AuthProvider.LOCAL).build();
+        when(userRepository.findByEmail(email)).thenReturn(Optional.of(user));
+        MyPageProfileDto updated = service.updateNickname(email, " 새로운닉 ");
+        assertThat(updated.getNickname()).isEqualTo("새로운닉");
+        assertThat(user.getNickname()).isEqualTo("새로운닉");
+    }
+
+    @Test
+    void 유효하지_않은_닉네임은_사용자를_변경하지_않는다() {
+        User user = User.builder().email("member@example.com").password("hashed")
+                .nickname("이전이름").provider(AuthProvider.LOCAL).build();
+        when(userRepository.findByEmail("member@example.com")).thenReturn(Optional.of(user));
+        assertThatThrownBy(() -> service.updateNickname("member@example.com", "x"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(user.getNickname()).isEqualTo("이전이름");
+    }
 }

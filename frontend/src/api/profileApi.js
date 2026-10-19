@@ -21,3 +21,12 @@ export async function getMyProfileApi({ signal } = {}) {
   const response = await api.get("/api/mypage/profile", signal ? { signal } : undefined);
   return normalizeMyProfile(response.data);
 }
+
+export async function updateMyNicknameApi(nickname) {
+  if (typeof nickname !== "string" || nickname.trim().length < 2 ||
+      nickname.trim().length > 20) {
+    throw new Error("닉네임은 2~20자로 입력해 주세요.");
+  }
+  const response = await api.patch("/api/mypage/profile", { nickname: nickname.trim() });
+  return normalizeMyProfile(response.data);
+}

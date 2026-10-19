@@ -158,13 +158,18 @@ test("recent photo aliases and category label render; saving calls the folder AP
   expect(await screen.findByRole('button',{name:'최근 장소 저장 해제'})).toHaveAttribute('aria-pressed','true');
   expect(screen.getByRole('link',{name:'최근 장소',exact:true})).toHaveAttribute('href','/detail?id=71');
 });
-test("statistics error never becomes zero; retry preserves a real zero value", async () => {
-  api.get.mockRejectedValue(new Error('failed')); setup(<MyPage />,'/mypage'); await screen.findByText('활동 통계를 불러오지 못했습니다.');
-  expect(screen.queryByText('0',{selector:'strong'})).not.toBeInTheDocument();
-  api.get.mockResolvedValue({data:{visitedPlacesCount:0,savedPlacesCount:3,reviewsCount:1}}); fireEvent.click(screen.getByRole('button',{name:'통계 다시 불러오기'}));
-  expect(await screen.findByText('0',{selector:'strong'})).toBeInTheDocument();
-  expect(screen.getByText('여행 일정')).toBeInTheDocument();
-  expect(screen.queryByText('다녀온 곳')).not.toBeInTheDocument();
+test("mypage removes statistics and duplicate schedule settings, retaining useful links", async () => {
+  api.get.mockResolvedValue({ data: { nickname: "여행자", email: "user@example.com", emailAvailable: true, provider: "LOCAL" } });
+  setup(<MyPage />, "/mypage");
+  await screen.findByRole("heading", { name: "여행자" });
+  expect(screen.getByRole("link", { name: /저장한 장소/ })).toHaveAttribute("href", "/saved-places");
+  expect(screen.getByRole("link", { name: /최근 본 장소/ })).toHaveAttribute("href", "/mypage/recent-places");
+  expect(screen.getByRole("link", { name: /작성한 리뷰/ })).toHaveAttribute("href", "/mypage/reviews");
+  expect(screen.getByRole("link", { name: /1:1 문의/ })).toHaveAttribute("href", "/inquiry");
+  expect(screen.queryByText("화면 설정")).not.toBeInTheDocument();
+  expect(screen.queryByText("내 일정 관리")).not.toBeInTheDocument();
+  expect(screen.queryByText("활동 통계")).not.toBeInTheDocument();
+  expect(api.get.mock.calls.map(([url]) => url)).toEqual(["/api/mypage/profile"]);
 });
 
 test("recent places retain the server's newest-first order without timestamp fields", async () => {

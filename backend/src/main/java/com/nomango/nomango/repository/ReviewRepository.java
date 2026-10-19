@@ -15,6 +15,7 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     @Query("select avg(r.rating) from Review r where r.place.id = :placeId")
     Double averageRatingByPlaceId(@Param("placeId") Long placeId);
     long countByUserEmail(String email);
+    Page<Review> findByUserEmailOrderByIdDesc(String email, Pageable pageable);
 
     @Query("""
             select r.place.id as placeId, count(r.id) as itemCount

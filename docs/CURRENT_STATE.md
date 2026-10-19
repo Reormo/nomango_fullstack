@@ -190,3 +190,12 @@
 - Shared Search and DestinationExplore PlaceExploreCard folder buttons retain the same visual opacity while temporarily disabled during confirmed favorite-state re-reads. The disabled guard is deliberately preserved to avoid competing folder writes during a favorite mutation.
 - Added explicit regression tests for the wrapper DOM, outer shadow/inner notch arc, Recommend wordmark, and stable folder-action DOM and CSS across saving-status transitions.
 - Remote code changes made without local Jest/build/browser verification. Confirm actual ticket shadow and folder visual behavior in the user's browser before marking design accepted.
+
+### V14_MYPAGE_REBUILD_PHASE_1 (2026-10-20)
+- Human-approved scope: rebuild all My Page pages except the existing 1:1 inquiry and inquiry history. Past Travels is an independent page concept, but intentionally excluded from implementation/design until Schedule tab is redesigned.
+- Human-approved withdrawal policy: delete the user's reviews AND all associated externally stored review photos permanently, along with personal account data. This is a policy decision, NOT an implemented endpoint. No account deletion route/button was exposed in phase 1. Never claim a successful withdrawal before external-object and relational cleanup are verified; no production data was touched.
+- Phase 1: replaced MyPage with a compact account/activity menu; removed all statistics counters, duplicate schedule menu, theme and location settings, and their background requests. Preserves role-guarded Admin access and existing Inquiry route.
+- Added an authenticated paginated `GET /api/mypage/reviews?page=&size=` querying solely the authenticated user's reviews, with real place reference, text, rating and review media links. Added the MyReviews page; includes count on its own page rather than MyPage.
+- Added validated `PATCH /api/mypage/profile` for nickname editing, including authenticated user ownership, and the new MyProfile page. LOCAL users can use the existing verified email password-reset flow; social users do not see a local-password control.
+- Saved Places and Recent Places screens are STILL the prior implementations, not yet redesigned (phase 2). Review edit/delete and permanent account withdrawal are NOT IMPLEMENTED (phase 3+). Do not label V14 fully complete.
+- Unit/regression tests have been authored for the modified flows. GitHub-only source review; Gradle, Jest, builds and live DB verification NOT RUN.

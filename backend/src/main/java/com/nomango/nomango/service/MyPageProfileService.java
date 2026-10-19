@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 
 @Service
 @RequiredArgsConstructor
@@ -30,6 +32,21 @@ public class MyPageProfileService {
                 .emailAvailable(emailAvailable)
                 .provider(user.getProvider())
                 .build();
+    }
+
+    @Transactional
+    public MyPageProfileDto updateNickname(String email, String newNickname) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "사용자를 확인할 수 없습니다."));
+        if (newNickname == null || newNickname.isBlank()) {
+            throw new IllegalArgumentException("닉네임을 입력해 주세요.");
+        }
+        String nickname = newNickname.trim();
+        if (nickname.length() < 2 || nickname.length() > 20) {
+            throw new IllegalArgumentException("닉네임은 2~20자로 입력해 주세요.");
+        }
+        user.changeNickname(nickname);
+        return getMyProfile(email);
     }
 
     private boolean isInternalSocialEmail(String email) {
