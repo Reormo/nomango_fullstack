@@ -211,3 +211,9 @@
 - SavedPlaces: compact mobile-first folder cards and saved-place list, folder create/remove/re-read/error retry logic retained; category/real count/photo fallbacks remain source-based. RecentPlacesPage: compact dated list, detail navigation, folder saving and route creation from actual recent-place data; missing timestamps remain explicitly unknown.
 - Updated affected component-test selectors to match semantic V14-B markup without weakening behavioral assertions.
 - GitHub source commit only. Jest, frontend build, backend Gradle, local database/API and browser verification: NOT_RUN. Review flow with user after git pull --ff-only; failures must be fixed before PASS. Original top-of-file V6-V9 notes are historical; this V14-B entry is newer.
+
+### V14-B follow-up: eager page stylesheet loading (2026-10-20)
+- User reported the MyPage V14 markup/data rendering with default blue links and unstyled controls immediately after fast-forward pulling 7d7ab9b; shared screenshot shows app Header/Footer retained their styles while V14 page rules were absent.
+- Repository confirms MyPage.css and matching JSX class names are present. Actual browser CSS network/injection state was not observed, so lazy CSS loading/caching is a hypothesis, not a confirmed root cause.
+- App.js now eagerly imports the namespaced V14 MyPage, SavedPlaces and RecentPlacesPage CSS before lazy routes; the page components keep their existing imports. A static regression test checks the app entry imports and key selector presence; no page behavior or API contracts changed.
+- Remote source update only. Jest/build and user's restarted frontend/browser style verification: NOT_RUN. If styles remain absent, inspect DevTools style rules and failed CSS/chunk requests before further edits.
