@@ -1,8 +1,4 @@
 import "./App.css";
-// V14: load namespaced MyPage styles with the app shell, before lazy routes render.
-import "./Mypage/MyPage.css";
-import "./Mypage/SavedPlaces.css";
-import "./RecentPlacesPage/RecentPlacesPage.css";
 import "./animations/onboardingButtonMotion.css";
 import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import PageTransition, { RouteContentReady } from "./animations/PageTransition";

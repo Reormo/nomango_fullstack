@@ -217,3 +217,9 @@
 - Repository confirms MyPage.css and matching JSX class names are present. Actual browser CSS network/injection state was not observed, so lazy CSS loading/caching is a hypothesis, not a confirmed root cause.
 - App.js now eagerly imports the namespaced V14 MyPage, SavedPlaces and RecentPlacesPage CSS before lazy routes; the page components keep their existing imports. A static regression test checks the app entry imports and key selector presence; no page behavior or API contracts changed.
 - Remote source update only. Jest/build and user's restarted frontend/browser style verification: NOT_RUN. If styles remain absent, inspect DevTools style rules and failed CSS/chunk requests before further edits.
+
+### V14-C visual polish — consistent MyPage menu icons (2026-10-20)
+- User reported that a browser refresh restored the V14 page styling. The speculative eager stylesheet imports from 07f2348 were reverted (route-local CSS imports remain), together with the now-obsolete static preload test. The original transient loading cause is not established.
+- MyPage menu icons and avatar now use a matching, decorative inline outline SVG set (luggage, bookmark, history, review, support, account, logout, admin, chevron). No dependencies, routes, data flows, or API contracts changed.
+- Added focused rendering/mapping regression test source.
+- GitHub source updated; Jest/build/local DB/API and browser verification: NOT_RUN. User browser approval pending.

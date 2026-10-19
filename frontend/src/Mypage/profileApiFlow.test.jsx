@@ -1,5 +1,5 @@
 import React from "react";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import MyPage from "./MyPage";
 import api from "../api/api";
@@ -27,6 +27,30 @@ test("MyPage reads only profile and replaces cached names with server values", a
   expect(api.get.mock.calls.map(([url]) => url)).toEqual(["/api/mypage/profile"]);
   expect(screen.queryByText("여행 일정")).not.toBeInTheDocument();
   expect(screen.queryByText("위치 사용")).not.toBeInTheDocument();
+});
+
+
+test("MyPage uses consistent outline icons for every supported menu action", async () => {
+  render(view());
+  await screen.findByRole("heading", { name: profile.nickname });
+  const expected = [
+    ["나의 여행 기록", "지난 여행", "luggage"],
+    ["나의 여행 기록", "저장한 장소", "bookmark"],
+    ["나의 여행 기록", "최근 본 장소", "history"],
+    ["나의 여행 기록", "작성한 리뷰", "review"],
+    ["고객지원", "1:1 문의", "message"],
+    ["계정", "내 정보 수정", "user-edit"],
+    ["계정", "로그아웃", "logout"],
+  ];
+  expected.forEach(([section, label, icon]) => {
+    const scope = within(screen.getByRole("navigation", { name: section }));
+    const target = scope.getByRole(label === "로그아웃" ? "button" : "link", { name: new RegExp(label) });
+    const decorativeIcon = target.querySelector(`svg[data-mypage-icon="${icon}"]`);
+    expect(decorativeIcon).not.toBeNull();
+    expect(decorativeIcon).toHaveAttribute("aria-hidden", "true");
+    expect(target.querySelector('svg[data-mypage-icon="chevron"]')).not.toBeNull();
+  });
+  expect(document.querySelector('.mypage-v14-avatar svg[data-mypage-icon="avatar"]')).not.toBeNull();
 });
 
 test("emailAvailable=false never falls back to a JWT or cached internal address", async () => {
