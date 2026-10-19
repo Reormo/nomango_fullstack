@@ -53,6 +53,7 @@ const ReviewWrite = lazy(() => import("./Recommend/ReviewWrite"));
 const PopularAll = lazy(() => import("./Homepage/PopularAll"));
 
 const MyPage = lazy(() => import("./Mypage/MyPage"));
+const PastTrips = lazy(() => import("./Mypage/PastTrips"));
 const SavedPlaces = lazy(() => import("./Mypage/SavedPlaces"));
 const RecentPlacesPage = lazy(() =>
   import("./RecentPlacesPage/RecentPlacesPage")
@@ -217,6 +218,7 @@ function Layout() {
               <Route path="/recommend" element={<Recommend />} />
               <Route path="/total" element={<Total />} />
               <Route path="/mypage" element={<RequireAuth><MyPage /></RequireAuth>} />
+              <Route path="/mypage/past-trips" element={<RequireAuth><PastTrips /></RequireAuth>} />
               <Route path="/saved-places" element={<RequireAuth><SavedPlaces /></RequireAuth>} />
               <Route
                 path="/mypage/recent-places"

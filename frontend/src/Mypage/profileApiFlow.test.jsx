@@ -6,60 +6,57 @@ import api from "../api/api";
 
 let mockAccount = "account:first";
 jest.mock("../utils/useSessionKey", () => ({ __esModule: true, default: () => mockAccount }));
-jest.mock("../utils/authState", () => ({ getAuthSnapshot: () => ({ accountKey: mockAccount }) }));
+jest.mock("../utils/authState", () => ({ getAuthSnapshot: () => ({ accountKey: mockAccount, credentialVersion: 1 }) }));
 jest.mock("../api/api", () => ({ __esModule: true, default: { get: jest.fn() }, getAccessToken: () => "test-token" }));
 
 const profile = { nickname: "서버에서 받은 이름", email: "user@example.com", emailAvailable: true, provider: "LOCAL" };
-const stats = { visitedPlacesCount: 2, savedPlacesCount: 0, reviewsCount: 1 };
 const view = () => <MemoryRouter><MyPage /></MemoryRouter>;
 beforeEach(() => {
   mockAccount = "account:first"; localStorage.clear(); sessionStorage.clear(); api.get.mockReset();
-  window.matchMedia = jest.fn(() => ({ matches: false, addEventListener: jest.fn(), removeEventListener: jest.fn() }));
-  api.get.mockImplementation(async url => ({ data: url === "/api/mypage/profile" ? profile : stats }));
+  api.get.mockResolvedValue({ data: profile });
 });
 
-test("MyPage reads profile separately from stats and replaces cached names with server values", async () => {
+test("V14 uses verified profile and does not call the stats endpoint", async () => {
   localStorage.setItem("currentUser", JSON.stringify({ nickname: "오래된 이름", email: "wrong@example.com" }));
   render(view());
-  expect(await screen.findByRole("heading", { name: profile.nickname })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: profile.nickname + " 님" })).toBeInTheDocument();
   expect(screen.getByText(profile.email)).toBeInTheDocument();
   expect(screen.getByText("이메일 로그인")).toBeInTheDocument();
   expect(screen.queryByText("오래된 이름")).not.toBeInTheDocument();
-  expect(api.get.mock.calls.map(([url]) => url).sort()).toEqual(["/api/mypage/profile", "/api/mypage/stats"]);
+  expect(api.get.mock.calls.map(([url]) => url)).toEqual(["/api/mypage/profile"]);
+  expect(screen.queryByText("화면 설정")).not.toBeInTheDocument();
 });
 
-test("emailAvailable=false never falls back to a JWT or cached internal address", async () => {
+test("social profile hides internal email even if a stale one was cached", async () => {
   localStorage.setItem("userEmail", "kakao123@nomango.local");
-  api.get.mockImplementation(async url => ({ data: url.endsWith("profile") ? { nickname: "카카오 사용자", email: null, emailAvailable: false, provider: "KAKAO" } : stats }));
+  api.get.mockResolvedValue({ data: { nickname: "카카오 사용자", email: null, emailAvailable: false, provider: "KAKAO" } });
   render(view());
-  await screen.findByRole("heading", { name: "카카오 사용자" });
+  expect(await screen.findByRole("heading", { name: "카카오 사용자 님" })).toBeInTheDocument();
   expect(screen.getByText("이메일 정보 없음")).toBeInTheDocument();
   expect(screen.getByText("카카오 로그인")).toBeInTheDocument();
   expect(document.body.textContent).not.toContain("nomango.local");
 });
 
-test("failed or malformed profile remains retryable while statistics still work", async () => {
-  api.get.mockImplementation(async url => ({ data: url.endsWith("profile") ? "<html>login</html>" : stats }));
+test("malformed profile is retryable without showing fabricated activity statistics", async () => {
+  api.get.mockResolvedValueOnce({ data: "<html>login</html>" }).mockResolvedValueOnce({ data: profile });
   render(view());
-  const retry = await screen.findByRole("button", { name: "프로필 다시 불러오기" });
-  expect(screen.getByText("2", { selector: "strong" })).toBeInTheDocument();
-  api.get.mockImplementation(async url => ({ data: url.endsWith("profile") ? profile : stats }));
-  fireEvent.click(retry);
-  expect(await screen.findByRole("heading", { name: profile.nickname })).toBeInTheDocument();
+  fireEvent.click(await screen.findByRole("button", { name: "다시 조회" }));
+  expect(await screen.findByRole("heading", { name: profile.nickname + " 님" })).toBeInTheDocument();
+  expect(api.get.mock.calls.map(([url]) => url)).toEqual(["/api/mypage/profile", "/api/mypage/profile"]);
 });
 
-test("a departed account's late profile never replaces the current user's profile", async () => {
+test("late requests from the old account never replace the current profile", async () => {
   let finish;
   const oldRead = new Promise(resolve => { finish = resolve; });
-  api.get.mockImplementation(url => url.endsWith("profile") ? oldRead : Promise.resolve({ data: stats }));
-  const rendered = render(view());
+  api.get.mockImplementation(() => oldRead);
+  const page = render(view());
   await waitFor(() => expect(api.get).toHaveBeenCalledWith("/api/mypage/profile", expect.any(Object)));
-  const oldSignal = api.get.mock.calls.find(([url]) => url.endsWith("profile"))[1].signal;
+  const oldSignal = api.get.mock.calls[0][1].signal;
   mockAccount = "account:second";
-  api.get.mockImplementation(async url => ({ data: url.endsWith("profile") ? { ...profile, nickname: "새 계정 이름" } : stats }));
-  rendered.rerender(view());
-  await screen.findByRole("heading", { name: "새 계정 이름" });
+  api.get.mockResolvedValue({ data: { ...profile, nickname: "새 계정 이름" } });
+  page.rerender(view());
+  expect(await screen.findByRole("heading", { name: "새 계정 이름 님" })).toBeInTheDocument();
   await act(async () => finish({ data: profile }));
   expect(oldSignal.aborted).toBe(true);
-  expect(screen.queryByRole("heading", { name: profile.nickname })).not.toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: profile.nickname + " 님" })).not.toBeInTheDocument();
 });

@@ -190,3 +190,10 @@
 - Shared Search and DestinationExplore PlaceExploreCard folder buttons retain the same visual opacity while temporarily disabled during confirmed favorite-state re-reads. The disabled guard is deliberately preserved to avoid competing folder writes during a favorite mutation.
 - Added explicit regression tests for the wrapper DOM, outer shadow/inner notch arc, Recommend wordmark, and stable folder-action DOM and CSS across saving-status transitions.
 - Remote code changes made without local Jest/build/browser verification. Confirm actual ticket shadow and folder visual behavior in the user's browser before marking design accepted.
+
+### V14-A — Mypage main and independent past trips (IN PROGRESS)
+- User approved complete rebuild of MyPage and subpages, EXCEPT keep 1:1 inquiry and inquiry history unchanged. Account withdrawal policy APPROVED: permanently delete all owned reviews, review photos, trips, folders/saves and account data, subject to safe dependency ordering and failure handling. No live data has been deleted.
+- First implementation: compact main page with ONLY real server profile, working past trips link, existing saved/recent places link, inquiry unchanged, authorized admin entry and logout. Main page no longer calls /api/mypage/stats or shows activity counts, a redundant calendar shortcut, theme selection or location permission toggle.
+- Independent /mypage/past-trips uses authenticated GET /api/trips; excludes missing/invalid dates and trips not yet ended. End date strictly earlier than today's local date; sorted newest ending trip first. Never assert confirmed physical attendance.
+- Rebuild pending for saved places, recent places, owned reviews, account editing/password, irreversible account deletion. Do not show unfinished menus.
+- Source-only GitHub changes; Jest/build/browser checks NOT_RUN.
