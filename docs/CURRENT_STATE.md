@@ -136,3 +136,10 @@
 - Home: PLAN YOUR TRIP, boarding-pass trip cards, and clearly labelled preview city/hot-place photos.
 - Existing Home CSS changes preserved; appended namespaced V12.1 rules only.
 - Preview cards do not navigate to guessed DB IDs. Local browser and Windows Jest checks pending.
+
+### HOME_V12_3_THUMB_POLISH (2026-10-20)
+- Boarding-pass trip action text changed to '계속하기'; route unchanged.
+- The home rail range input has a transparent track and a 4px thumb with lower idle and higher hover/focus opacity.
+- Hot-place range thumb is clamped at its chosen 0/100 position during and shortly after manual scrubbing, while autoplay loop behavior remains available after the pause.
+- Added a regression test for retained manual endpoint selections.
+- GitHub source update only; Jest/build, local browser and runtime checks pending.

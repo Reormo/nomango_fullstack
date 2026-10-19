@@ -56,8 +56,8 @@ describe("V12 personalized home and real rankings", () => {
     expect(await screen.findByText("오사카 여행")).toBeInTheDocument();
     expect(screen.getByText("부산 가족여행")).toBeInTheDocument();
     const rail = screen.getByLabelText("내 여행 일정 목록");
-    expect(within(rail).getAllByRole("link", { name: /이어하기/ })).toHaveLength(2);
-    expect(within(rail).getAllByRole("link", { name: /이어하기/ })[0]).toHaveAttribute("href", "/route-result?id=2");
+    expect(within(rail).getAllByRole("link", { name: /계속하기/ })).toHaveLength(2);
+    expect(within(rail).getAllByRole("link", { name: /계속하기/ })[0]).toHaveAttribute("href", "/route-result?id=2");
     expect(screen.queryByRole("button", { name: /여행 계획 시작하기/ })).not.toBeInTheDocument();
     expect(screen.getByText("이어서 계획하기")).toBeInTheDocument();
     expect(screen.getAllByText("BOARDING PASS")).toHaveLength(2);
@@ -95,4 +95,36 @@ describe("V12 personalized home and real rankings", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "다시 조회" })[0]);
     await waitFor(() => expect(getHomeRankingsApi).toHaveBeenCalledTimes(2));
   });
+  it("keeps the hot-place thumb at either end while manually scrubbing", async () => {
+    mount();
+    const rail = await screen.findByLabelText("최근 인기 장소 자동 순환 가로 스크롤");
+    const slider = screen.getByRole("slider", { name: "지금 뜨는 장소 가로 이동" });
+
+    // jsdom has no actual horizontal layout; supply deterministic card offsets.
+    Array.from(rail.children).forEach((card, index) => {
+      Object.defineProperty(card, "offsetLeft", { configurable: true, value: index * 100 });
+    });
+    Object.defineProperty(rail, "scrollWidth", { configurable: true, value: 600 });
+    Object.defineProperty(rail, "clientWidth", { configurable: true, value: 100 });
+    rail.scrollLeft = 200;
+
+    fireEvent.pointerDown(slider);
+    fireEvent.change(slider, { target: { value: "100" } });
+    fireEvent.scroll(rail);
+    expect(rail.scrollLeft).toBe(400);
+    expect(slider.value).toBe("100");
+    fireEvent.pointerUp(slider);
+    fireEvent.scroll(rail);
+    expect(rail.scrollLeft).toBe(400);
+    expect(slider.value).toBe("100");
+
+    fireEvent.pointerDown(slider);
+    fireEvent.change(slider, { target: { value: "0" } });
+    fireEvent.scroll(rail);
+    fireEvent.pointerUp(slider);
+    fireEvent.scroll(rail);
+    expect(rail.scrollLeft).toBe(200);
+    expect(slider.value).toBe("0");
+  });
+
 });

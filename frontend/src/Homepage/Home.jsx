@@ -101,7 +101,7 @@ function TripSection({ trips, status, retry, isSignedIn }) {
         <div className="home-ticket-perforation" aria-hidden="true" />
         <div className="home-pass-bottom"><span className="home-ticket-bottom-label">MY TRAVEL PLAN</span>
           <Link className="home-trip-continue" to={`/route-result?id=${encodeURIComponent(trip.id)}`}
-            state={{ routeId: trip.id, tripId: trip.id, scheduleId: trip.id }}>이어하기</Link></div>
+            state={{ routeId: trip.id, tripId: trip.id, scheduleId: trip.id }}>계속하기</Link></div>
       </article>)}
     </div><RailScrollbar carousel={slides} count={trips.length} label="내 여행 목록 가로 이동" /></div>
   </section>;

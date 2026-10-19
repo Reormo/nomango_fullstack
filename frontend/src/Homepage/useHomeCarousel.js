@@ -3,8 +3,6 @@ import { useEffect, useRef, useState } from "react";
 /** Native rail scrolling, a dedicated draggable range thumb and seamless auto-loop clones. */
 export default function useHomeCarousel(count, { loop = false, auto = false } = {}) {
   const ref = useRef(null);
-  const activeDrag = useRef(null);
-  const blockClick = useRef(false);
   const pauseUntil = useRef(0);
   const changing = useRef(false);
   const scrub = useRef(false);
@@ -25,7 +23,8 @@ export default function useHomeCarousel(count, { loop = false, auto = false } = 
     if (!el) return;
     const span = loop && count > 1 ? groupSize(el) : 0;
     const max = span || Math.max(0, el.scrollWidth - el.clientWidth);
-    const location = span ? ((el.scrollLeft - span) % span + span) % span : el.scrollLeft;
+    // Clamp manual endpoints: modulo would flip a chosen 100% position to 0%.
+    const location = span ? Math.max(0, Math.min(span, el.scrollLeft - span)) : Math.max(0, el.scrollLeft);
     const next = max > 0 ? Math.round(location / max * 100) : 0;
     updateProgress(old => old === next ? old : next);
   };
@@ -62,6 +61,8 @@ export default function useHomeCarousel(count, { loop = false, auto = false } = 
   const onScroll = () => {
     const el = ref.current;
     if (!el || changing.current) return;
+    // Keep the selected thumb position while scrubbing and during the interaction pause.
+    if (scrub.current !== false || Date.now() < pauseUntil.current) { sync(); return; }
     if (!loop || count <= 1) { sync(); return; }
     const span = groupSize(el);
     if (!span) { sync(); return; }
@@ -73,7 +74,6 @@ export default function useHomeCarousel(count, { loop = false, auto = false } = 
       el.style.scrollBehavior = "auto";
       const shift = el.scrollLeft < span - 2 ? span : -span;
       el.scrollLeft += shift;
-      if (activeDrag.current) activeDrag.current.left += shift;
       window.requestAnimationFrame(() => {
         el.style.scrollSnapType = snap;
         el.style.scrollBehavior = scroll;
@@ -95,7 +95,7 @@ export default function useHomeCarousel(count, { loop = false, auto = false } = 
   const beginScrub = () => {
     pauseAutoplay();
     const el = ref.current;
-    if (el && !scrub.current) {
+    if (el && scrub.current === false) {
       scrub.current = el.style.scrollSnapType || "";
       el.style.scrollSnapType = "none";
     }
