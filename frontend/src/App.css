@@ -373,3 +373,44 @@ svg {
   font-weight: 700;
   text-decoration: none;
 }
+
+
+/* V7 detail route transition. Header/footer stay fixed; only route body slides. */
+.route-transition--detail-forward[data-page-entry="ready"] {
+  animation: nomango-detail-enter 240ms cubic-bezier(.22,1,.36,1) both;
+}
+.route-transition--detail-backward[data-page-entry="ready"] {
+  animation: nomango-detail-return 240ms cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes nomango-detail-enter {
+  from { transform: translateX(42px); opacity: .65; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes nomango-detail-return {
+  from { transform: translateX(-42px); opacity: .65; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-transition--detail-forward[data-page-entry="ready"],
+  .route-transition--detail-backward[data-page-entry="ready"] { animation: none; }
+}
+
+/* V10: fast horizontal entry only when moving between primary tabs. */
+.route-transition--tab-from-right[data-page-entry="ready"] {
+  animation: nomango-tab-enter-right 190ms cubic-bezier(.22, .7, .2, 1) both;
+}
+.route-transition--tab-from-left[data-page-entry="ready"] {
+  animation: nomango-tab-enter-left 190ms cubic-bezier(.22, .7, .2, 1) both;
+}
+@keyframes nomango-tab-enter-right {
+  from { opacity: .92; transform: translate3d(24px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes nomango-tab-enter-left {
+  from { opacity: .92; transform: translate3d(-24px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-transition--tab-from-right[data-page-entry="ready"],
+  .route-transition--tab-from-left[data-page-entry="ready"] { animation: none; }
+}

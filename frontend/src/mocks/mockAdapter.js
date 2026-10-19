@@ -81,7 +81,26 @@ function handle(method, path, data, params) {
       return place;
     }
   }
-  let match = path.match(/^\/api\/places\/(\d+)(\/reviews)?$/);
+  // Match the production paginated review contract in mock mode as well.
+  let match = path.match(/^\/api\/places\/(\d+)\/reviews\/paged$/);
+  if (match && method === "get") {
+    const place = find(state.places, match[1]);
+    const page = Number(params.page ?? 0);
+    const size = Number(params.size ?? 5);
+    if (!Number.isInteger(page) || page < 0 || !Number.isInteger(size) || size < 1 || size > 10) {
+      throw Object.assign(new Error("리뷰 페이지 범위가 올바르지 않습니다."), { status: 400 });
+    }
+    const reviews = state.reviews.filter(review => review.placeId === place.id).sort((a, b) => b.id - a.id);
+    return {
+      content: reviews.slice(page * size, (page + 1) * size).map(review => ({ ...review, photos: review.photos || [] })),
+      page,
+      totalPages: Math.ceil(reviews.length / size),
+      totalElements: reviews.length,
+      averageRating: reviews.length
+        ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length : null,
+    };
+  }
+  match = path.match(/^\/api\/places\/(\d+)(\/reviews)?$/);
   if (match) {
     const place = find(state.places, match[1]);
     if (match[2]) {

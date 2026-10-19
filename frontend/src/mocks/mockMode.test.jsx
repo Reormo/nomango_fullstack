@@ -222,7 +222,9 @@ test("place search and detail pages render the adapter data and review paginatio
   render(<App />);
   // The lazy detail chunk includes PDF support; a cold transform can exceed the default 1s wait.
   expect(await screen.findByRole("heading", { name: "경복궁" }, { timeout: 5000 })).toBeInTheDocument();
-  const more = await screen.findByRole("button", { name: "리뷰 더보기" });
-  fireEvent.click(more);
-  await waitFor(() => expect(screen.queryByRole("button", { name: "리뷰 더보기" })).not.toBeInTheDocument());
+  // Six mock reviews: the new paginated API returns five on page one and one on page two.
+  expect(await screen.findByText("1 / 2")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "다음" }));
+  expect(await screen.findByText("2 / 2")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "다음" })).toBeDisabled();
 });

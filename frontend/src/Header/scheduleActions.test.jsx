@@ -51,3 +51,14 @@ test("direct onboarding 3 uses the previous onboarding page when there is no his
   window.history.replaceState({}, "", "/"); setup("/onboarding3"); fireEvent.click(screen.getByRole("button", { name: "뒤로 가기" }));
   expect(navigateWithOnboardingTransition).toHaveBeenCalledWith(expect.any(Function), "/onboarding2", "backward");
 });
+
+
+test.each(["/search", "/recommend", "/schedule", "/mypage"])("top-level tab %s does not show a back button", path => {
+  setup(path);
+  expect(screen.queryByRole("button", { name: "뒤로 가기" })).not.toBeInTheDocument();
+});
+
+test.each(["/route-create", "/route-result?id=7", "/detail?id=1"])("subpage %s keeps a back button", path => {
+  setup(path);
+  expect(screen.getByRole("button", { name: "뒤로 가기" })).toBeInTheDocument();
+});

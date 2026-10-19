@@ -15,6 +15,7 @@ import {
 
 import Header from "./Header/Header";
 import Footer from "./Footer/Footer";
+import { DetailFooterProvider } from "./components/DetailFooterContext";
 import SearchPop from "./SearchPopup/SearchPop";
 import EarthLoader from "./Loading/EarthLoader";
 import RouteErrorBoundary from "./Loading/RouteErrorBoundary";
@@ -28,6 +29,7 @@ import OnBoarding3 from "./OnBoarding/OnBoarding3";
 import AdminAccessGuard from "./Admin/AdminAccessGuard";
 import useKeyboardRouteFocus from "./utils/useKeyboardRouteFocus";
 import getRouteBoundaryKey from "./utils/routeBoundaryKey";
+import getMainTabTransition from "./utils/mainTabTransition";
 
 // 관리자 전용 푸터
 import AdminFooter from "./Admin/AdminFooter/AdminFooter";
@@ -47,6 +49,7 @@ const DestinationExplore = lazy(() => import("./Destinations/DestinationExplore"
 const Recommend = lazy(() => import("./Recommend/Recommend"));
 const Total = lazy(() => import("./Recommend/Total"));
 const Detail = lazy(() => import("./Recommend/Detail"));
+const ReviewWrite = lazy(() => import("./Recommend/ReviewWrite"));
 const PopularAll = lazy(() => import("./Homepage/PopularAll"));
 
 const MyPage = lazy(() => import("./Mypage/MyPage"));
@@ -145,8 +148,8 @@ function Layout() {
     "/find-password",
     "/verify-code",
     "/landing",
-    "/detail",
     "/signup",
+    "/detail/review",
   ];
 
   const hideHeaderPaths = ["/login"];
@@ -154,6 +157,13 @@ function Layout() {
   const shouldHideFooter = hideFooterPaths.includes(pathname);
   const shouldShowDefaultFooter =
     !shouldHideFooter && !isAdminPage && !isOAuthCallbackPage;
+  const isDetailRoute = pathname === "/detail";
+  const previousRoute = previousPathRef.current;
+  const mainTabTransition = getMainTabTransition(previousRoute, pathname);
+  const detailTransition = isDetailRoute && previousRoute && previousRoute !== "/detail"
+    ? "route-transition--detail-forward"
+    : !isDetailRoute && previousRoute === "/detail"
+      ? "route-transition--detail-backward" : "";
   const shouldShowAdminFooter = isAdminPage && hasAccessToken;
 
   // 로그인, 관리자 화면에서만 Header 숨김
@@ -174,7 +184,7 @@ function Layout() {
       >
         <PageTransition
           key={location.pathname}
-          className={`route-transition ${
+          className={`route-transition ${detailTransition} ${mainTabTransition} ${
             pathname === "/" || pathname.startsWith("/onboarding")
               ? `onboarding-route onboarding-route--${onboardingDirection}`
               : ""
@@ -214,6 +224,7 @@ function Layout() {
               />
               <Route path="/route-create" element={<RouteCreate />} />
               <Route path="/detail" element={<Detail />} />
+              <Route path="/detail/review" element={<ReviewWrite />} />
               <Route path="/route-result" element={<RouteResult />} />
               <Route path="/schedule" element={<RequireAuth><Schedule /></RequireAuth>} />
               <Route path="/popular-all" element={<PopularAll />} />
@@ -257,7 +268,7 @@ function App() {
   return (
     <SavedPlacesProvider>
       <BrowserRouter>
-        <Layout />
+        <DetailFooterProvider><Layout /></DetailFooterProvider>
       </BrowserRouter>
     </SavedPlacesProvider>
   );

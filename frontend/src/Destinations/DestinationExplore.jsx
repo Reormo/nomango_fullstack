@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { getDestinationApi, getDestinationPlacesApi } from "../api/destinationApi";
 import { requireSearchPlaces } from "../Search/searchCatalog";
 import { getPlaceCategoryLabel } from "../utils/placeCategory";
@@ -20,8 +20,6 @@ const VALID_CODE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 function ExploreContent({ destination, places }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const fromSearch = typeof location.state?.fromSearch === "string" &&
-    /^\/search(?:\?|$)/.test(location.state.fromSearch) ? location.state.fromSearch : "";
   const saving = usePlaceSaving();
   const [params, setParams] = useSearchParams();
   const category = params.get("category") || "ALL";
@@ -90,12 +88,6 @@ function ExploreContent({ destination, places }) {
         {hero && !heroFailed && <img src={hero.src} alt={`${destination.name} 도시 전경`}
           loading="eager" decoding="async" onError={() => setHeroFailed(true)} />}
       </div>
-      <Link className="destination-explore-back destination-hero-back" to={fromSearch || "/search"}
-        onClick={event => {
-          if (!fromSearch || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-          event.preventDefault();
-          navigate(-1);
-        }}>← 검색으로 돌아가기</Link>
       <div className="destination-hero-copy">
         <p className="destination-explore-country">{destination.countryName}</p>
         <h1>{destination.name}</h1>
@@ -168,7 +160,6 @@ export default function DestinationExplore() {
   const { status, data, retry } = destinationQuery;
 
   return <div className="destination-explore-page">
-    {(!validCode || status !== "success") && <Link className="destination-explore-back" to="/search">← 검색으로 돌아가기</Link>}
     {!validCode && <p role="alert">올바르지 않은 여행지 주소입니다.</p>}
     {validCode && status === "loading" && <p role="status">여행지 정보를 불러오는 중...</p>}
     {validCode && status === "error" && <div role="alert">

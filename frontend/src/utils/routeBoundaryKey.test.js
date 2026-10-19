@@ -7,7 +7,13 @@ test("destination filter and load-more updates keep the same route boundary", ()
   expect(getRouteBoundaryKey("/destinations/tokyo", "?shown=24")).not.toBe(base);
 });
 
-test("non-destination routes still reset when a query changes", () => {
-  expect(getRouteBoundaryKey("/search", "?keyword=park")).not.toBe(getRouteBoundaryKey("/search", "?keyword=hotel"));
+test("search keyword, recent keyword and page changes preserve the mounted route", () => {
+  const base = getRouteBoundaryKey("/search", "");
+  expect(getRouteBoundaryKey("/search", "?keyword=park")).toBe(base);
+  expect(getRouteBoundaryKey("/search", "?keyword=hotel&page=2")).toBe(base);
+  expect(getRouteBoundaryKey("/recommend", "?keyword=hotel")).not.toBe(base);
+});
+
+test("detail identity still resets when its query changes", () => {
   expect(getRouteBoundaryKey("/detail", "?id=1")).not.toBe(getRouteBoundaryKey("/detail", "?id=2"));
 });

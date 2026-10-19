@@ -101,7 +101,16 @@ function Search() {
   const scrollRequested = useRef(false);
   const resultsReady = keywordFromUrl && search.keyword === keywordFromUrl && search.status !== "loading";
   const resultStatus = !keywordFromUrl ? "idle" : !resultsReady ? "loading" : search.status;
-  const results = resultStatus === "success" ? search.items || EMPTY_PLACES : EMPTY_PLACES;
+  // A query change is an in-place update, not a new page: preserve completed
+  // cards until the next response arrives. This also covers the render before
+  // the URL-driven fetch effect runs.
+  const previousKeyword = search.status === "success"
+    ? search.keyword : (search.displayedKeyword || search.keyword);
+  const showingPreviousResults = resultStatus === "loading" &&
+    Boolean(previousKeyword) && (search.items || EMPTY_PLACES).length > 0;
+  const displayedKeyword = showingPreviousResults ? previousKeyword : keywordFromUrl;
+  const canShowCards = resultStatus === "success" || showingPreviousResults;
+  const results = canShowCards ? search.items || EMPTY_PLACES : EMPTY_PLACES;
   const totalPages = Math.ceil(results.length / SEARCH_PAGE_SIZE);
   const currentPage = Math.max(1, Math.min(pageFromUrl, totalPages || 1));
   const pagePlaces = results.slice((currentPage - 1) * SEARCH_PAGE_SIZE, currentPage * SEARCH_PAGE_SIZE);
@@ -195,7 +204,7 @@ function Search() {
   };
   const resultsError = search.error;
   const retryResults = () => submitSearch(keywordFromUrl);
-  const resultTitle = '"' + keywordFromUrl + (hasDestinationMatches ? '" 장소 검색 결과' : '" 검색 결과');
+  const resultTitle = '"' + displayedKeyword + (!showingPreviousResults && hasDestinationMatches ? '" 장소 검색 결과' : '" 검색 결과');
 
   return <div className="search-page">
     <PlaceSavingFeedback saving={saving} />
@@ -210,7 +219,7 @@ function Search() {
     </section>
     <section className="search-section">
       <div className="section-top"><h2>최근 검색어</h2><button type="button" className="clear-btn recent-clear-btn" onClick={() => void mutateRecent(null)} disabled={recentTask.blocked}>전체 삭제</button></div>
-      {recent.status === "loading" && <p role="status">최근 검색어를 불러오는 중...</p>}
+      {recent.status === "loading" && recent.data === null && <p role="status">최근 검색어를 불러오는 중...</p>}
       {recent.status === "error" && <div role="alert"><p>최근 검색어를 불러오지 못했어요.</p><button type="button" className="clear-btn" onClick={recent.retry}>최근 검색어 다시 조회</button></div>}
       {recentTask.message && <p role="status">{recentTask.message}</p>}
       {["unknown", "refreshError"].includes(recentTask.status) && <button type="button" className="clear-btn" onClick={recentTask.retryRead}>삭제 결과 확인</button>}
@@ -219,7 +228,7 @@ function Search() {
           <button type="button" className="recent-search-action" onClick={() => runSearch(item.keyword)}>{item.keyword}</button>
           <button type="button" className="tag-close" aria-label={item.keyword + " 최근 검색어 삭제"} onClick={() => void mutateRecent(item.id)} disabled={recentTask.blocked}>×</button>
         </div>)}
-        {recent.status === "success" && !recentSearches.length && <p className="empty-text">최근 검색어가 없어요.</p>}
+        {recent.status !== "error" && recent.data !== null && !recentSearches.length && <p className="empty-text">최근 검색어가 없어요.</p>}
       </div>
     </section>
     {keywordFromUrl && (hasDestinationMatches || destinationCatalog.status === "loading" || destinationCatalog.status === "error") && <section className="search-section search-destinations-section" aria-labelledby="search-destinations-title">
@@ -256,14 +265,14 @@ function Search() {
         </div>
       </>}
     </section>}
-    {showPlaceResults && !(hasDestinationMatches && resultStatus === "success" && !results.length) && <section className="search-section search-results-section" aria-labelledby="search-results-title" aria-live="polite">
+    {showPlaceResults && !(hasDestinationMatches && resultStatus === "success" && !results.length) && <section className="search-section search-results-section" aria-labelledby="search-results-title" aria-live="polite" aria-busy={resultStatus === "loading"}>
       <h2 id="search-results-title" ref={resultsHeading} tabIndex={-1}>{resultTitle}</h2>
       {resultStatus === "loading" && <p className="empty-text" role="status">장소를 검색하는 중이에요...</p>}
       {resultStatus === "error" && <div className="empty-text" role="alert"><p>{resultsError}</p>
         <button type="button" className="clear-btn" onClick={retryResults}>다시 검색</button>
       </div>}
       {resultStatus === "success" && !results.length && !hasDestinationMatches && <p className="empty-text">검색 결과가 없어요.</p>}
-      {resultStatus === "success" && results.length > 0 && <>
+      {canShowCards && results.length > 0 && <>
         <p className="search-page-summary" role="status">총 {results.length}개 · {currentPage}/{totalPages} 페이지</p>
         <ul className="search-results-list destination-place-grid">
           {pagePlaces.map(place => <li key={place.id}>
@@ -271,7 +280,7 @@ function Search() {
               onDetail={handleResultClick} onSchedule={setQuickAddPlace} />
           </li>)}
         </ul>
-        {totalPages > 1 && <nav className="search-pagination" aria-label="장소 목록 페이지">
+        {totalPages > 1 && !showingPreviousResults && <nav className="search-pagination" aria-label="장소 목록 페이지">
           <div className="search-pagination-numbers">
             {getPageNumberGroup(currentPage, totalPages).map(page => <button type="button" key={page} aria-label={page + "페이지"} aria-current={page === currentPage ? "page" : undefined} onClick={() => changePage(page)}>{page}</button>)}
           </div>

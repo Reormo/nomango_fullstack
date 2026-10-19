@@ -203,3 +203,39 @@ test("returning from a destination preserves its search keyword", async () => {
   expect(await screen.findByRole("button", { name: "도쿄 여행지 보기" })).toBeInTheDocument();
   expect(input).toHaveValue("일본");
 });
+
+
+test("switching from a typed query to a recent keyword keeps the old cards mounted while fetching", async () => {
+  const pending = deferred();
+  const nextPlace = { ...place, id: 782, name: "부산 새 결과" };
+  getRecentSearchesApi.mockResolvedValue([{ id: 7, keyword: "부산" }]);
+  searchPlacesApi.mockImplementation(keyword => keyword === "부산" ? pending.promise : Promise.resolve([place]));
+  const input = setupUrl();
+  const oldCard = await screen.findByRole("button", { name: "서버 장소 상세 보기" });
+  const recentButton = await screen.findByRole("button", { name: "부산", exact: true });
+  fireEvent.click(recentButton);
+  expect(input).toBe(screen.getByLabelText("장소, 도시 또는 테마 검색"));
+  expect(screen.getByRole("button", { name: "서버 장소 상세 보기" })).toBe(oldCard);
+  expect(screen.getByRole("button", { name: "부산", exact: true })).toBe(recentButton);
+  expect(screen.getByText('"서울" 검색 결과')).toBeInTheDocument();
+  expect(screen.getByText("장소를 검색하는 중이에요...")).toBeInTheDocument();
+  await act(async () => pending.resolve([nextPlace]));
+  expect(await screen.findByRole("button", { name: "부산 새 결과 상세 보기" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "서버 장소 상세 보기" })).not.toBeInTheDocument();
+  expect(screen.getByText('"부산" 검색 결과')).toBeInTheDocument();
+});
+
+test("refreshing recent keywords does not show a new loading placeholder over existing chips", async () => {
+  const pendingRefresh = deferred();
+  getRecentSearchesApi
+    .mockResolvedValueOnce([{ id: 7, keyword: "부산" }])
+    .mockImplementation(() => pendingRefresh.promise);
+  searchPlacesApi.mockResolvedValue([place]);
+  setupUrl();
+  const recentButton = await screen.findByRole("button", { name: "부산", exact: true });
+  await waitFor(() => expect(getRecentSearchesApi.mock.calls.length).toBeGreaterThan(1));
+  expect(screen.getByRole("button", { name: "부산", exact: true })).toBe(recentButton);
+  expect(screen.queryByText("최근 검색어를 불러오는 중...")).not.toBeInTheDocument();
+  await act(async () => pendingRefresh.resolve([{ id: 8, keyword: "서울" }]));
+  expect(await screen.findByRole("button", { name: "서울", exact: true })).toBeInTheDocument();
+});

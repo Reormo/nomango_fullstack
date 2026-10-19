@@ -292,14 +292,21 @@ const Header = ({ onSearchClick }) => {
       );
     }
 
+    // Main navigation roots do not have a meaningful parent to return to.
+    if (["/search", "/schedule", "/mypage"].includes(path)) {
+      return (
+        <>
+          <div className="header-side" />
+          <div className="header-center"><BrandWordmark /></div>
+          <div className="header-side" />
+        </>
+      );
+    }
+
     if (path === "/recommend") {
       return (
         <>
-          <div className="header-side">
-            <button type="button" className="icon-btn" onClick={handleBackClick} aria-label="뒤로 가기">
-              <BackIcon />
-            </button>
-          </div>
+          <div className="header-side" />
 
           <div className="header-center">
             <h2 className="header-title">테마 선택</h2>

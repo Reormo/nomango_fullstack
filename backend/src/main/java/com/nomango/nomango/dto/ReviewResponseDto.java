@@ -10,13 +10,15 @@ public class ReviewResponseDto {
     private String email;
     private String comment;
     private Double rating;
+    private java.util.List<String> photos;
 
     public static ReviewResponseDto fromEntity(Review review) {
         return new ReviewResponseDto(
                 review.getId(),
                 review.getUser().getEmail(),
                 review.getComment(),
-                review.getRating()
+                review.getRating(),
+                java.util.List.of()
         );
     }
 }

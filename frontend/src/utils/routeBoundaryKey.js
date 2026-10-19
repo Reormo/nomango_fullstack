@@ -1,5 +1,7 @@
-// A destination's filters and expanded list are the same page, not new route entries.
-// Other routes retain their existing query-based error-boundary reset behavior.
+// Search keywords/pages and destination filters update within the same route.
+// Keep the boundary mounted so input, recent searches and scroll do not flash.
+// A different detail id must still reset the boundary.
 export default function getRouteBoundaryKey(pathname, search = "") {
-  return pathname + (pathname.toLowerCase().startsWith("/destinations/") ? "" : search);
+  const route = pathname.toLowerCase();
+  return pathname + (route === "/search" || route.startsWith("/destinations/") ? "" : search);
 }

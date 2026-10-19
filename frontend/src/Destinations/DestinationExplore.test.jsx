@@ -240,3 +240,17 @@ test("detail back restores the exact city position even with StrictMode effect c
     window.sessionStorage.clear();
   }
 });
+
+
+test("destination hero does not show redundant back-to-search links", async () => {
+  render(<View />);
+  await screen.findByRole("heading", { name: "도쿄" });
+  expect(screen.queryByRole("link", { name: /검색으로 돌아가기/ })).not.toBeInTheDocument();
+});
+
+test("destination load/error states do not show redundant back-to-search links", async () => {
+  getDestinationApi.mockRejectedValueOnce(new Error("offline"));
+  render(<View />);
+  await screen.findByRole("alert");
+  expect(screen.queryByRole("link", { name: /검색으로 돌아가기/ })).not.toBeInTheDocument();
+});

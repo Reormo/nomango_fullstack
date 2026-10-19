@@ -6,7 +6,11 @@
 ## Current Task
 - 1F 검색/여행지 UX V1-V5 구현 및 프론트 검증 완료 (2026-10-19)
 - 검색/도시/장소 상세 이동 시 검색어, 페이지, 카테고리, 더 보기 수, 스크롤 복원 확인
-- 다음 작업: 장소 상세 페이지 5대 기능(길찾기, 리뷰, 일정 추가, 일반 폴더 저장, 좋아요) 현황 점검과 UX 개선
+- 장소 상세 V7.1: 전용 웜그레이 네비게이션, 별도 리뷰 작성, 깜빡임 수정까지 사용자 브라우저 검증 완료. 프론트 86/86 스위트·604/604 테스트와 빌드 통과 (미커밋).
+- 리뷰 V8.4: 프론트 전체 88/88 스위트·619/619 테스트 및 빌드 통과, 빈 상태·리뷰 작성 화면 사용자 브라우저 검증 완료. V8.2 백엔드 테스트와 bootJar 빌드 성공. 실제 사진 저장소·DB 연동은 아직 검증 전.
+- 현재 작업 V9-A: 새 리뷰 페이지 공개 GET / 리뷰 작성 인증 경계 회귀 테스트, 실행 중인 백엔드 403 원인 진단, DB 백업·스토리지 연동 준비. 서버 재시작/DB 변경은 자동 실행하지 않음.
+- V9-D R2 임시 업로드·비공개 조회·공개 조회·삭제 성공, V9-F 로컬 review_photo 스키마 생성·검증 성공 (사용자 로그). V9-G 별도 8081 서버에서 JPA validate·새 API 확인을 진행하며, 기존 8080 서버는 변경하지 않음.
+- 리뷰 동영상 첨부와 전체 장소 소개글 재작성은 로드맵 후반으로 보류
 - 개발 로드맵은 v0.2 임시본이며 이후 누락 기능 및 단계 번호를 사용자와 함께 확정
 
 ## Current Branch
@@ -14,9 +18,9 @@
 - 기능 작업과 검증은 이 브랜치에서 진행한다.
 
 ## Source Revision
-- 검색 V1-V5 작업 기준 HEAD: `31c31b75325ea35ee96140d5fc779c7e1c6ee4c8` (커밋 전)
-- 2026-10-19 마지막 검증 시점에는 22개 미커밋 파일(수정 16 + 미추적 6)이 있었음
-- 이 문서의 커밋 후에는 `git log` 및 `git status`에서 새로운 HEAD와 작업 트리 상태를 확인할 것
+- 검색 V1-V5 기능 브랜치 반영 커밋: `74d24003d369b78228e7098e63aff9fc450594ec`
+- feature branch push 완료 및 clean working tree 로그 확인 (2026-10-19)
+- V6~V8.4 코드는 로컬 미커밋 상태. V9 PATCH는 해당 로컬 버전을 기준으로 보호 검사 후 적용한다.
 
 ## Completed
 - 작업 트리 정리(로드맵 0단계) 완료
@@ -82,16 +86,53 @@
 - `destination_id` DB 컬럼은 아직 nullable이다. 기존 600건과 신규 Place 생성 시 FK 연결은 되지만, DB 자체 NOT NULL 강제는 후속 검증 후 진행한다.
 - `GET /api/recommendations`는 아직 JPA `Place[]`를 직접 반환하며 `placeCategoryLabel`이 없다.
 - Home의 여행지 중심 추천, Recommend 추천 UX, 일정 생성/편집 UX는 후속 개편 대상이다.
-- 상세 페이지의 리뷰 작성·일정 추가·국내/해외 길찾기·사진 표시 방식 등 요구사항은 추가 구현/검증이 필요하다.
+- 상세 V6는 길찾기·리뷰 작성·일정 추가·사진 표시를 구현 대상으로 포함했다. 사용자 화면에서 사진 처리 UX를 확인했으나 V6 전체 자동검증 결과는 별도 확인이 필요하다.
+- 상세 V7(적용 및 검증 대기): 앱 공통 Footer 5개 메뉴와 상세 3개 메뉴를 동일한 높이에서 240ms 좌우 전환. 일반 Footer 화이트, 상세 Footer 웜그레이. 상세 주소는 기본 정보로 이동하고 해시태그 제거, 리뷰는 별도 `/detail/review?id=` 작성 페이지에 1~5개 별 선택 제공.
+- 리뷰 사진·동영상 업로드는 API·스토리지 계약이 없어 이번 V7에 저장 기능을 포함하지 않는다. 가짜 첨부 동작을 만들지 말고 V8 미디어 업로드 설계 후 구현한다.
+- 장소 소개글의 전면 수정은 데이터 품질 정비 단계의 후반 작업으로 보류한다.
 - Header/Footer 고정, 공통 모달, 반응형 및 배포 통합 검증은 남아 있다.
 - Frontend의 오래된 의존성/Browserslist 경고는 별도 유지보수 작업으로 다룬다.
 
 ## Remaining Work
-1. 1F 변경사항의 Git 커밋·feature branch push (사용자 승인 및 로컬 검증 조건)
-2. 장소 상세 페이지: 길찾기(국내 Kakao/해외 Google), 리뷰 1~5점, 기존 일정 추가, 일반 폴더 저장, 좋아요
-3. 장소 상세 사진 비율/블러 배경과 모바일 액션·정보 구조 UX 개선
-4. Home 여행지 중심 추천, Recommend, 일정 편집, AI 동선 최적화 및 MyPage UX 점검
-5. 풀스택 API/DB·모바일 실기기·배포 통합 검증
+1. 상세 V7 PATCH 적용 후 frontend/backend 테스트·빌드 및 브라우저 전환 모션과 뒤로가기 검증
+2. 리뷰 실제 DB 저장·권한 점검, 리뷰 사진·동영상 업로드 API/저장소 설계 및 구현
+3. Home 여행지 중심 추천, Recommend, 일정 편집, AI 동선 최적화 및 MyPage UX 점검
+4. 풀스택 API/DB·모바일 실기기·배포 통합 검증
+5. 최후반 작업: 장소 600건 소개글 품질 검토 및 전면 재작성
 
 ## Blockers
 - 없음
+
+## V10 Search / Main Navigation UX (2026-10-20)
+- Current local frontend snapshot supplied by user: `NOMANGO_V10_CURRENT_SOURCE_20261020_014606.zip`.
+- PATCH prepared for search query/recent-keyword boundary remount prevention; detail query boundary unchanged.
+- Main tab header back controls removed only for `/search`, `/recommend`, `/schedule`, `/mypage`; subpage back actions retained.
+- Main tab root-to-root 190ms left/right page entry motion added; no query/subpage motion; reduced-motion setting respected.
+- Main footer top corners rounded 18px and separated from content with border/shadow; detail quick-action rail remains intact.
+- Status: PATCH prepared from local snapshot. Applying in user's IntelliJ tree, Windows tests/build, and browser verification are not yet confirmed.
+
+## V10.1 Search Loading Continuity / Destination Hero (2026-10-20)
+- Existing Search URL changes keep route identity (V10); V10.1 preserves the last completed place-result cards through a new keyword's in-flight request so the entire list does not blink out and reappear. The displayed heading reflects the last completed query until the new response lands.
+- Recent-search refresh keeps existing recent chips visible; no redundant loading message is shown while data exists. Empty/error states and request race protection remain.
+- Destination Explore removed the in-hero and loading/error "back to search" links. The common Header back control remains.
+- Status: code patch prepared against the user's uploaded local source plus the previously supplied V10 edits. Local browser confirmation and full frontend test/build are still pending.
+
+### HOME_V11_DESTINATION_FIRST (2026-10-20)
+- Home switched from individual place recommendations to the real Destination catalog with ALL/DOMESTIC/OVERSEAS filters and direct destination links.
+- Local patch checks passed. Browser UX verification and full Jest/build remain pending.
+
+### HOME_V11_1_UI_TIDY (2026-10-20)
+- Home destination whole-list expands inline instead of navigating to Search; nearby entry and automatic geolocation request removed from Home.
+- Search route-heading keyboard focus cue uses underline rather than native black rectangle; route focus itself remains accessible.
+- Source replay and whitespace checks passed; actual browser and local Jest/build still pending.
+
+### HOME_V12_PERSONALIZED_RANKINGS (2026-10-20)
+- Home: existing search, personal trip resume/start card, theme and create actions, genuine city top 10 and 30-day recently viewed place top 7.
+- City badge is small at top-left of thumbnail. Hot-place large photos have 4-second autoplay, pointer drag, and clone-loop; reduced-motion disables autoplay.
+- New public read-only GET /api/home/rankings; no database migration. Only recorded authenticated place views count toward the 30-day ranking.
+- Source replay and frontend syntax checks passed. Local Windows Jest, backend compilation, runtime rankings, and browser interactions not yet validated.
+
+### HOME_V12_1_TICKET_PREVIEW (2026-10-20)
+- Home: PLAN YOUR TRIP, boarding-pass trip cards, and clearly labelled preview city/hot-place photos.
+- Existing Home CSS changes preserved; appended namespaced V12.1 rules only.
+- Preview cards do not navigate to guessed DB IDs. Local browser and Windows Jest checks pending.
