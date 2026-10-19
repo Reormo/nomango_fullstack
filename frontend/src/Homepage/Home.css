@@ -505,8 +505,13 @@ html[data-theme="dark"] .travel-list {
 .home-ticket-bottom { display:flex; align-items:center; gap:14px; padding:13px 17px; }
 .home-ticket-bottom-label { font-size:10px; font-weight:800; letter-spacing:1.1px; color:#607987; white-space:nowrap; }
 .home-ticket-bottom .home-primary-action { width:auto; flex:1; min-height:42px; font-size:12px; padding:10px 12px; }
-.home-trip-card.home-boarding-pass { display:flex; flex-direction:column; justify-content:space-between; min-height:168px; padding:0; flex-basis:88%; box-shadow:none; }
-.home-single-rail > .home-boarding-pass { flex-basis:100%; }
+.home-v12-rail .home-trip-card.home-boarding-pass-shadow {
+  display:block; position:relative; flex:0 0 88%; min-height:168px; padding:0;
+  border:0; border-radius:20px; overflow:visible; background:transparent; box-shadow:none;
+  /* Shadow belongs to the whole clipped ticket silhouette, not its notches. */
+  filter:drop-shadow(0 3px 6px rgba(24,52,76,.16));
+}
+.home-single-rail > .home-boarding-pass-shadow { flex-basis:100%; }
 .home-pass-main { flex:1; padding-bottom:14px; }
 .home-pass-main .home-trip-destination { display:block; margin-top:8px; }
 .home-pass-bottom { min-height:47px; display:flex; justify-content:space-between; gap:8px; align-items:center; padding:12px 16px; }
@@ -521,7 +526,7 @@ html[data-theme="dark"] .travel-list {
 @media(max-width:390px) { .home-ticket-bottom-label { font-size:9px; letter-spacing:.4px; } .home-ticket-bottom .home-primary-action { font-size:11px; } }
 
 /* True transparent cutouts: mask the ticket itself instead of painting fake circles. */
-.home-trip-card.home-boarding-pass {
+.home-boarding-pass-shape {
   -webkit-mask-image:
     radial-gradient(circle 12px at 0 calc(100% - 48px), transparent 0 11.5px, #000 12.5px),
     radial-gradient(circle 12px at 100% calc(100% - 48px), transparent 0 11.5px, #000 12.5px);
@@ -534,13 +539,12 @@ html[data-theme="dark"] .travel-list {
 .home-boarding-pass .home-ticket-perforation::before,
 .home-boarding-pass .home-ticket-perforation::after { content:none; }
 
-/* Soft boarding-pass depth, with a fine visible arc tracing each true notch. */
-.home-trip-card.home-boarding-pass {
-  position: relative;
-  box-shadow: 0 2px 7px rgba(24, 52, 76, .10);
-  filter: drop-shadow(0 2px 3px rgba(24, 52, 76, .07));
+/* A fine line follows each notch; the surrounding whole-ticket shadow lives outside the mask. */
+.home-boarding-pass-shape {
+  display:flex; flex-direction:column; justify-content:space-between;
+  min-height:168px; height:100%; padding:0; position:relative; box-shadow:none; filter:none;
 }
-.home-trip-card.home-boarding-pass::before {
+.home-boarding-pass-shape::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -552,3 +556,6 @@ html[data-theme="dark"] .travel-list {
     radial-gradient(circle at 100% calc(100% - 48px),
       transparent 0 11.5px, #9fbcca 12.5px 13.8px, transparent 14.5px);
 }
+
+/* Reserve vertical breathing room so the whole-ticket shadow is not cropped by the rail. */
+.home-trip-rail { padding:7px 2px 10px; }

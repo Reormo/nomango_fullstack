@@ -91,7 +91,8 @@ function TripSection({ trips, status, retry, isSignedIn }) {
     </div>
     <div className="home-rail-wrap"><div className={`home-v12-rail home-trip-rail ${trips.length === 1 ? "home-single-rail" : ""}`}
       aria-label="내 여행 일정 목록" {...slides.railProps}>
-      {trips.map(trip => <article className="home-trip-card home-boarding-pass" key={trip.id}>
+      {trips.map(trip => <article className="home-trip-card home-boarding-pass-shadow" key={trip.id}>
+        <div className="home-boarding-pass home-boarding-pass-shape">
         <div className="home-pass-main">
           <div className="home-ticket-topline"><span className="home-trip-kicker">BOARDING PASS</span><span className="home-ticket-symbol" aria-hidden="true">✈</span></div>
           <div className="home-trip-info"><span className="home-trip-destination">{trip.destination || "여행지 미정"}</span>
@@ -102,6 +103,7 @@ function TripSection({ trips, status, retry, isSignedIn }) {
         <div className="home-pass-bottom"><span className="home-ticket-bottom-label">MY TRAVEL PLAN</span>
           <Link className="home-trip-continue" to={`/route-result?id=${encodeURIComponent(trip.id)}`}
             state={{ routeId: trip.id, tripId: trip.id, scheduleId: trip.id }}>계속하기</Link></div>
+        </div>
       </article>)}
     </div><RailScrollbar carousel={slides} count={trips.length} label="내 여행 목록 가로 이동" /></div>
   </section>;

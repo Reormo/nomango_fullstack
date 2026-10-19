@@ -183,3 +183,10 @@
 - PlaceSavingFeedback only displays the folder initial loading hint if there is no verified prior snapshot. Search additionally suppresses the incidental folder-loading hint entirely during favorite actions (without hiding errors/refresh-retry controls). This prevents "저장 상태를 확인하는 중..." from creating a flickering Search toast while likes are revalidated.
 - Added component tests for home/recommend header controls, folder refresh vs initial loading, error retention and the ticket arc styles.
 - Only remote source/static checks completed. Frontend Jest/build and user browser appearance/interaction checks are pending.
+
+### V13_5_TICKET_SHADOW_FOLDERS_HEADER (2026-10-20)
+- The Recommend header now uses the identical centered "너만 오면 go" brand wordmark as Home; no separate Recommend title or magnifier.
+- Each continuation ticket now has a stable rail-facing `article.home-boarding-pass-shadow` (the whole-ticket drop-shadow) and a separate inner `.home-boarding-pass-shape` containing the radial transparency masks and thin notch-arc strokes. This prevents a shadow confined/clipped by the ticket's own alpha mask. Rail scroll-snap remains on the outer articles.
+- Shared Search and DestinationExplore PlaceExploreCard folder buttons retain the same visual opacity while temporarily disabled during confirmed favorite-state re-reads. The disabled guard is deliberately preserved to avoid competing folder writes during a favorite mutation.
+- Added explicit regression tests for the wrapper DOM, outer shadow/inner notch arc, Recommend wordmark, and stable folder-action DOM and CSS across saving-status transitions.
+- Remote code changes made without local Jest/build/browser verification. Confirm actual ticket shadow and folder visual behavior in the user's browser before marking design accepted.

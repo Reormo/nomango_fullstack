@@ -63,7 +63,10 @@ describe("V12 personalized home and real rankings", () => {
     expect(screen.queryByRole("button", { name: /여행 계획 시작하기/ })).not.toBeInTheDocument();
     expect(screen.getByText("이어서 계획하기")).toBeInTheDocument();
     expect(screen.getAllByText("BOARDING PASS")).toHaveLength(2);
-    expect(screen.getAllByText("BOARDING PASS")[0].closest(".home-boarding-pass").querySelector(".home-ticket-perforation")).toBeInTheDocument();
+    const firstTicket = screen.getAllByText("BOARDING PASS")[0].closest(".home-boarding-pass");
+    expect(firstTicket.querySelector(".home-ticket-perforation")).toBeInTheDocument();
+    expect(firstTicket.closest(".home-boarding-pass-shadow")).toBeInTheDocument();
+    expect(rail.querySelectorAll(":scope > .home-boarding-pass-shadow")).toHaveLength(2);
     expect(screen.getByRole("slider", { name: "내 여행 목록 가로 이동" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "전체 일정" })).toHaveAttribute("href", "/my-schedule");
   });
@@ -140,7 +143,10 @@ test("ticket perforations use a real two-sided alpha mask instead of fake colore
   expect(css).toContain("mask-composite: intersect");
   expect(css).toContain("Soft boarding-pass depth");
   expect(css).toContain(".home-trip-card.home-boarding-pass::before");
-  expect(css).toContain("filter: drop-shadow");
+  expect(css).toContain("filter:drop-shadow(0 3px 6px");
+  expect(css).toContain(".home-boarding-pass-shape::before");
+  expect(css).toContain("box-shadow:none; filter:none");
+  expect(css).toContain(".home-trip-card.home-boarding-pass-shadow");
   expect(css).toContain("-webkit-mask-composite: source-in");
   expect(css).toMatch(/\.home-boarding-pass \.home-ticket-perforation::before,[\s\S]*?content:none/);
 });

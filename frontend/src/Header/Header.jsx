@@ -276,7 +276,7 @@ const Header = () => {
           <div className="header-side" />
 
           <div className="header-center">
-            <h2 className="header-title">추천</h2>
+            <BrandWordmark />
           </div>
 
           <div className="header-side" />
