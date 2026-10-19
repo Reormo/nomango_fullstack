@@ -25,7 +25,7 @@ test("unsupported folder menu is absent; folder creation and place removal still
   await screen.findByText(/폴더가 생성됐어요/);
   fireEvent.click(screen.getByRole("button", { name: "닫기" }));
   fireEvent.click(folder);
-  await screen.findByRole("heading", { name: "저장 장소" });
+  await screen.findByText("저장 장소");
   const confirm = jest.spyOn(window, "confirm").mockReturnValue(true);
   api.delete.mockResolvedValue({ data: "장소 삭제 완료" });
   fireEvent.click(screen.getByRole("button", { name: /장소 삭제|장소 제거|더보기/ }));

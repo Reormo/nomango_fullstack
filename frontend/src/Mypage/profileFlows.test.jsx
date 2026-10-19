@@ -121,7 +121,7 @@ test("one failed count leaves normal folders visible; failed place list retries 
   expect(screen.queryByText('이 폴더에 저장된 장소가 없습니다.')).not.toBeInTheDocument();
   api.get.mockImplementation(async url => ({data:url==='/api/folders'?[{id:1,name:'폴더 A',count:1},{id:2,name:'폴더 B',count:1}]:[{id:72,name:'B 장소'}]}));
   fireEvent.click(screen.getByRole('button',{name:'장소 목록 다시 불러오기'}));
-  expect(await screen.findByRole('heading',{name:'B 장소'})).toBeInTheDocument();
+  expect(await screen.findByText('B 장소')).toBeInTheDocument();
 });
 test("an unconfirmed folder list does not display a real zero count", async () => {
   api.get.mockRejectedValue(new Error('failed')); setup(<SavedPlaces />, '/saved-places');

@@ -197,3 +197,9 @@
 - Independent /mypage/past-trips uses authenticated GET /api/trips; excludes missing/invalid dates and trips not yet ended. End date strictly earlier than today's local date; sorted newest ending trip first. Never assert confirmed physical attendance.
 - Rebuild pending for saved places, recent places, owned reviews, account editing/password, irreversible account deletion. Do not show unfinished menus.
 - Source-only GitHub changes; Jest/build/browser checks NOT_RUN.
+
+### V14-B — New saved and recently viewed places screens (IMPLEMENTATION COMMIT)
+- Rebuild saved-places view layout into a compact folder list and per-folder place cards. Preserve existing authenticated API queries, folder creation and mutation/re-read safeguards, deletion verification, retry flows, real response counts and source-linked PlacePhoto fallback.
+- Rebuild recently viewed places screen into compact dated place cards with real server recent-place order/data, detail links, folder-saving modal and trip creation shortcut. No invented timestamps; missing timestamps shown as "조회 시각 미제공".
+- The inherited previously-tested controller/provider logic remains in the two files; presentation is changed independently. 1:1 inquiry screens untouched.
+- Both CSS files are replaced with mobile-first V14 layout; adjusted legacy tests for newly semantic markup. Runtime Jest/build/browser verification NOT_RUN.

@@ -10,25 +10,10 @@ import InputDialog from "../components/InputDialog";
 import useMutationTask from "../utils/useMutationTask";
 
 import folderFilledIcon from "../img/파랑색폴더.png";
-import folderAddIcon from "../img/폴더추가.png";
 
 
 const FOLDERS_API = "/api/folders";
 const EMPTY_ITEMS = [];
-const sortTabs = ["전체보기", "최신순", "이름순"];
-
-const ArrowRightIcon = () => (
-  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-    <path
-      d="M9 6L15 12L9 18"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.4"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
 
 const BackIcon = () => (
   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
@@ -41,80 +26,6 @@ const BackIcon = () => (
       strokeLinejoin="round"
     />
   </svg>
-);
-
-const MoreVerticalIcon = () => (
-  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-    <circle cx="12" cy="5" r="1.9" fill="currentColor" />
-    <circle cx="12" cy="12" r="1.9" fill="currentColor" />
-    <circle cx="12" cy="19" r="1.9" fill="currentColor" />
-  </svg>
-);
-
-const LocationIcon = () => (
-  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-    <path
-      d="M12 21C12 21 5.5 15.6 5.5 10.4C5.5 6.8 8.4 4 12 4C15.6 4 18.5 6.8 18.5 10.4C18.5 15.6 12 21 12 21Z"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinejoin="round"
-    />
-    <circle
-      cx="12"
-      cy="10.4"
-      r="2.4"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-    />
-  </svg>
-);
-
-const StarIcon = () => (
-  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-    <path
-      d="M12 3.8L14.5 8.9L20.1 9.7L16.1 13.7L17 19.3L12 16.7L7 19.3L7.9 13.7L3.9 9.7L9.5 8.9L12 3.8Z"
-      fill="#FDBA1C"
-      stroke="#FDBA1C"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
-
-const PlusIcon = () => (
-  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-    <circle
-      cx="12"
-      cy="12"
-      r="9"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-    />
-    <path
-      d="M12 8V16M8 12H16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-    />
-  </svg>
-);
-
-const SortTabButtons = ({ activeSort, onChange }) => (
-  <section className="saved-sort-tabs">
-    {sortTabs.map((sortName) => (
-      <button
-        key={sortName}
-        type="button"
-        className={`saved-sort-tab ${activeSort === sortName ? "active" : ""}`}
-        aria-pressed={activeSort === sortName} disabled={sortName === "최신순"} title={sortName === "최신순" ? "저장 시각이 제공되지 않아 최신순을 확인할 수 없습니다." : undefined} onClick={() => onChange(sortName)}
-      >
-        {sortName}
-      </button>
-    ))}
-  </section>
 );
 
 const getArrayData = requireList;
@@ -266,7 +177,6 @@ function SavedPlacesContent() {
   const sortedOpenedFolderPlaces = useMemo(() => sortByTab(openedFolderPlaces, activeSort, place => place.title), [openedFolderPlaces, activeSort]);
   const openFolder = folder => { if (folder?.id) { setActiveSort("전체보기"); setSearchParams({ folderId: String(folder.id) }); } };
   const handleCloseFolder = () => { setActiveSort("전체보기"); setSearchParams({}); };
-  const handleArrowClick = (event, folder) => { event.preventDefault(); event.stopPropagation(); openFolder(folder); };
 
   const handleAddFolderClick = () => { createTask.reset(); setValidation(""); setCreateOpen(true); };
   const submitFolder = async () => {
@@ -284,11 +194,6 @@ function SavedPlacesContent() {
     navigate(`/detail?id=${encodeURIComponent(place.placeId || place.id)}`, {
       state: { place },
     });
-  };
-
-  const handleViewPlaceClick = (event, place) => {
-    event.stopPropagation();
-    handlePlaceClick(place);
   };
 
   const handlePlaceMoreClick = async (event, place) => {
@@ -323,205 +228,94 @@ function SavedPlacesContent() {
   };
 
   return (
-    <main className="saved-places-page">
+    <main className="v14-saved-page saved-places-page">
       <InputDialog open={createOpen} title="새 폴더 만들기" label="폴더명" value={folderName} maxLength={255}
         onChange={setFolderName} onClose={() => setCreateOpen(false)} onSubmit={submitFolder}
-        busy={createTask.status === "running"} blocked={createTask.blocked || createTask.status === "success"} message={validation || createTask.message}
+        busy={createTask.status === "running"} blocked={createTask.blocked || createTask.status === "success"}
+        message={validation || createTask.message}
         closeLabel={createTask.status === "success" ? "닫기" : "취소"}
         onRetry={["refreshError", "unknown"].includes(createTask.status) ? createTask.retryRead : null} />
-      {foldersQuery.status === "error" && <section role="alert"><p>폴더 목록을 불러오지 못했어요.</p><button type="button" onClick={foldersQuery.retry}>폴더 목록 다시 불러오기</button></section>}
-      {folders.some(folder => folder.countUnknown) && <section role="status"><p>일부 폴더의 장소 개수를 확인하지 못했어요.</p><button type="button" onClick={foldersQuery.retry}>장소 개수 다시 확인</button></section>}
-      {folderIdFromUrl && placesQuery.status === "error" && <section role="alert"><p>이 폴더의 장소 목록을 불러오지 못했어요.</p><button type="button" onClick={placesQuery.retry}>장소 목록 다시 불러오기</button></section>}
-      {removeTask.message && <section role="status"><p>{removeTask.message}</p>
-        {["refreshError", "unknown"].includes(removeTask.status) && <button type="button" onClick={removeTask.retryRead}>최신 목록 다시 확인</button>}
-      </section>}
-      {openedFolder ? (
-        <>
-          <section className="saved-folder-detail-header">
-            <button
-              type="button"
-              className="saved-folder-back-button"
-              onClick={handleCloseFolder}
-            >
-              <BackIcon />
-              <span>폴더 목록</span>
+
+      <header className="v14-saved-heading">
+        <span>나의 여행 기록</span>
+        <h1>{openedFolder ? openedFolder.title : "저장한 장소"}</h1>
+        <p>{openedFolder
+          ? (placesQuery.data ? `${openedFolderPlaces.length}개의 장소` : "장소를 확인하는 중이에요.")
+          : (totalSavedCount === null ? "저장한 장소를 확인하는 중이에요." : `저장한 장소 ${totalSavedCount}개`)}</p>
+      </header>
+
+      {foldersQuery.status === "error" && <div className="v14-saved-notice" role="alert">
+        <p>폴더 목록을 불러오지 못했어요.</p>
+        <button type="button" onClick={foldersQuery.retry}>폴더 목록 다시 불러오기</button>
+      </div>}
+      {folders.some(folder => folder.countUnknown) && <div className="v14-saved-notice" role="status">
+        <p>일부 폴더의 장소 개수를 확인하지 못했어요.</p>
+        <button type="button" onClick={foldersQuery.retry}>장소 개수 다시 확인</button>
+      </div>}
+      {folderIdFromUrl && placesQuery.status === "error" && <div className="v14-saved-notice" role="alert">
+        <p>이 폴더의 장소 목록을 불러오지 못했어요.</p>
+        <button type="button" onClick={placesQuery.retry}>장소 목록 다시 불러오기</button>
+      </div>}
+      {removeTask.message && <div className="v14-saved-notice" role="status">
+        <p>{removeTask.message}</p>
+        {["refreshError","unknown"].includes(removeTask.status) &&
+          <button type="button" onClick={removeTask.retryRead}>최신 목록 다시 확인</button>}
+      </div>}
+
+      {openedFolder ? <>
+        <button className="v14-saved-back" type="button" onClick={handleCloseFolder}>
+          <BackIcon /> 폴더 목록
+        </button>
+        {isLoadingPlaces && <p role="status" className="v14-saved-loading">장소를 불러오는 중...</p>}
+        {placesQuery.status === "success" && sortedOpenedFolderPlaces.length === 0 &&
+          <p className="v14-saved-empty">이 폴더에 저장된 장소가 없습니다.</p>}
+        <ul className="v14-saved-items">
+          {sortedOpenedFolderPlaces.map(place => <li key={place.id}>
+            <article className="v14-saved-place" role="button" tabIndex={0}
+              aria-label={`${place.title} 상세 보기`}
+              onClick={() => handlePlaceClick(place)}
+              onKeyDown={event => {
+                if (event.target === event.currentTarget && ["Enter"," "].includes(event.key)) {
+                  event.preventDefault(); handlePlaceClick(place);
+                }
+              }}>
+              <span className="place-photo-frame v14-saved-photo">
+                <PlacePhoto place={place} src={place.image} alt={place.title} className="place-photo-frame-image" />
+              </span>
+              <span className="v14-saved-place-content">
+                <small>{place.placeCategoryLabel}</small>
+                <strong>{place.title}</strong>
+                <span>{place.address}</span>
+                {place.rating !== null && <span className="v14-saved-rating">★ {place.rating}</span>}
+              </span>
+              <button type="button" className="v14-saved-remove" aria-label="장소 삭제"
+                disabled={removeTask.blocked} onClick={event => handlePlaceMoreClick(event,place)}>삭제</button>
+            </article>
+          </li>)}
+        </ul>
+        <button type="button" className="v14-saved-add" onClick={handleDiscoverPlacesClick}>
+          + 이 폴더에 새 장소 추가
+        </button>
+      </> : <>
+        <button type="button" className="v14-saved-add" onClick={handleAddFolderClick}>+ 새 폴더 만들기</button>
+        {isLoadingFolders && <p role="status" className="v14-saved-loading">폴더를 불러오는 중...</p>}
+        <ul className="v14-saved-folders">
+          {sortedFolders.map(folder => <li key={folder.id}>
+            <button type="button" className="v14-saved-folder" onClick={() => openFolder(folder)}>
+              <span className="v14-saved-folder-icon" aria-hidden="true">
+                <img src={folder.icon} alt="" />
+              </span>
+              <span className="v14-saved-folder-copy">
+                <strong>{folder.title}</strong>
+                <small>{folder.countUnknown || folder.count === null ? "개수 미확인" : `${folder.count} 장소`}</small>
+              </span>
+              <span aria-hidden="true" className="v14-saved-arrow">›</span>
             </button>
-
-            <div>
-              <h1>{openedFolder.title}</h1>
-              <p>{placesQuery.data ? `${openedFolderPlaces.length}개의 장소` : "장소 개수 미확인"}</p>
-            </div>
-          </section>
-
-          <SortTabButtons activeSort={activeSort} onChange={setActiveSort} />
-
-          <section className="saved-place-list">
-            {isLoadingPlaces ? (
-              <p className="saved-place-empty-text">장소를 불러오는 중입니다...</p>
-            ) : (
-              sortedOpenedFolderPlaces.map((place) => (
-                <article
-                  key={place.id}
-                  className="saved-place-card"
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => handlePlaceClick(place)}
-                  onKeyDown={(event) => {
-                    if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
-                      event.preventDefault();
-                      handlePlaceClick(place);
-                    }
-                  }}
-                >
-                  <span className="place-photo-frame saved-place-image"><PlacePhoto place={place} src={place.image} alt={place.title} className="place-photo-frame-image" /></span>
-
-                  <div className="saved-place-body">
-                    <span className="saved-place-type">{place.placeCategoryLabel}</span>
-
-                    <h2>{place.title}</h2>
-
-                    <div className="saved-place-meta">
-                      <span className="saved-place-location">
-                        <LocationIcon />
-                        {place.address}
-                      </span>
-
-                      {place.rating !== null && <span className="saved-place-dot">•</span>}
-
-                      {place.rating !== null && <span className="saved-place-rating">
-                        <StarIcon />
-                        {place.rating}
-                      </span>}
-                    </div>
-
-                    <button
-                      type="button"
-                      className="saved-place-schedule-button"
-                      onClick={(event) => handleViewPlaceClick(event, place)}
-                    >
-                      <PlusIcon />
-                      장소 보기
-                    </button>
-                  </div>
-
-                  <button
-                    type="button"
-                    className="saved-place-more-button"
-                    disabled={removeTask.blocked}
-onClick={(event) => handlePlaceMoreClick(event, place)}
-                    aria-label="장소 삭제"
-                  >
-                    <MoreVerticalIcon />
-                  </button>
-                </article>
-              ))
-            )}
-
-            {!isLoadingPlaces && placesQuery.status === "success" && sortedOpenedFolderPlaces.length === 0 && (
-              <p className="saved-place-empty-text">
-                이 폴더에 저장된 장소가 없습니다.
-              </p>
-            )}
-
-            <button
-              type="button"
-              className="saved-add-place-card"
-              onClick={handleDiscoverPlacesClick}
-            >
-              <span className="saved-add-place-plus">+</span>
-              <strong>이 폴더에 새 장소 추가</strong>
-              <span>DISCOVER NEW PLACES</span>
-            </button>
-          </section>
-        </>
-      ) : (
-        <>
-          <section className="saved-places-header">
-            <div className="saved-places-title-box">
-              <h1>나만의 컬렉션</h1>
-              <p>{totalSavedCount === null ? "저장한 장소 개수 미확인" : `총 ${totalSavedCount}개의 장소를 저장했습니다`}</p>
-            </div>
-
-            <button
-              type="button"
-              className="saved-add-folder-button"
-              onClick={handleAddFolderClick}
-            >
-              <img src={folderAddIcon} alt="" />
-              <span>새 폴더 추가</span>
-            </button>
-          </section>
-
-          <SortTabButtons activeSort={activeSort} onChange={setActiveSort} />
-
-          <section className="saved-folder-list">
-            {isLoadingFolders ? (
-              <p className="saved-place-empty-text">폴더를 불러오는 중입니다...</p>
-            ) : (
-              sortedFolders.map((folder) => (
-                <article
-                  key={folder.id}
-                  className="saved-folder-card"
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => openFolder(folder)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      openFolder(folder);
-                    }
-                  }}
-                >
-                  <div className="saved-folder-icon-circle">
-                    <img src={folder.icon} alt="" className="saved-folder-icon" />
-                  </div>
-
-                  <div className="saved-folder-info">
-                    <h2>{folder.title}</h2>
-
-                    <p>
-                      <span>{folder.countUnknown || folder.count === null ? "개수 미확인" : `${folder.count} 장소`}</span>
-                      <span className="saved-folder-dot">•</span>
-                      <span>{folder.description}</span>
-                    </p>
-                  </div>
-
-                  <div className="saved-folder-actions">
-<button
-                      type="button"
-                      className="saved-folder-action-button"
-                      onClick={(event) => handleArrowClick(event, folder)}
-                      aria-label="폴더 열기"
-                    >
-                      <ArrowRightIcon />
-                    </button>
-                  </div>
-                </article>
-              ))
-            )}
-
-            {!isLoadingFolders && foldersQuery.status === "success" && sortedFolders.length === 0 && (
-              <p className="saved-place-empty-text">아직 생성된 폴더가 없습니다.</p>
-            )}
-
-            <button
-              type="button"
-              className="saved-create-folder-card"
-              onClick={handleAddFolderClick}
-            >
-              <div className="saved-folder-icon-circle">
-                <img src={folderAddIcon} alt="" className="saved-folder-icon" />
-              </div>
-
-              <div className="saved-folder-info">
-                <h2>새 폴더 만들기</h2>
-                <p>나만의 여행 테마를 만들어보세요</p>
-              </div>
-            </button>
-          </section>
-        </>
-      )}
-
+          </li>)}
+        </ul>
+        {foldersQuery.status === "success" && sortedFolders.length === 0 &&
+          <p className="v14-saved-empty">아직 생성된 폴더가 없습니다.</p>}
+      </>}
     </main>
   );
 }
