@@ -11,6 +11,7 @@ import "./MyPage.css";
 const PROVIDERS = { LOCAL: "이메일", KAKAO: "카카오", GOOGLE: "구글" };
 const GROUPS = [
   { heading: "나의 여행 기록", items: [
+    { label: "지난 여행", description: "여행이 끝난 일정 다시 보기", path: "/mypage/past-trips", icon: "✈" },
     { label: "저장한 장소", description: "모아둔 장소와 폴더", path: "/saved-places", icon: "♡" },
     { label: "최근 본 장소", description: "최근에 살펴본 여행지", path: "/mypage/recent-places", icon: "◷" },
     { label: "작성한 리뷰", description: "내가 남긴 여행 후기", path: "/mypage/reviews", icon: "✎" },

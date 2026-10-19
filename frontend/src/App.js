@@ -54,6 +54,7 @@ const PopularAll = lazy(() => import("./Homepage/PopularAll"));
 
 const MyPage = lazy(() => import("./Mypage/MyPage"));
 const MyReviews = lazy(() => import("./Mypage/MyReviews"));
+const PastTrips = lazy(() => import("./Mypage/PastTrips"));
 const MyProfile = lazy(() => import("./Mypage/MyProfile"));
 const SavedPlaces = lazy(() => import("./Mypage/SavedPlaces"));
 const RecentPlacesPage = lazy(() =>
@@ -220,6 +221,7 @@ function Layout() {
               <Route path="/total" element={<Total />} />
               <Route path="/mypage" element={<RequireAuth><MyPage /></RequireAuth>} />
               <Route path="/mypage/reviews" element={<RequireAuth><MyReviews /></RequireAuth>} />
+              <Route path="/mypage/past-trips" element={<RequireAuth><PastTrips /></RequireAuth>} />
               <Route path="/mypage/profile" element={<RequireAuth><MyProfile /></RequireAuth>} />
               <Route path="/saved-places" element={<RequireAuth><SavedPlaces /></RequireAuth>} />
               <Route

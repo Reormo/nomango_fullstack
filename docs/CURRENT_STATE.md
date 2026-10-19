@@ -199,3 +199,9 @@
 - Added validated `PATCH /api/mypage/profile` for nickname editing, including authenticated user ownership, and the new MyProfile page. LOCAL users can use the existing verified email password-reset flow; social users do not see a local-password control.
 - Saved Places and Recent Places screens are STILL the prior implementations, not yet redesigned (phase 2). Review edit/delete and permanent account withdrawal are NOT IMPLEMENTED (phase 3+). Do not label V14 fully complete.
 - Unit/regression tests have been authored for the modified flows. GitHub-only source review; Gradle, Jest, builds and live DB verification NOT RUN.
+
+### V14-A Past Trips independent page (2026-10-20)
+- User confirmed a complete V14 MyPage redesign, preserving only existing inquiry and inquiry-history flows. Account withdrawal policy: delete all owned reviews and review photo attachments permanently, as well as owned personal travel/saved data, subject to a separately implemented, tested deletion flow.
+- MyPage links to a new independent `/mypage/past-trips` page. Past-trip eligibility uses trip endDate strictly before local today; this does not assert that the user physically traveled. Lists use the authenticated `GET /api/trips` contract and existing route-result navigation. No new backend endpoint or data migration.
+- Subsequent V14-B/C/D work: saved places, recent places, reviews, profile/password and destructive withdrawal; inquiry screens remain unchanged.
+- Remote-only source commit; frontend tests/build/browser validation pending.
