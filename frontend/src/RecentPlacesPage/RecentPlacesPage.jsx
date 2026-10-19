@@ -58,69 +58,62 @@ function RecentPlacesPage() {
   };
 
   return (
-    <main className="recent-places-page">
-      <PlaceSavingFeedback saving={saving} /><PlaceSaveModal saving={saving} />
-      {query.status === "loading" && <p role="status">최근 본 장소를 불러오는 중입니다.</p>}
-      {query.status === "error" && <div role="alert"><p>최근 본 장소를 불러오지 못했습니다.</p><button type="button" onClick={query.retry}>다시 불러오기</button></div>}
-      {query.status === "success" && groupedPlaces.length === 0 ? (
-        <div className="recent-places-empty">
-          <p>최근 본 장소가 없어요.</p>
-        </div>
-      ) : (
-        groupedPlaces.map((group) => (
-          <section className="recent-places-section" key={group.label}>
-            <h2 className="recent-places-title">{group.label}</h2>
-
-            <div className="recent-places-list">
-              {group.items.map((place) => {
-                const isBookmarked = saving.isSaved(place.id);
-
-                return (
-                  <article
-                    className="recent-place-item"
-                    key={place.id}
-                    onClick={() => handlePlaceClick(place)}
-                  >
-                    <span className="place-photo-frame recent-place-thumb"><PlacePhoto place={place} src={place.image} alt={place.name} className="place-photo-frame-image" /></span>
-
-                    <div className="recent-place-info">
-                      <h3 className="recent-place-name"><Link to={`/detail?id=${encodeURIComponent(place.id)}`} onClick={event => event.stopPropagation()}>{place.name}</Link></h3>
-
-                      <p className="recent-place-category">
-                        {place.placeCategoryLabel}
-                      </p>
-
-                      <div className="recent-place-actions">
-                        <button
-                          type="button"
-                          className="recent-route-button"
-                          onClick={(e) => handleAddRoute(e, place)}
-                        >
-                          <RouteIcon />
-                          <span>경로 추가</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          className={`recent-bookmark-button ${
-                            isBookmarked ? "active" : ""
-                          }`}
-                          onClick={(e) => saving.toggle(e, place)}
-                          aria-label={`${place.name} ${isBookmarked ? "저장 해제" : "저장"}`}
-                          aria-pressed={isBookmarked}
-                          disabled={saving.blocked || saving.folders.status === "loading"}
-                        >
-                          <BookmarkIcon active={isBookmarked} />
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          </section>
-        ))
-      )}
+    <main className="v14-recent-page recent-places-page">
+      <PlaceSavingFeedback saving={saving} suppressFolderLoading />
+      <PlaceSaveModal saving={saving} />
+      <header className="v14-recent-heading">
+        <span>나의 여행 기록</span>
+        <h1>최근 본 장소</h1>
+        <p>최근 둘러본 장소를 다시 찾아볼 수 있어요.</p>
+      </header>
+      {query.status === "loading" && !query.data &&
+        <p role="status" className="v14-recent-status">최근 본 장소를 불러오는 중...</p>}
+      {query.status === "error" && <div role="alert" className="v14-recent-status">
+        <p>최근 본 장소를 불러오지 못했어요.</p>
+        <button type="button" onClick={query.retry}>다시 불러오기</button>
+      </div>}
+      {query.status === "success" && groupedPlaces.length === 0 &&
+        <div className="v14-recent-empty">
+          <h2>최근 본 장소가 없어요.</h2>
+          <p>관심 있는 여행지를 살펴보면 여기에 기록이 쌓여요.</p>
+          <Link to="/search">장소 찾아보기</Link>
+        </div>}
+      {groupedPlaces.map(group => <section className="v14-recent-section" key={group.label}>
+        <h2>{group.label}</h2>
+        <ul className="v14-recent-list">
+          {group.items.map(place => {
+            const isBookmarked = saving.isSaved(place.id);
+            return <li key={place.id}>
+              <article className="recent-place-item">
+                <span className="place-photo-frame recent-place-thumb">
+                  <PlacePhoto place={place} src={place.image} alt={place.name}
+                    className="place-photo-frame-image" />
+                </span>
+                <div className="recent-place-info">
+                  <h3 className="recent-place-name">
+                    <Link to={`/detail?id=${encodeURIComponent(place.id)}`}>{place.name}</Link>
+                  </h3>
+                  <p className="recent-place-category">{place.placeCategoryLabel}</p>
+                  <div className="recent-place-actions">
+                    <button type="button" className="recent-route-button"
+                      onClick={event => handleAddRoute(event,place)}>
+                      <RouteIcon /> <span>일정에 추가</span>
+                    </button>
+                    <button type="button"
+                      className={`recent-bookmark-button ${isBookmarked ? "active" : ""}`}
+                      onClick={event => saving.toggle(event,place)}
+                      aria-label={`${place.name} ${isBookmarked ? "저장 해제" : "저장"}`}
+                      aria-pressed={isBookmarked}
+                      disabled={saving.blocked || saving.folders.status === "loading"}>
+                      <BookmarkIcon active={isBookmarked} />
+                    </button>
+                  </div>
+                </div>
+              </article>
+            </li>;
+          })}
+        </ul>
+      </section>)}
     </main>
   );
 }

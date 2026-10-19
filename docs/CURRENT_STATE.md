@@ -205,3 +205,9 @@
 - MyPage links to a new independent `/mypage/past-trips` page. Past-trip eligibility uses trip endDate strictly before local today; this does not assert that the user physically traveled. Lists use the authenticated `GET /api/trips` contract and existing route-result navigation. No new backend endpoint or data migration.
 - Subsequent V14-B/C/D work: saved places, recent places, reviews, profile/password and destructive withdrawal; inquiry screens remain unchanged.
 - Remote-only source commit; frontend tests/build/browser validation pending.
+
+### V14-B on destination-place-model — saved folders and recent places (2026-10-20)
+- Base: feat/destination-place-model @ 50d5bbeab88c7d2daf2abeb4db817482d4c7dce7. Ported only SavedPlaces and RecentPlacesPage layout updates from the separately developed feat/mypage-v14 V14-B; verified both screens' pre-V14-B source blobs were identical between branches before selective port. No cross-branch merge and no changes to V14-A past trips/reviews/profile APIs, inquiry, or Schedule.
+- SavedPlaces: compact mobile-first folder cards and saved-place list, folder create/remove/re-read/error retry logic retained; category/real count/photo fallbacks remain source-based. RecentPlacesPage: compact dated list, detail navigation, folder saving and route creation from actual recent-place data; missing timestamps remain explicitly unknown.
+- Updated affected component-test selectors to match semantic V14-B markup without weakening behavioral assertions.
+- GitHub source commit only. Jest, frontend build, backend Gradle, local database/API and browser verification: NOT_RUN. Review flow with user after git pull --ff-only; failures must be fixed before PASS. Original top-of-file V6-V9 notes are historical; this V14-B entry is newer.
