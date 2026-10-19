@@ -529,3 +529,14 @@
   .search-page .search-results-list .search-result-heart { top: 8px; right: 8px; }
   .search-page .search-results-list .search-result-folder-save { bottom: 8px; right: 8px; }
 }
+
+/* In-place favorite saves must not insert status text above the search heading. */
+.search-page > .place-saving-feedback:not(:empty) {
+  position:fixed; z-index:110; left:50%; transform:translateX(-50%);
+  bottom:calc(var(--footer-height, 70px) + env(safe-area-inset-bottom, 0px) + 12px);
+  width:min(calc(100% - 28px), 370px);
+  margin:0; padding:8px 12px; border-radius:12px;
+  background:var(--color-surface); border:1px solid var(--color-border);
+  box-shadow:0 6px 20px rgba(15,23,42,.15);
+}
+.search-page > .place-saving-feedback:empty { display:none; }

@@ -219,7 +219,7 @@ function Search() {
   const resultTitle = '"' + displayedKeyword + (!showingPreviousResults && hasDestinationMatches ? '" 장소 검색 결과' : '" 검색 결과');
 
   return <div className="search-page">
-    <PlaceSavingFeedback saving={saving} />
+    <PlaceSavingFeedback saving={saving} suppressFavoriteSuccess />
     <section className="search-hero">
       <h1 className="search-title">어디로 떠나볼까요?</h1>
       <form className="search-input-wrap" onSubmit={event => { event.preventDefault(); runSearch(query); }}>
@@ -289,7 +289,7 @@ function Search() {
         <ul className="search-results-list destination-place-grid">
           {pagePlaces.map(place => <li key={place.id}>
             <PlaceExploreCard place={place} saving={saving}
-              likeCount={engagement.status === "success" ? likeCounts.get(Number(place.id)) : undefined}
+              likeCount={Array.isArray(engagement.data) ? likeCounts.get(Number(place.id)) : undefined}
               onDetail={handleResultClick} onSchedule={setQuickAddPlace} />
           </li>)}
         </ul>

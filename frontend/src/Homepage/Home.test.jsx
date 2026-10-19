@@ -1,3 +1,5 @@
+import fs from "fs";
+import path from "path";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Home from "./Home";
@@ -130,4 +132,12 @@ describe("V12 personalized home and real rankings", () => {
     expect(slider.value).toBe("0");
   });
 
+});
+
+test("ticket perforations use a real two-sided alpha mask instead of fake colored circles", () => {
+  const css = fs.readFileSync(path.join(__dirname, "Home.css"), "utf8");
+  expect(css).toContain("True transparent cutouts");
+  expect(css).toContain("mask-composite: intersect");
+  expect(css).toContain("-webkit-mask-composite: source-in");
+  expect(css).toMatch(/\.home-boarding-pass \.home-ticket-perforation::before,[\s\S]*?content:none/);
 });

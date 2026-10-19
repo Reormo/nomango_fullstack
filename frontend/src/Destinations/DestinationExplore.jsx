@@ -56,7 +56,7 @@ function ExploreContent({ destination, places }) {
       y = value === null ? null : Number(value);
     } catch { y = null; }
     if (y === null || !Number.isFinite(y) || y < 0 ||
-        (sort !== "default" && engagement.status !== "success")) return;
+        (sort !== "default" && !Array.isArray(engagement.data))) return;
     // StrictMode re-runs effects: a ref flag here would cancel the first frame
     // without scheduling another. Restore after data is rendered, across two paints.
     let frame;
@@ -70,7 +70,7 @@ function ExploreContent({ destination, places }) {
     };
     frame = window.requestAnimationFrame(restore);
     return () => window.cancelAnimationFrame(frame);
-  }, [scrollKey, sort, engagement.status]);
+  }, [scrollKey, sort, engagement.data, engagement.status]);
   const rememberScroll = () => {
     try { sessionStorage.setItem(scrollKey, String(window.scrollY || document.documentElement.scrollTop || 0)); }
     catch { /* Storage unavailable */ }
@@ -96,14 +96,17 @@ function ExploreContent({ destination, places }) {
   );
   // Sort all matching cards before applying pagination; never fake aggregate sorting.
   const counts = new Map((engagement.data || []).map(item => [Number(item.placeId), item]));
-  const sorted = sort === "default" || engagement.status !== "success"
+  // useReadQuery retains the last verified data while an engagement refresh is loading.
+  // Keep rendered cards and their category labels stable during favorite mutations.
+  const hasEngagementData = Array.isArray(engagement.data);
+  const sorted = sort === "default" || !hasEngagementData
     ? filtered : [...filtered].sort((a, b) => {
       const field = sort === "likes" ? "likeCount" : "reviewCount";
       return (counts.get(Number(b.id))?.[field] ?? 0) - (counts.get(Number(a.id))?.[field] ?? 0);
     });
   const shown = sorted.slice(0, visibleCount);
-  const sortingPending = sort !== "default" && places.length > 0 && engagement.status === "loading";
-  const sortingFailed = sort !== "default" && places.length > 0 && engagement.status === "error";
+  const sortingPending = sort !== "default" && places.length > 0 && !hasEngagementData && engagement.status === "loading";
+  const sortingFailed = sort !== "default" && places.length > 0 && !hasEngagementData && engagement.status === "error";
   const nextSort = SORT_ORDER[(SORT_ORDER.indexOf(sort) + 1) % SORT_ORDER.length];
   const selectCategory = next => setFilters({ category: next, shown: null });
   const cycleSort = () => setFilters({ sort: nextSort === "default" ? null : nextSort, shown: null });
@@ -173,7 +176,7 @@ function ExploreContent({ destination, places }) {
         {(keyword || selectedCategory !== "ALL") && <button type="button" onClick={resetFilters}>조건 초기화</button>}
       </div> : <ul className="destination-place-grid">{shown.map(place => <li key={place.id}>
         <PlaceExploreCard place={place} saving={saving} onDetail={openDetail} onSchedule={setQuickAddPlace}
-          likeCount={engagement.status === "success" ? counts.get(Number(place.id))?.likeCount : undefined} />
+          likeCount={hasEngagementData ? counts.get(Number(place.id))?.likeCount : undefined} />
       </li>)}</ul>)}
       {!sortingPending && !sortingFailed && filtered.length > visibleCount && <button type="button" className="destination-load-more"
         onClick={() => setFilters({ shown: visibleCount + PAGE_SIZE })}>

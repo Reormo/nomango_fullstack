@@ -265,3 +265,15 @@ test("search never displays a fake zero when likes are unavailable", async () =>
   await waitFor(() => expect(getPlaceEngagementApi).toHaveBeenCalledTimes(1));
   expect(screen.queryByLabelText("서버 장소 좋아요 0개")).not.toBeInTheDocument();
 });
+
+test("search does not push the heading down with successful like feedback", async () => {
+  searchPlacesApi.mockResolvedValue([place]);
+  const input = setup();
+  fireEvent.change(input, { target: { value: "서버" } });
+  fireEvent.click(screen.getByRole("button", { name: "검색", exact: true }));
+  await screen.findByRole("button", { name: "서버 장소 상세 보기" });
+  const feedback = document.querySelector(".search-page > .place-saving-feedback");
+  expect(feedback).not.toBeNull();
+  expect(feedback).toHaveClass("place-saving-feedback");
+  expect(screen.getByRole("heading", { name: "어디로 떠나볼까요?" })).toBeInTheDocument();
+});

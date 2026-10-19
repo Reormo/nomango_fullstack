@@ -9,13 +9,14 @@ import getRouteBoundaryKey from "../utils/routeBoundaryKey";
 import { getDestinationApi, getDestinationPlacesApi } from "../api/destinationApi";
 import { getPlaceEngagementApi } from "../api/placeEngagementApi";
 const mockOpenFolderPicker = jest.fn();
+const mockFavoriteStatus = jest.fn(() => "idle");
 const mockQuickTripAddModal = jest.fn(() => null);
 jest.mock("./QuickTripAddModal", () => ({ __esModule: true,
   default: props => mockQuickTripAddModal(props),
 }));
 jest.mock("../utils/usePlaceSaving", () => ({ __esModule: true, default: () => ({
   openFolderPicker: mockOpenFolderPicker, folders: { account: "anonymous", status: "idle" },
-  blocked: false, open: false,
+  blocked: false, open: false, favoriteStatus: mockFavoriteStatus(),
 }) }));
 jest.mock("../components/PlaceSavingFeedback", () => ({ __esModule: true,
   default: () => "INLINE_FEEDBACK_SHOULD_NOT_RENDER", PlaceSaveModal: () => null,
@@ -46,6 +47,7 @@ function View({ initial = "/destinations/tokyo" }) {
 }
 beforeEach(() => {
   jest.resetAllMocks();
+  mockFavoriteStatus.mockReturnValue("idle");
   getDestinationApi.mockResolvedValue(destination);
   getDestinationPlacesApi.mockResolvedValue(places);
   getPlaceEngagementApi.mockImplementation(async ids => ids.map(id => ({
@@ -348,4 +350,32 @@ test("like totals are grouped under the clickable heart, not at the card bottom"
   expect(stack).not.toBeNull();
   expect(stack).toContainElement(await screen.findByLabelText("센소지 좋아요 10개"));
   expect(stack.parentElement).toHaveClass("place-explore-topline");
+});
+
+test("a favorite refresh preserves sorted card titles and categories until new counts arrive", async () => {
+  const originalCounts = ids => ids.map(id => ({
+    placeId: Number(id), likeCount: id === 2 ? 30 : id === 1 ? 10 : 0, reviewCount: 0,
+  }));
+  let completeRefresh;
+  const refreshPending = new Promise(resolve => { completeRefresh = resolve; });
+  getPlaceEngagementApi
+    .mockImplementationOnce(async ids => originalCounts(ids))
+    .mockImplementationOnce(() => refreshPending);
+  const { rerender } = render(<View />);
+  await screen.findByRole("heading", { name: "도쿄" });
+  fireEvent.click(screen.getByRole("button", { name: /기본순 정렬, 누르면 좋아요순/ }));
+  expect(await screen.findByRole("button", { name: "도쿄 장소 1 상세 보기" })).toBeInTheDocument();
+  const firstCard = screen.getByRole("button", { name: "도쿄 장소 1 상세 보기" }).closest(".place-explore-card");
+  const category = firstCard.querySelector(".destination-place-kind");
+  expect(category).toHaveTextContent("명소");
+
+  mockFavoriteStatus.mockReturnValue("success");
+  rerender(<View />);
+  await waitFor(() => expect(getPlaceEngagementApi).toHaveBeenCalledTimes(2));
+  expect(screen.getByRole("button", { name: "도쿄 장소 1 상세 보기" }).closest(".place-explore-card")).toBe(firstCard);
+  expect(category).toHaveTextContent("명소");
+  expect(screen.queryByText("좋아요순 정렬 중...")).not.toBeInTheDocument();
+
+  await act(async () => { completeRefresh(originalCounts(places)); });
+  expect(screen.getByRole("button", { name: "도쿄 장소 1 상세 보기" })).toBeInTheDocument();
 });

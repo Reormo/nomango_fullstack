@@ -519,3 +519,17 @@ html[data-theme="dark"] .travel-list {
 .home-hot-demo-credit { position:absolute; right:10px; bottom:8px; z-index:4; color:#fff; background:rgba(0,0,0,.55); border-radius:5px; padding:3px 5px; font-size:9px; text-decoration:none; }
 .home-hot-demo-credit:focus-visible { outline:2px solid white; outline-offset:2px; }
 @media(max-width:390px) { .home-ticket-bottom-label { font-size:9px; letter-spacing:.4px; } .home-ticket-bottom .home-primary-action { font-size:11px; } }
+
+/* True transparent cutouts: mask the ticket itself instead of painting fake circles. */
+.home-trip-card.home-boarding-pass {
+  -webkit-mask-image:
+    radial-gradient(circle 12px at 0 calc(100% - 48px), transparent 0 11.5px, #000 12.5px),
+    radial-gradient(circle 12px at 100% calc(100% - 48px), transparent 0 11.5px, #000 12.5px);
+  mask-image:
+    radial-gradient(circle 12px at 0 calc(100% - 48px), transparent 0 11.5px, #000 12.5px),
+    radial-gradient(circle 12px at 100% calc(100% - 48px), transparent 0 11.5px, #000 12.5px);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.home-boarding-pass .home-ticket-perforation::before,
+.home-boarding-pass .home-ticket-perforation::after { content:none; }

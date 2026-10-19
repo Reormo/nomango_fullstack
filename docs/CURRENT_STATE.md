@@ -169,3 +169,10 @@
 - Failed aggregate requests do not fabricate zero likes; true zero from a complete validated response is shown as 0.
 - Tests added or extended for card placement, count fetch/error, and home perforation semantics.
 - Source committed on feature branch; local Jest/build, visual notch review and browser verification are pending.
+
+### V13_3_NO_FLICKER_LIKE_REFRESH_TICKET_CUTOUT (2026-10-20)
+- The boarding-pass card itself uses intersecting radial alpha masks at the dashed tear seam. Its left/right half-round cutouts are transparent, not merely overpainted with a page background color; legacy fake pseudo-notches are disabled for the boarding-pass variant.
+- Keep the last successfully fetched engagement response visible when revalidating after a confirmed favorite change. In destination pages this prevents ranked lists, place names, category labels and heart counts from disappearing mid-refresh. Search and Detail also retain their prior verified numbers during refresh.
+- Search suppresses the in-flow successful-favorite text, relying on the heart state/count as feedback. Errors/retry controls remain available in a floating container so search heading and results no longer shift.
+- Added regression coverage for retained cards during pending aggregate refresh, Search no-layout-shift feedback, errors still visible, and alpha-mask stylesheet declarations.
+- Automated Jest/build and local browser visualization of the mask are still pending. This revision fixes code-level cause, not yet verified on the user's Windows browser.

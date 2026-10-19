@@ -511,7 +511,7 @@ function Detail() {
   useEffect(() => {
     if (saving.favoriteStatus === "success") void engagementQuery.retry();
   }, [saving.favoriteStatus, engagementQuery.retry]);
-  const likeCount = engagementQuery.status === "success" ? engagementQuery.data?.[0]?.likeCount : null;
+  const likeCount = engagementQuery.data?.[0]?.likeCount ?? null;
   const [reviewPage, setReviewPage] = useState(0);
   const reviewQuery = useReadQuery(requestKey + ":reviewPage:" + reviewPage,
     signal => getReviewPageApi(idParam, reviewPage, { signal }), validPlace, identityMatches);
