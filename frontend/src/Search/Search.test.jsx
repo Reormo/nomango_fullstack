@@ -3,7 +3,9 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import Search from "./Search";
 import { getDestinationsApi } from "../api/destinationApi";
+import { getPlaceEngagementApi } from "../api/placeEngagementApi";
 jest.mock("../api/destinationApi", () => ({ getDestinationsApi: jest.fn() }));
+jest.mock("../api/placeEngagementApi", () => ({ getPlaceEngagementApi: jest.fn() }));
 const mockFavorite = jest.fn();
 const mockPicker = jest.fn();
 jest.mock("../utils/usePlaceSaving", () => ({ __esModule: true, default: () => ({
@@ -20,7 +22,7 @@ function setup() {
   render(<MemoryRouter initialEntries={["/search"]}><Routes><Route path="/search" element={<Search />} /><Route path="/detail" element={<Destination />} /><Route path="/destinations/:code" element={<DestinationBrowse />} /></Routes></MemoryRouter>);
   return screen.getByPlaceholderText("장소, 도시 또는 테마 검색");
 }
-beforeEach(() => { window.sessionStorage.clear(); window.scrollTo = jest.fn(); window.requestAnimationFrame = callback => { callback(); return 1; }; window.cancelAnimationFrame = () => {}; jest.clearAllMocks(); getDestinationsApi.mockResolvedValue([]); mockFavorite.mockImplementation(event => event.stopPropagation()); mockPicker.mockImplementation(event => event.stopPropagation()); getRecentSearchesApi.mockResolvedValue([]); getPlacesApi.mockResolvedValue([{ ...place, region: "부산" }]); getRecommendationsApi.mockResolvedValue([{ ...place, region: "부산" }]); });
+beforeEach(() => { window.sessionStorage.clear(); window.scrollTo = jest.fn(); window.requestAnimationFrame = callback => { callback(); return 1; }; window.cancelAnimationFrame = () => {}; jest.clearAllMocks(); getDestinationsApi.mockResolvedValue([]); getPlaceEngagementApi.mockImplementation(async ids => ids.map(id => ({ placeId: Number(id), likeCount: Number(id) === 781 ? 7 : 0, reviewCount: 0 }))); mockFavorite.mockImplementation(event => event.stopPropagation()); mockPicker.mockImplementation(event => event.stopPropagation()); getRecentSearchesApi.mockResolvedValue([]); getPlacesApi.mockResolvedValue([{ ...place, region: "부산" }]); getRecommendationsApi.mockResolvedValue([{ ...place, region: "부산" }]); });
 
 test("empty search shows recent searches only, without region recommendations or a place catalog", async () => {
   setup();
@@ -238,4 +240,28 @@ test("refreshing recent keywords does not show a new loading placeholder over ex
   expect(screen.queryByText("최근 검색어를 불러오는 중...")).not.toBeInTheDocument();
   await act(async () => pendingRefresh.resolve([{ id: 8, keyword: "서울" }]));
   expect(await screen.findByRole("button", { name: "서울", exact: true })).toBeInTheDocument();
+});
+
+test("search shares the destination card heart/count placement", async () => {
+  searchPlacesApi.mockResolvedValue([place]);
+  const input = setup();
+  fireEvent.change(input, { target: { value: "서버" } });
+  fireEvent.click(screen.getByRole("button", { name: "검색", exact: true }));
+  expect(await screen.findByRole("button", { name: "서버 장소 상세 보기" })).toBeInTheDocument();
+  const card = screen.getByRole("button", { name: "서버 장소 상세 보기" }).closest(".place-explore-card");
+  expect(card).not.toBeNull();
+  const stack = card.querySelector(".place-explore-favorite-stack");
+  expect(stack).toContainElement(screen.getByRole("button", { name: "서버 장소 좋아요 추가" }));
+  expect(stack).toContainElement(await screen.findByLabelText("서버 장소 좋아요 7개"));
+});
+
+test("search never displays a fake zero when likes are unavailable", async () => {
+  getPlaceEngagementApi.mockRejectedValueOnce(new Error("offline"));
+  searchPlacesApi.mockResolvedValue([place]);
+  const input = setup();
+  fireEvent.change(input, { target: { value: "서버" } });
+  fireEvent.click(screen.getByRole("button", { name: "검색", exact: true }));
+  expect(await screen.findByRole("button", { name: "서버 장소 상세 보기" })).toBeInTheDocument();
+  await waitFor(() => expect(getPlaceEngagementApi).toHaveBeenCalledTimes(1));
+  expect(screen.queryByLabelText("서버 장소 좋아요 0개")).not.toBeInTheDocument();
 });

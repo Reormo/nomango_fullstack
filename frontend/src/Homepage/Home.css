@@ -448,7 +448,7 @@ html[data-theme="dark"] .travel-list {
 .home-city-link { color:inherit; text-decoration:none; display:flex; flex-direction:column; gap:3px; }
 .home-city-photo { position:relative; width:102px; height:98px; overflow:hidden; display:flex; justify-content:center; align-items:center; background:linear-gradient(140deg,#cfdfed,#eae7f4); border-radius:15px; color:#355373; font-size:32px; font-weight:700; }
 .home-city-photo img { width:100%; height:100%; object-fit:cover; }
-.home-rank-badge { position:absolute; left:7px; top:7px; font-size:13px; font-weight:900; color:white; background:transparent; border:0; padding:0; line-height:1.1; text-shadow:0 1px 4px rgba(0,0,0,.75); }
+.home-rank-badge { position:absolute; left:6px; top:6px; font-size:12px; font-weight:900; color:white; background:rgba(0,0,0,.65); border:0; border-radius:6px; padding:4px 6px; line-height:1.1; }
 .home-city-tile:nth-child(1) .home-rank-badge { color:#f4d04d; }
 .home-city-tile:nth-child(2) .home-rank-badge { color:#82d3f4; }
 .home-city-tile:nth-child(3) .home-rank-badge { color:#d29165; }
@@ -498,10 +498,10 @@ html[data-theme="dark"] .travel-list {
 .home-ticket-route { display:flex; align-items:center; justify-content:space-between; gap:12px; color:#42657a; font-size:12px; font-weight:700; padding-top:14px; }
 .home-ticket-flight-line { flex:1; text-align:center; color:#2b739b; font-size:17px; border-top:1px dashed #9fbcca; height:1px; line-height:0; }
 .home-ticket-flight-line::first-letter { background:#f1f8fc; }
-.home-ticket-perforation { position:relative; border-top:1.5px dashed #adc6d3; margin:0 12px; height:0; }
-.home-ticket-perforation::before,.home-ticket-perforation::after { content:""; position:absolute; top:-10px; width:18px; height:18px; border-radius:50%; background:var(--color-page); border:0; }
-.home-ticket-perforation::before { left:-22px; }
-.home-ticket-perforation::after { right:-22px; }
+.home-ticket-perforation { position:relative; z-index:2; border-top:1.5px dashed #adc6d3; margin:0 12px; height:0; }
+.home-ticket-perforation::before,.home-ticket-perforation::after { content:""; position:absolute; z-index:3; top:-12px; width:24px; height:24px; border-radius:50%; background:var(--color-page); border:0; box-shadow:none; pointer-events:none; }
+.home-ticket-perforation::before { left:-24px; }
+.home-ticket-perforation::after { right:-24px; }
 .home-ticket-bottom { display:flex; align-items:center; gap:14px; padding:13px 17px; }
 .home-ticket-bottom-label { font-size:10px; font-weight:800; letter-spacing:1.1px; color:#607987; white-space:nowrap; }
 .home-ticket-bottom .home-primary-action { width:auto; flex:1; min-height:42px; font-size:12px; padding:10px 12px; }

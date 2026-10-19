@@ -1,17 +1,19 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useNavigate } from "react-router-dom";
 import Detail from "./Detail";
+import { getPlaceEngagementApi } from "../api/placeEngagementApi";
 import api from "../api/api";
 import { SavedPlacesProvider, useSavedPlaces } from "../Context/SavedPlacesContext";
 jest.mock("../utils/useSessionKey", () => ({ __esModule: true, default: () => "account:test" }));
 jest.mock("../utils/authState", () => ({ getAuthSnapshot: () => ({ accountKey: "account:test" }) }));
 jest.mock("../api/api", () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn().mockResolvedValue({}), put: jest.fn(), delete: jest.fn() }, getAccessToken: () => "test-session", getApiErrorMessage: (_, fallback) => fallback }));
 jest.mock("../utils/recentPlaces", () => ({ saveRecentPlace: jest.fn() }));
+jest.mock("../api/placeEngagementApi", () => ({ getPlaceEngagementApi: jest.fn() }));
 const place = id => ({ id, name: "장소 " + id, address: "주소 " + id });
 const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
 beforeAll(() => { HTMLElement.prototype.scrollIntoView = jest.fn(); });
 afterAll(() => { HTMLElement.prototype.scrollIntoView = originalScrollIntoView; });
-beforeEach(() => { jest.clearAllMocks(); api.post.mockResolvedValue({}); api.put.mockResolvedValue({data:{}}); api.delete.mockResolvedValue({}); api.get.mockImplementation(async url => ({ data: url === "/api/folders" ? [] : isPagedReview(url) ? emptyReviewPage() : place(Number(url.split("/").pop())) })); });
+beforeEach(() => { jest.clearAllMocks(); getPlaceEngagementApi.mockImplementation(async ids => ids.map(id => ({ placeId: Number(id), likeCount: 12, reviewCount: 0 }))); api.post.mockResolvedValue({}); api.put.mockResolvedValue({data:{}}); api.delete.mockResolvedValue({}); api.get.mockImplementation(async url => ({ data: url === "/api/folders" ? [] : isPagedReview(url) ? emptyReviewPage() : place(Number(url.split("/").pop())) })); });
 function Nav() { const navigate = useNavigate(); return <><button onClick={() => navigate("/detail?id=2")}>B로 이동</button><Detail /></>; }
 function SavedState() { const {isSaved}=useSavedPlaces(); return <p data-testid="shared-saved-state">{isSaved(1) ? "저장됨" : "미저장"}</p>; }
 const setup = () => render(<MemoryRouter initialEntries={["/detail?id=1"]}><SavedPlacesProvider><Nav /><SavedState /></SavedPlacesProvider></MemoryRouter>);
@@ -168,4 +170,22 @@ test("detail presents review reading view and routes review writing out of the p
   expect(screen.queryByRole("textbox", { name: "후기" })).not.toBeInTheDocument();
   expect(screen.queryByText("#추천")).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: /리뷰 작성하기/ })).toBeInTheDocument();
+});
+
+test("detail shows the verified count directly beneath its heart", async () => {
+  setup();
+  const title = await screen.findByRole("heading", { name: "장소 1" });
+  expect(title).toBeInTheDocument();
+  const stack = screen.getByRole("button", { name: "장소 1 좋아요 추가" }).closest(".detail-favorite-stack");
+  expect(stack).not.toBeNull();
+  expect(stack).toContainElement(await screen.findByLabelText("장소 1 좋아요 12개"));
+  expect(getPlaceEngagementApi).toHaveBeenCalledWith([1], expect.objectContaining({ signal: expect.any(AbortSignal) }));
+});
+
+test("detail does not claim zero likes if the count lookup failed", async () => {
+  getPlaceEngagementApi.mockRejectedValueOnce(new Error("offline"));
+  setup();
+  expect(await screen.findByRole("heading", { name: "장소 1" })).toBeInTheDocument();
+  await waitFor(() => expect(getPlaceEngagementApi).toHaveBeenCalledTimes(1));
+  expect(screen.queryByLabelText("장소 1 좋아요 0개")).not.toBeInTheDocument();
 });

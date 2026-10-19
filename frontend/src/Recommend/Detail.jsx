@@ -20,6 +20,7 @@ import useSessionKey from "../utils/useSessionKey";
 import { getAuthSnapshot } from "../utils/authState";
 import { buildLoginPath } from "../utils/authRedirect";
 import { getReviewPageApi } from "../api/placeApi";
+import { getPlaceEngagementApi } from "../api/placeEngagementApi";
 import { useDetailFooter } from "../components/DetailFooterContext";
 import { getPlaceCategoryLabel } from "../utils/placeCategory";
 import QuickTripAddModal from "../Destinations/QuickTripAddModal";
@@ -505,6 +506,12 @@ function Detail() {
     if (!place || Number(place.id) !== idParam || !place.name) throw new Error("장소 응답 오류");
     return { ...normalizePlaceDetail(place, EMPTY_DETAIL_PLACE), hasServerRating: typeof place.rating === "number", serverReviewCount: typeof place.reviewCount === "number" ? place.reviewCount : null };
   }, validPlace, identityMatches);
+  const engagementQuery = useReadQuery(requestKey + ":engagement",
+    signal => getPlaceEngagementApi([idParam], { signal }), validPlace, identityMatches);
+  useEffect(() => {
+    if (saving.favoriteStatus === "success") void engagementQuery.retry();
+  }, [saving.favoriteStatus, engagementQuery.retry]);
+  const likeCount = engagementQuery.status === "success" ? engagementQuery.data?.[0]?.likeCount : null;
   const [reviewPage, setReviewPage] = useState(0);
   const reviewQuery = useReadQuery(requestKey + ":reviewPage:" + reviewPage,
     signal => getReviewPageApi(idParam, reviewPage, { signal }), validPlace, identityMatches);
@@ -727,7 +734,13 @@ function Detail() {
                 <ShareIcon />
               </button>
 
-              <FavoriteHeart place={detailPlace} saving={saving} className="detail-action-btn detail-favorite-heart" />
+              <div className="detail-favorite-stack">
+                <FavoriteHeart place={detailPlace} saving={saving} className="detail-action-btn detail-favorite-heart" />
+                {Number.isSafeInteger(likeCount) && likeCount >= 0 &&
+                  <span className="detail-favorite-count" aria-label={`${detailPlace.title} 좋아요 ${likeCount}개`}>
+                    {likeCount.toLocaleString("ko-KR")}
+                  </span>}
+              </div>
             </div>
           </div>
         </section>

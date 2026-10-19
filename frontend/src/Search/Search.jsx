@@ -16,6 +16,7 @@ import PlaceSavingFeedback, { PlaceSaveModal } from "../components/PlaceSavingFe
 import PlaceExploreCard from "../components/PlaceExploreCard";
 import QuickTripAddModal from "../Destinations/QuickTripAddModal";
 import { getDestinationsApi } from "../api/destinationApi";
+import { getPlaceEngagementApi } from "../api/placeEngagementApi";
 import { getDestinationHero } from "../Destinations/destinationHeroPhotos";
 import { findDestinationSearchMatches, requireSearchDestinations } from "./destinationSearch";
 
@@ -114,6 +115,17 @@ function Search() {
   const totalPages = Math.ceil(results.length / SEARCH_PAGE_SIZE);
   const currentPage = Math.max(1, Math.min(pageFromUrl, totalPages || 1));
   const pagePlaces = results.slice((currentPage - 1) * SEARCH_PAGE_SIZE, currentPage * SEARCH_PAGE_SIZE);
+  // Only count visible search cards; DestinationExplore uses the same shared
+  // card while counting its entire destination for popularity ordering.
+  const pagePlaceIds = pagePlaces.map(place => place.id);
+  const engagement = useReadQuery(`${account}:search-engagement:${pagePlaceIds.join(",")}`,
+    signal => getPlaceEngagementApi(pagePlaceIds, { signal }),
+    showPlaceResults && pagePlaceIds.length > 0,
+    () => getAuthSnapshot().accountKey === account);
+  const likeCounts = new Map((engagement.data || []).map(item => [Number(item.placeId), item.likeCount]));
+  useEffect(() => {
+    if (saving.favoriteStatus === "success") void engagement.retry();
+  }, [saving.favoriteStatus, engagement.retry]);
 
   // An entry's search query/page live in the URL. Scroll is saved only when
   // leaving for a detail/destination, and consumed after the results return.
@@ -277,6 +289,7 @@ function Search() {
         <ul className="search-results-list destination-place-grid">
           {pagePlaces.map(place => <li key={place.id}>
             <PlaceExploreCard place={place} saving={saving}
+              likeCount={engagement.status === "success" ? likeCounts.get(Number(place.id)) : undefined}
               onDetail={handleResultClick} onSchedule={setQuickAddPlace} />
           </li>)}
         </ul>

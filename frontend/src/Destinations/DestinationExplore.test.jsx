@@ -339,3 +339,13 @@ test("recommend-origin destination URL survives category and sort changes", asyn
   expect(screen.getByTestId("current-path")).toHaveTextContent("from=recommend");
   expect(screen.getByTestId("current-path")).toHaveTextContent("sort=likes");
 });
+
+test("like totals are grouped under the clickable heart, not at the card bottom", async () => {
+  render(<View />);
+  await screen.findByRole("heading", { name: "도쿄" });
+  const heart = screen.getByRole("button", { name: "센소지 좋아요 추가" });
+  const stack = heart.closest(".place-explore-favorite-stack");
+  expect(stack).not.toBeNull();
+  expect(stack).toContainElement(await screen.findByLabelText("센소지 좋아요 10개"));
+  expect(stack.parentElement).toHaveClass("place-explore-topline");
+});

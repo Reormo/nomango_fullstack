@@ -16,7 +16,13 @@ export default function PlaceExploreCard({ place, saving, onDetail, onSchedule, 
     <div className="destination-place-body place-explore-body">
       <div className="destination-place-topline place-explore-topline">
         <span className="destination-place-kind">{place.region || "지역 미제공"} · {place.placeCategoryLabel || getPlaceCategoryLabel(place.placeCategory)}</span>
-        <FavoriteHeart place={place} saving={saving} />
+        <div className="place-explore-favorite-stack">
+          <FavoriteHeart place={place} saving={saving} />
+          {Number.isSafeInteger(likeCount) && likeCount >= 0 &&
+            <span className="place-explore-like-count" aria-label={`${place.name} 좋아요 ${likeCount}개`}>
+              {likeCount.toLocaleString("ko-KR")}
+            </span>}
+        </div>
       </div>
       <h3>{place.name}</h3>
       <div className="destination-place-actions place-explore-actions">
@@ -39,15 +45,6 @@ export default function PlaceExploreCard({ place, saving, onDetail, onSchedule, 
           상세 보기 <span aria-hidden="true">→</span>
         </button>
       </div>
-      {Number.isSafeInteger(likeCount) && likeCount >= 0 && (
-        <span className="place-explore-like-count" aria-label={`${place.name} 좋아요 ${likeCount}개`}>
-          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
-            strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M20.8 4.8a5.3 5.3 0 0 0-7.5 0L12 6.1l-1.3-1.3a5.3 5.3 0 0 0-7.5 7.5L12 21l8.8-8.7a5.3 5.3 0 0 0 0-7.5Z" />
-          </svg>
-          좋아요 {likeCount.toLocaleString("ko-KR")}
-        </span>
-      )}
     </div>
   </article>;
 }

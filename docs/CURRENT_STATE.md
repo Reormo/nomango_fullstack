@@ -160,3 +160,12 @@
 - Destination place cards show the actual unique-like count underneath their actions after the public engagement data is loaded, including genuine zero. Counts are never fabricated on API failure; the common Search place card remains unchanged unless counts are explicitly supplied.
 - Regression tests were added/updated for source-preserving navigation, geographic filtering, like-count display and home overlay removal.
 - Changes committed to feature branch; automated Jest/build and user browser validation have not yet been performed.
+
+### V13_2_UNIFIED_LIKE_COUNT_HOME_NOTCH (2026-10-20)
+- Home airline ticket perforations use raised, unbordered side cutouts at the dashed seam; flight tickets remain shadowless. All city-rank labels regain a translucent black backing, while first/second/third text retain gold/sky-blue/copper colors.
+- Search and DestinationExplore continue to render the exact same PlaceExploreCard implementation. Verified like counts are shown only as numbers immediately under each card's tappable heart, never in the lower actions area.
+- Search fetches aggregate counts only for currently visible search-result IDs; DestinationExplore uses its existing full-destination engagement response for ranking and counts.
+- Detail page also presents the verified count beneath the top-right favorite heart. Search, destination and detail re-request counts when their own favorite mutation reports confirmed success.
+- Failed aggregate requests do not fabricate zero likes; true zero from a complete validated response is shown as 0.
+- Tests added or extended for card placement, count fetch/error, and home perforation semantics.
+- Source committed on feature branch; local Jest/build, visual notch review and browser verification are pending.
