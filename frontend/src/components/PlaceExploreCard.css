@@ -73,3 +73,7 @@
   .place-explore-card .place-explore-actions .place-explore-detail { font-size: 11px; }
   .place-explore-card .place-explore-divider { margin: 0 5px; }
 }
+
+/* Verified aggregate engagement, shown only when the count was fetched. */
+.place-explore-card .place-explore-like-count { display:inline-flex; align-items:center; gap:4px; align-self:flex-start; margin-top:1px; font-size:11px; line-height:1.3; font-weight:600; color:var(--color-text-muted); }
+.place-explore-card .place-explore-like-count svg { width:13px; height:13px; color:var(--color-accent-text); }

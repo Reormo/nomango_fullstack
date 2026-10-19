@@ -152,3 +152,11 @@
 - URL retains category, search, sorting, visible count; scroll restoration waits for the sorted cards on return from detail.
 - Tests cover the cycle, backend aggregation boundaries, failures, and detail navigation.
 - GitHub source updated; Jest/build and local-browser validation pending.
+
+### V13_1_RECOMMEND_FILTERS_HOME_POLISH (2026-10-20)
+- Home boarding-pass continuation card removes box shadow and removes borders on its perforation cutouts. First three city rank numerals show gold, sky blue and copper lettering without a badge background; hot-place photos no longer display rank overlays.
+- The Recommend city chooser first switches between overseas and domestic. Overseas destinations are filtered by real countryCode into All, Japan, Southeast Asia, Americas and Greater China; an Other group is shown for destinations outside those country lists. Domestic currently uses the All group, avoiding invented subregions.
+- A destination opened from Recommend includes `from=recommend`, retaining the Recommend bottom-nav active state during category/sort URL changes. Destinations opened through Search keep the Search state.
+- Destination place cards show the actual unique-like count underneath their actions after the public engagement data is loaded, including genuine zero. Counts are never fabricated on API failure; the common Search place card remains unchanged unless counts are explicitly supplied.
+- Regression tests were added/updated for source-preserving navigation, geographic filtering, like-count display and home overlay removal.
+- Changes committed to feature branch; automated Jest/build and user browser validation have not yet been performed.

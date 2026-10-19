@@ -19,7 +19,10 @@ const Footer = () => {
 
   const getActiveTab = (pathname) => {
     if (pathname === "/home") return "home";
-    if (pathname.startsWith("/search") || pathname.startsWith("/destinations/")) return "search";
+    if (pathname.startsWith("/search")) return "search";
+    if (pathname.startsWith("/destinations/")) {
+      return new URLSearchParams(location.search).get("from") === "recommend" ? "recommend" : "search";
+    }
     if (pathname.startsWith("/recommend") || pathname.startsWith("/total")) {
       return "recommend";
     }

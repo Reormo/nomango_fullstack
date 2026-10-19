@@ -41,7 +41,7 @@ function ExploreContent({ destination, places }) {
   const engagementKey = places.map(place => place.id).join(",");
   const engagement = useReadQuery(`destination:${destination.code}:engagement:${engagementKey}`,
     signal => getPlaceEngagementApi(places.map(place => place.id), { signal }),
-    sort !== "default" && places.length > 0);
+    places.length > 0);
   const requestedCount = Number(params.get("shown"));
   const visibleCount = Number.isSafeInteger(requestedCount) && requestedCount > PAGE_SIZE
     ? Math.ceil(Math.min(requestedCount, 10000) / PAGE_SIZE) * PAGE_SIZE : PAGE_SIZE;
@@ -169,7 +169,8 @@ function ExploreContent({ destination, places }) {
         <p>{places.length === 0 ? "등록된 장소가 없습니다." : "조건에 맞는 장소가 없어요."}</p>
         {(keyword || selectedCategory !== "ALL") && <button type="button" onClick={resetFilters}>조건 초기화</button>}
       </div> : <ul className="destination-place-grid">{shown.map(place => <li key={place.id}>
-        <PlaceExploreCard place={place} saving={saving} onDetail={openDetail} onSchedule={setQuickAddPlace} />
+        <PlaceExploreCard place={place} saving={saving} onDetail={openDetail} onSchedule={setQuickAddPlace}
+          likeCount={engagement.status === "success" ? counts.get(Number(place.id))?.likeCount : undefined} />
       </li>)}</ul>)}
       {!sortingPending && !sortingFailed && filtered.length > visibleCount && <button type="button" className="destination-load-more"
         onClick={() => setFilters({ shown: visibleCount + PAGE_SIZE })}>

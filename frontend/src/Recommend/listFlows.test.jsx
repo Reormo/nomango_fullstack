@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import Recommend from "./Recommend";
@@ -18,12 +18,12 @@ function setup(entry, component = <Recommend />) {
 beforeEach(() => { jest.clearAllMocks(); mockToggle.mockImplementation(event => event.stopPropagation()); mockFavorite.mockImplementation(event => event.stopPropagation()); api.get.mockResolvedValue({ data: [place] }); });
 test("recommend tab selects travel destination before exploring", async () => {
   const destinations = [
-    { code: "hong-kong", name: "홍콩", countryName: "홍콩", countryCode: "hk" },
-    { code: "osaka", name: "오사카", countryName: "일본", countryCode: "jp" },
+    { code: "hong-kong", name: "홍콩", countryName: "홍콩", countryCode: "hk", scope: "OVERSEAS" },
+    { code: "osaka", name: "오사카", countryName: "일본", countryCode: "jp", scope: "OVERSEAS" },
   ];
   api.get.mockResolvedValueOnce({ data: destinations });
   setup("/recommend");
-  expect(await screen.findByRole("link", { name: "홍콩 여행지 보기" })).toHaveAttribute("href", "/destinations/hong-kong");
+  expect(await screen.findByRole("link", { name: "홍콩 여행지 보기" })).toHaveAttribute("href", "/destinations/hong-kong?from=recommend");
   expect(screen.queryByRole("button", { name: /힐링|액티비티|맛집 탐방/ })).not.toBeInTheDocument();
   expect(api.get).toHaveBeenCalledTimes(1);
   expect(api.get).toHaveBeenCalledWith("/api/destinations", expect.any(Object));
@@ -33,7 +33,7 @@ test("recommend tab selects travel destination before exploring", async () => {
 
 test("destination chooser retries failed catalogs", async () => {
   api.get.mockRejectedValueOnce(new Error("offline"));
-  api.get.mockResolvedValueOnce({ data: [{ code: "osaka", name: "오사카", countryName: "일본", countryCode: "jp" }] });
+  api.get.mockResolvedValueOnce({ data: [{ code: "osaka", name: "오사카", countryName: "일본", countryCode: "jp", scope: "OVERSEAS" }] });
   setup("/recommend");
   fireEvent.click(await screen.findByRole("button", { name: "다시 조회" }));
   expect(await screen.findByRole("link", { name: "오사카 여행지 보기" })).toBeInTheDocument();
@@ -57,4 +57,29 @@ test("popular list paginates more places and retains detail links and neutral mi
   expect(screen.getAllByRole("link", { name: /장소/ })).toHaveLength(6);
   userEvent.click(screen.getByRole("link", { name: "장소 11", exact: true }));
   expect(await screen.findByText(/상세 도착.*id=11/)).toBeInTheDocument();
+});
+
+test("overseas regions and domestic scope filter only real catalog destinations", async () => {
+  api.get.mockResolvedValueOnce({ data: [
+    { code: "tokyo", name: "도쿄", countryName: "일본", countryCode: "jp", scope: "OVERSEAS" },
+    { code: "hong-kong", name: "홍콩", countryName: "홍콩", countryCode: "hk", scope: "OVERSEAS" },
+    { code: "bangkok", name: "방콕", countryName: "태국", countryCode: "th", scope: "OVERSEAS" },
+    { code: "new-york", name: "뉴욕", countryName: "미국", countryCode: "us", scope: "OVERSEAS" },
+    { code: "jeju", name: "제주", countryName: "대한민국", countryCode: "kr", scope: "DOMESTIC" },
+  ] });
+  setup("/recommend");
+  expect(await screen.findByRole("link", { name: "도쿄 여행지 보기" })).toBeInTheDocument();
+  const regions = screen.getByRole("group", { name: "여행 지역" });
+  fireEvent.click(within(regions).getByRole("button", { name: "중화" }));
+  expect(screen.getByRole("link", { name: "홍콩 여행지 보기" })).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "도쿄 여행지 보기" })).not.toBeInTheDocument();
+  fireEvent.click(within(regions).getByRole("button", { name: "동남아시아" }));
+  expect(screen.getByRole("link", { name: "방콕 여행지 보기" })).toBeInTheDocument();
+  fireEvent.click(within(regions).getByRole("button", { name: "아메리카" }));
+  expect(screen.getByRole("link", { name: "뉴욕 여행지 보기" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "국내" }));
+  expect(screen.getByRole("link", { name: "제주 여행지 보기" })).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "홍콩 여행지 보기" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "해외" }));
+  expect(within(regions).getByRole("button", { name: "전체" })).toHaveAttribute("aria-pressed", "true");
 });

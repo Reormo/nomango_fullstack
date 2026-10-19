@@ -448,7 +448,10 @@ html[data-theme="dark"] .travel-list {
 .home-city-link { color:inherit; text-decoration:none; display:flex; flex-direction:column; gap:3px; }
 .home-city-photo { position:relative; width:102px; height:98px; overflow:hidden; display:flex; justify-content:center; align-items:center; background:linear-gradient(140deg,#cfdfed,#eae7f4); border-radius:15px; color:#355373; font-size:32px; font-weight:700; }
 .home-city-photo img { width:100%; height:100%; object-fit:cover; }
-.home-rank-badge { position:absolute; left:6px; top:6px; font-size:11px; font-weight:800; color:white; background:rgba(13,30,50,.8); border-radius:7px; padding:4px 6px; line-height:1; }
+.home-rank-badge { position:absolute; left:7px; top:7px; font-size:13px; font-weight:900; color:white; background:transparent; border:0; padding:0; line-height:1.1; text-shadow:0 1px 4px rgba(0,0,0,.75); }
+.home-city-tile:nth-child(1) .home-rank-badge { color:#f4d04d; }
+.home-city-tile:nth-child(2) .home-rank-badge { color:#82d3f4; }
+.home-city-tile:nth-child(3) .home-rank-badge { color:#d29165; }
 .home-city-link strong { padding-top:5px; color:var(--color-text-strong); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .home-city-link small { font-size:11px; color:var(--color-text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .home-city-credit { position:absolute; top:78px; right:5px; color:white; padding:2px 3px; font-size:8px; background:rgba(0,0,0,.5); z-index:2; border-radius:4px; text-decoration:none; }
@@ -458,7 +461,6 @@ html[data-theme="dark"] .travel-list {
 .home-hot-card .home-hot-photo { width:100%; height:100%; display:block; object-fit:cover; }
 .home-hot-card .place-photo-placeholder { display:flex; justify-content:center; align-items:center; flex-direction:column; }
 .home-hot-shade { position:absolute; inset:0; pointer-events:none; background:linear-gradient(180deg,rgba(0,0,0,.12) 10%,rgba(0,0,0,.05) 45%,rgba(0,0,0,.7) 100%); }
-.home-hot-rank { position:absolute; top:13px; left:13px; color:white; background:rgba(8,22,35,.75); border-radius:9px; padding:6px 9px; font-size:12px; font-weight:800; }
 .home-hot-caption { position:absolute; bottom:19px; left:16px; right:16px; pointer-events:none; display:flex; flex-direction:column; gap:4px; color:white; }
 .home-hot-caption span { font-size:12px; opacity:.88; }
 .home-hot-caption strong { font-size:22px; line-height:1.3; word-break:keep-all; text-shadow:0 1px 5px rgba(0,0,0,.25); }
@@ -497,13 +499,13 @@ html[data-theme="dark"] .travel-list {
 .home-ticket-flight-line { flex:1; text-align:center; color:#2b739b; font-size:17px; border-top:1px dashed #9fbcca; height:1px; line-height:0; }
 .home-ticket-flight-line::first-letter { background:#f1f8fc; }
 .home-ticket-perforation { position:relative; border-top:1.5px dashed #adc6d3; margin:0 12px; height:0; }
-.home-ticket-perforation::before,.home-ticket-perforation::after { content:""; position:absolute; top:-10px; width:18px; height:18px; border-radius:50%; background:var(--color-page); border:1px solid #cadce7; }
+.home-ticket-perforation::before,.home-ticket-perforation::after { content:""; position:absolute; top:-10px; width:18px; height:18px; border-radius:50%; background:var(--color-page); border:0; }
 .home-ticket-perforation::before { left:-22px; }
 .home-ticket-perforation::after { right:-22px; }
 .home-ticket-bottom { display:flex; align-items:center; gap:14px; padding:13px 17px; }
 .home-ticket-bottom-label { font-size:10px; font-weight:800; letter-spacing:1.1px; color:#607987; white-space:nowrap; }
 .home-ticket-bottom .home-primary-action { width:auto; flex:1; min-height:42px; font-size:12px; padding:10px 12px; }
-.home-trip-card.home-boarding-pass { display:flex; flex-direction:column; justify-content:space-between; min-height:168px; padding:0; flex-basis:88%; }
+.home-trip-card.home-boarding-pass { display:flex; flex-direction:column; justify-content:space-between; min-height:168px; padding:0; flex-basis:88%; box-shadow:none; }
 .home-single-rail > .home-boarding-pass { flex-basis:100%; }
 .home-pass-main { flex:1; padding-bottom:14px; }
 .home-pass-main .home-trip-destination { display:block; margin-top:8px; }

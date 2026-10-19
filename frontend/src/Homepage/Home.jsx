@@ -150,7 +150,6 @@ function HotPlaceTile({ item, rank, duplicate = false }) {
   return <article className={`home-hot-card ${isPreview ? "home-hot-demo-card" : ""}`} aria-hidden={duplicate ? true : undefined} inert={duplicate ? true : undefined}>
     <PlacePhoto place={place} src={place.imageUrl} alt={item.name} className="home-hot-photo" />
     <div className="home-hot-shade" aria-hidden="true" />
-    <span className="home-hot-rank">{rank}위</span>
     <div className="home-hot-caption"><span>{item.region || "여행 장소"}</span><strong>{item.name}</strong></div>
     {!isPreview && <button className="home-hot-open" type="button" tabIndex={duplicate ? -1 : 0}
       aria-label={`${rank}위 ${item.name} 상세 보기`}

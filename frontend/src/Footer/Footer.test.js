@@ -21,7 +21,7 @@ test("모든 GNB 클릭 시 경로 변경, 동일 SVG DOM 유지", () => {
     screen.getAllByRole("button").forEach((button, index) => expect(button.querySelector("svg")).toBe(icons[index]));
   }
 });
-test("Destination Explore 화면에서는 검색 탭이 활성화된다", () => {
+test("검색이나 직접 진입한 Destination Explore는 검색 탭을 유지한다", () => {
   render(<MemoryRouter initialEntries={["/destinations/tokyo"]}><Footer /></MemoryRouter>);
   expect(screen.getByRole("button", { name: "검색" })).toHaveAttribute("aria-pressed", "true");
 });
@@ -90,4 +90,12 @@ test("folder action keeps its label and icon through an in-flight save", () => {
   expect(folder.querySelector("svg")).toBe(icon);
   expect(folder).toHaveAttribute("aria-busy", "false");
   expect(folder).toBeEnabled();
+});
+
+test("추천을 통해 열린 여행지는 상세 필터를 바꿔도 추천 탭으로 표시된다", () => {
+  render(<MemoryRouter initialEntries={["/destinations/hong-kong?from=recommend&category=CULTURE&sort=likes"]}>
+    <Footer />
+  </MemoryRouter>);
+  expect(screen.getByRole("button", { name: "추천" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "검색" })).toHaveAttribute("aria-pressed", "false");
 });

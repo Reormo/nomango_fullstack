@@ -326,3 +326,13 @@ html[data-theme="dark"] .theme-card:not(.active) .theme-icon {
   .recommend-destination-grid { gap:10px; }
   .recommend-destination-photo { height:105px; }
 }
+
+/* V13.1 simple top-level scope and geographic filter. */
+.recommend-scope-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin:16px 0 0; border-bottom:1px solid var(--color-border); }
+.recommend-scope-tabs button { min-height:45px; border:0; border-bottom:2px solid transparent; background:transparent; color:var(--color-text-muted); font:inherit; font-size:15px; font-weight:700; cursor:pointer; }
+.recommend-scope-tabs button[aria-pressed="true"] { color:var(--color-accent-text); border-bottom-color:var(--color-accent-text); }
+.recommend-region-chips { display:flex; gap:7px; padding:16px 0; overflow-x:auto; scrollbar-width:none; overscroll-behavior-x:contain; }
+.recommend-region-chips::-webkit-scrollbar { display:none; }
+.recommend-region-chips button { min-height:38px; flex:0 0 auto; border:1px solid var(--color-border); border-radius:999px; padding:6px 13px; background:var(--color-surface); color:var(--color-text); font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
+.recommend-region-chips button[aria-pressed="true"] { background:var(--color-accent-text); border-color:var(--color-accent-text); color:#fff; }
+.recommend-scope-tabs button:focus-visible,.recommend-region-chips button:focus-visible { outline:2px solid var(--color-focus); outline-offset:2px; }

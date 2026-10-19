@@ -313,3 +313,29 @@ test("failed counts cannot be presented as a valid popularity sort", async () =>
   fireEvent.click(screen.getByRole("button", { name: "다시 조회" }));
   expect(await screen.findByRole("button", { name: "센소지 상세 보기" })).toBeInTheDocument();
 });
+
+test("displays verified like totals beneath destination cards, including true zero", async () => {
+  render(<View />);
+  await screen.findByRole("heading", { name: "도쿄" });
+  expect(await screen.findByLabelText("센소지 좋아요 10개")).toHaveTextContent("좋아요 10");
+  expect(screen.getByLabelText("도쿄 장소 3 좋아요 0개")).toHaveTextContent("좋아요 0");
+  expect(getPlaceEngagementApi).toHaveBeenCalledTimes(1);
+});
+
+test("hides unknown like totals rather than claiming they are zero", async () => {
+  getPlaceEngagementApi.mockRejectedValueOnce(new Error("offline"));
+  render(<View />);
+  await screen.findByRole("heading", { name: "도쿄" });
+  await waitFor(() => expect(getPlaceEngagementApi).toHaveBeenCalledTimes(1));
+  expect(screen.queryByLabelText(/센소지 좋아요/)).not.toBeInTheDocument();
+});
+
+test("recommend-origin destination URL survives category and sort changes", async () => {
+  render(<View initial="/destinations/tokyo?from=recommend" />);
+  await screen.findByRole("heading", { name: "도쿄" });
+  fireEvent.click(within(screen.getByRole("group", { name: "장소 카테고리" })).getByRole("button", { name: "명소" }));
+  expect(screen.getByTestId("current-path")).toHaveTextContent("from=recommend");
+  fireEvent.click(screen.getByRole("button", { name: /기본순 정렬, 누르면 좋아요순/ }));
+  expect(screen.getByTestId("current-path")).toHaveTextContent("from=recommend");
+  expect(screen.getByTestId("current-path")).toHaveTextContent("sort=likes");
+});
