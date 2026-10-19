@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import AnimatedHeart from "../AnimatedHeart/AnimatedHeart";
+import FavoriteHeart from "../components/FavoriteHeart";
 import useReadQuery from "../utils/useReadQuery";
 import useSessionKey from "../utils/useSessionKey";
 import { getAuthSnapshot } from "../utils/authState";
@@ -157,7 +157,7 @@ function Recommend() {
   const [searchParams] = useSearchParams();
   const account = useSessionKey();
   const saving = usePlaceSaving();
-  const { isSaved, isSavingId } = saving;
+  const { isSaved } = saving;
 
   const searchKeyword = (searchParams.get("keyword") || "").trim();
   const isSearchMode = searchKeyword.length > 0;
@@ -229,7 +229,7 @@ function Recommend() {
     });
   };
 
-  const handleToggleSaved = saving.toggle;
+  const openFolderPicker = saving.openFolderPicker;
 
   return (
     <>
@@ -346,18 +346,7 @@ function Recommend() {
                             <PlacePhoto place={place} src={place.image} alt={place.title} className="recommend-card-image"
                               credit={place.image === getPlacePhoto(place.title).image ? getPlacePhoto(place.title).credit : undefined} />
 
-                            <button
-                              type="button"
-                              className="recommend-heart-btn"
-                              onClick={(e) =>
-                                handleToggleSaved(e, place, saved)
-                              }
-                              disabled={saving.blocked || saving.folders.status === "loading" || isSavingId === place.id}
-                              aria-pressed={saved}
-                              aria-label={saved ? "저장 취소" : "저장"}
-                            >
-                              <AnimatedHeart active={saved} />
-                            </button>
+                            <FavoriteHeart place={place} saving={saving} className="recommend-heart-btn" />
                           </div>
 
                           <div className="recommend-card-body">
@@ -387,6 +376,10 @@ function Recommend() {
                                 </span>
                               ))}
                             </div>
+                            <button type="button" className="recommend-folder-save"
+                              onClick={event => openFolderPicker(event, place)}>
+                              {saved ? "폴더 저장 관리" : "폴더 저장"}
+                            </button>
                           </div>
                         </article>
                       );

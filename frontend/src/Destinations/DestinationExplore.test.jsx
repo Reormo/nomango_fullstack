@@ -2,8 +2,10 @@ import React from "react";
 import fs from "fs";
 import path from "path";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import DestinationExplore from "./DestinationExplore";
+import RouteErrorBoundary from "../Loading/RouteErrorBoundary";
+import getRouteBoundaryKey from "../utils/routeBoundaryKey";
 import { getDestinationApi, getDestinationPlacesApi } from "../api/destinationApi";
 const mockOpenFolderPicker = jest.fn();
 const mockQuickTripAddModal = jest.fn(() => null);
@@ -28,11 +30,17 @@ const places = Array.from({ length: 14 }, (_, i) => ({
   placeCategory: i < 3 ? "LANDMARK" : "FOOD", placeCategoryLabel: i < 3 ? "명소" : "맛집",
 }));
 function CurrentPath() { const location = useLocation(); return <output data-testid="current-path">{location.pathname + location.search}</output>; }
-function View({ initial = "/destinations/tokyo" }) {
-  return <MemoryRouter initialEntries={[initial]}><CurrentPath /><Routes>
+function DetailStub() { const navigate = useNavigate(); return <><p>장소 상세</p><button type="button" onClick={() => navigate(-1)}>상세에서 돌아가기</button></>; }
+function TestRoutes() {
+  const location = useLocation();
+  // Mirror the real App boundary so query-driven remounts are caught here.
+  return <RouteErrorBoundary key={getRouteBoundaryKey(location.pathname, location.search)}><Routes>
     <Route path="/destinations/:code" element={<DestinationExplore />} />
-    <Route path="/detail" element={<p>장소 상세</p>} />
-  </Routes></MemoryRouter>;
+    <Route path="/detail" element={<DetailStub />} />
+  </Routes></RouteErrorBoundary>;
+}
+function View({ initial = "/destinations/tokyo" }) {
+  return <MemoryRouter initialEntries={[initial]}><CurrentPath /><TestRoutes /></MemoryRouter>;
 }
 beforeEach(() => {
   jest.resetAllMocks();
@@ -50,6 +58,8 @@ test("도쿄 정보와 실제 소속 장소를 보여주고 최초에는 12개�
   expect(screen.getAllByRole("button", { name: /상세 보기$/ })).toHaveLength(14);
   expect(getDestinationApi).toHaveBeenCalledWith("tokyo", expect.objectContaining({ signal: expect.any(AbortSignal) }));
   expect(getDestinationPlacesApi).toHaveBeenCalledTimes(1);
+  // 'shown' in the URL must not destroy/refetch the entire city view.
+  expect(getDestinationApi).toHaveBeenCalledTimes(1);
 });
 
 test("카테고리는 서버에서 확인된 장소만 필터링하고 ID로 상세 이동", async () => {
@@ -161,7 +171,12 @@ test("카테고리 숫자·불필요한 제목·주소를 없애고 각 장소�
   expect(within(group).queryByText("14")).not.toBeInTheDocument();
   expect(screen.queryByText("도시의 장소들")).not.toBeInTheDocument();
   expect(screen.queryByText("일본 도쿄")).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "센소지 폴더에 저장" }));
+  const picker = screen.getByRole("button", { name: "센소지 폴더에 저장" });
+  const card = picker.closest("article");
+  expect(picker).toHaveTextContent("폴더 저장");
+  expect(within(card).getByRole("button", { name: "센소지 일정에 추가" })).toHaveTextContent("일정 추가");
+  expect(card.querySelector(".place-explore-divider")).toHaveTextContent("|");
+  fireEvent.click(picker);
   expect(mockOpenFolderPicker).toHaveBeenCalledTimes(1);
   expect(mockOpenFolderPicker.mock.calls[0][1]).toMatchObject({ id: 1, name: "센소지" });
 });
@@ -173,4 +188,55 @@ test("도시 탐색 카드에서 장소별 빠른 일정 추가 창을 열고 �
   const call = mockQuickTripAddModal.mock.calls.findLast(([props]) => props.place?.id === 1);
   expect(call?.[0].place.name).toBe("센소지");
   act(() => call[0].onClose());
+});
+
+
+test("detail back restores the exact city position even with StrictMode effect cleanup", async () => {
+  window.sessionStorage.clear();
+  const beforeScroll = window.scrollTo;
+  const beforeFrame = window.requestAnimationFrame;
+  const beforeCancel = window.cancelAnimationFrame;
+  const beforeY = Object.getOwnPropertyDescriptor(window, "scrollY");
+  const scheduled = new Map();
+  let nextFrame = 0;
+  let currentY = 720;
+  window.scrollTo = jest.fn((x, y) => { currentY = y; });
+  Object.defineProperty(window, "scrollY", { configurable: true, get: () => currentY });
+  window.requestAnimationFrame = callback => {
+    const id = ++nextFrame;
+    scheduled.set(id, callback);
+    return id;
+  };
+  window.cancelAnimationFrame = id => scheduled.delete(id);
+  const flushFrame = () => {
+    const callbacks = Array.from(scheduled.values());
+    scheduled.clear();
+    callbacks.forEach(callback => callback());
+  };
+  try {
+    render(<React.StrictMode><View /></React.StrictMode>);
+    await screen.findByRole("heading", { name: "도쿄" });
+    fireEvent.change(screen.getByRole("searchbox", { name: "이 여행지 안에서 장소 찾기" }), { target: { value: "장소" } });
+    fireEvent.click(screen.getByRole("button", { name: "장소 더 보기 (12/13)" }));
+    expect(screen.getByTestId("current-path")).toHaveTextContent("shown=24");
+    fireEvent.click(screen.getByRole("button", { name: "도쿄 장소 13 상세 보기" }));
+    expect(screen.getByText("장소 상세")).toBeInTheDocument();
+    currentY = 0; // The shorter detail screen may have reset the document scroll.
+    fireEvent.click(screen.getByRole("button", { name: "상세에서 돌아가기" }));
+    await screen.findByRole("heading", { name: "도쿄" });
+    expect(screen.getByRole("searchbox", { name: "이 여행지 안에서 장소 찾기" })).toHaveValue("장소");
+    expect(screen.getByRole("button", { name: "도쿄 장소 13 상세 보기" })).toBeInTheDocument();
+    expect(window.scrollTo).not.toHaveBeenCalled();
+    act(flushFrame);
+    act(flushFrame);
+    expect(window.scrollTo).toHaveBeenLastCalledWith(0, 720);
+    expect(window.sessionStorage.length).toBe(0);
+  } finally {
+    window.scrollTo = beforeScroll;
+    window.requestAnimationFrame = beforeFrame;
+    window.cancelAnimationFrame = beforeCancel;
+    if (beforeY) Object.defineProperty(window, "scrollY", beforeY);
+    else delete window.scrollY;
+    window.sessionStorage.clear();
+  }
 });

@@ -7,14 +7,15 @@ import PopularAll from "../Homepage/PopularAll";
 import api from "../api/api";
 jest.mock("../api/api", () => ({ __esModule: true, default: { get: jest.fn() } }));
 const mockToggle = jest.fn();
-jest.mock("../utils/usePlaceSaving", () => ({ __esModule: true, default: () => ({ isSaved: () => false, toggle: mockToggle, folders: { account: "anonymous", status: "idle" }, open: false }) }));
+const mockFavorite = jest.fn();
+jest.mock("../utils/usePlaceSaving", () => ({ __esModule: true, default: () => ({ isSaved: () => false, isLiked: () => false, toggle: mockToggle, openFolderPicker: mockToggle, toggleFavorite: mockFavorite, folders: { account: "anonymous", status: "idle" }, open: false }) }));
 const place = { id: 1, name: "서버 장소", address: "서울", rating: 0 };
 const deferred = () => { let resolve, reject; const promise = new Promise((a, b) => { resolve = a; reject = b; }); return { promise, resolve, reject }; };
 function DetailTarget() { const location = useLocation(); return <p>상세 도착 {location.search}</p>; }
 function setup(entry, component = <Recommend />) {
   return render(<MemoryRouter initialEntries={[entry]}><Routes><Route path="/recommend" element={component} /><Route path="/total" element={<Total />} /><Route path="/popular-all" element={<PopularAll />} /><Route path="/detail" element={<DetailTarget />} /></Routes></MemoryRouter>);
 }
-beforeEach(() => { jest.clearAllMocks(); mockToggle.mockImplementation(event => event.stopPropagation()); api.get.mockResolvedValue({ data: [place] }); });
+beforeEach(() => { jest.clearAllMocks(); mockToggle.mockImplementation(event => event.stopPropagation()); mockFavorite.mockImplementation(event => event.stopPropagation()); api.get.mockResolvedValue({ data: [place] }); });
 test("theme recommendation screens send the current server seed theme", async () => {
   setup("/recommend"); await screen.findByText(place.name);
   expect(api.get).toHaveBeenLastCalledWith("/api/recommendations", expect.objectContaining({ params: { theme: "HEALING" } }));
@@ -31,10 +32,12 @@ test("search full list retains keyword and queries search instead of default hea
 });
 test.each(["Enter", " "])("internal save key %s cannot invoke parent detail navigation", async key => {
   setup("/recommend"); await screen.findByText(place.name);
-  const button = screen.getByRole("button", { name: "저장", exact: true });
+  const button = screen.getByRole("button", { name: "서버 장소 좋아요 추가" });
   fireEvent.keyDown(button, { key }); userEvent.click(button);
+  expect(mockFavorite).toHaveBeenCalledTimes(1); expect(screen.queryByText(/상세 도착/)).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "폴더 저장", exact: true }));
   expect(mockToggle).toHaveBeenCalledTimes(1); expect(screen.queryByText(/상세 도착/)).not.toBeInTheDocument();
-  fireEvent.keyDown(screen.getByRole("button", { name: /서버 장소/ }), { key: "Enter" });
+  fireEvent.keyDown(screen.getByRole("heading", { name: "서버 장소" }).closest("article"), { key: "Enter" });
   expect(await screen.findByText(/상세 도착/)).toBeInTheDocument();
 });
 test("late old theme success/error cannot overwrite current results", async () => {

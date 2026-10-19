@@ -40,6 +40,9 @@
   display: block;
 }
 .detail-hero > .place-photo-credit { z-index: 3; }
+/* Match the existing hero actions while keeping the shared favorite heart shape. */
+.detail-action-group .detail-favorite-heart { color: #ffffff; background: rgba(15, 23, 42, 0.78); }
+.detail-action-group .detail-favorite-heart.liked { color: #ff6284; }
 
 .detail-top-actions {
   position: absolute;

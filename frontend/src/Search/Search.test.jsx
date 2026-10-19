@@ -2,23 +2,34 @@ import userEvent from "@testing-library/user-event";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import Search from "./Search";
+import { getDestinationsApi } from "../api/destinationApi";
+jest.mock("../api/destinationApi", () => ({ getDestinationsApi: jest.fn() }));
+const mockFavorite = jest.fn();
+const mockPicker = jest.fn();
+jest.mock("../utils/usePlaceSaving", () => ({ __esModule: true, default: () => ({
+  isLiked: () => false, toggleFavorite: mockFavorite, openFolderPicker: mockPicker,
+  folders: { account: "anonymous", status: "idle" }, open: false,
+}) }));
 import { searchPlacesApi, getPlacesApi, getRecommendationsApi, getRecentSearchesApi, clearRecentSearchesApi, deleteRecentSearchApi } from "../api/placeApi";
 jest.mock("../api/placeApi", () => ({ searchPlacesApi: jest.fn(), getPlacesApi: jest.fn(), getRecommendationsApi: jest.fn(), getRecentSearchesApi: jest.fn(), deleteRecentSearchApi: jest.fn(), clearRecentSearchesApi: jest.fn() }));
 const deferred = () => { let resolve; const promise = new Promise(r => { resolve = r; }); return { promise, resolve }; };
 const place = { id: 781, name: "서버 장소", address: "서버 주소", latitude: 37, longitude: 127 };
-function Destination() { const location = useLocation(); return <p>{location.search} / {location.state.place.id}</p>; }
+function Destination() { const location = useLocation(); const navigate = useNavigate(); return <><button onClick={() => navigate(-1)}>상세에서 뒤로</button><p>{location.search} / {location.state.place.id}</p></>; }
+function DestinationBrowse() { const location = useLocation(); const navigate = useNavigate(); return <><button onClick={() => navigate(-1)}>여행지에서 뒤로</button><p data-testid="destination-route">{location.pathname}</p></>; }
 function setup() {
-  render(<MemoryRouter initialEntries={["/search"]}><Routes><Route path="/search" element={<Search />} /><Route path="/detail" element={<Destination />} /></Routes></MemoryRouter>);
+  render(<MemoryRouter initialEntries={["/search"]}><Routes><Route path="/search" element={<Search />} /><Route path="/detail" element={<Destination />} /><Route path="/destinations/:code" element={<DestinationBrowse />} /></Routes></MemoryRouter>);
   return screen.getByPlaceholderText("장소, 도시 또는 테마 검색");
 }
-beforeEach(() => { jest.clearAllMocks(); getRecentSearchesApi.mockResolvedValue([]); getPlacesApi.mockResolvedValue([{ ...place, region: "부산" }]); getRecommendationsApi.mockResolvedValue([{ ...place, region: "부산" }]); });
+beforeEach(() => { window.sessionStorage.clear(); window.scrollTo = jest.fn(); window.requestAnimationFrame = callback => { callback(); return 1; }; window.cancelAnimationFrame = () => {}; jest.clearAllMocks(); getDestinationsApi.mockResolvedValue([]); mockFavorite.mockImplementation(event => event.stopPropagation()); mockPicker.mockImplementation(event => event.stopPropagation()); getRecentSearchesApi.mockResolvedValue([]); getPlacesApi.mockResolvedValue([{ ...place, region: "부산" }]); getRecommendationsApi.mockResolvedValue([{ ...place, region: "부산" }]); });
 
-test("region selection uses the supported exact-match recommendation API", async () => {
-  searchPlacesApi.mockResolvedValue([place]); setup();
-  expect(screen.queryByRole("button", { name: "더보기", exact: true })).not.toBeInTheDocument();
-  fireEvent.click(await screen.findByRole("button", { name: "부산", exact: true }));
-  expect(await screen.findByText("서버 장소")).toBeInTheDocument();
-  await waitFor(() => expect(getRecommendationsApi).toHaveBeenCalledWith({ region: "부산" }, expect.objectContaining({ signal: expect.any(AbortSignal) })));
+test("empty search shows recent searches only, without region recommendations or a place catalog", async () => {
+  setup();
+  await screen.findByRole("heading", { name: "최근 검색어" });
+  expect(screen.queryByRole("heading", { name: "지역별 추천" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: "장소 둘러보기" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "장소 둘러보기" })).not.toBeInTheDocument();
+  expect(getPlacesApi).not.toHaveBeenCalled();
+  expect(getRecommendationsApi).not.toHaveBeenCalled();
   expect(searchPlacesApi).not.toHaveBeenCalled();
 });
 test("clear uses the existing API and only removes records after success", async () => {
@@ -47,7 +58,7 @@ test("Enter/form and button cannot duplicate an in-flight query; server ID reach
   expect(searchPlacesApi).toHaveBeenCalledTimes(1);
   expect(searchPlacesApi.mock.calls[0][0]).toBe("서울");
   await act(async () => pending.resolve([place]));
-  fireEvent.click(screen.getByRole("button", { name: /서버 장소/ }));
+  fireEvent.click(screen.getByRole("button", { name: "서버 장소 상세 보기", exact: true }));
   expect(screen.getByText(/id=781.*781/)).toBeInTheDocument();
 });
 test("late previous response is ignored; failure stays distinct from empty and can retry", async () => {
@@ -104,4 +115,91 @@ test("successful search refreshes recents and failed recent reads remain distinc
   fireEvent.change(input, { target: { value: "제주" } }); getRecentSearchesApi.mockResolvedValue([{ id: 5, keyword: "제주" }]);
   fireEvent.click(screen.getByRole("button", { name: "검색", exact: true })); await screen.findByRole("button", { name: "제주", exact: true });
   await waitFor(() => expect(input).toHaveValue("제주"));
+});
+
+test("search result heart and folder picker do not trigger detail navigation", async () => {
+  searchPlacesApi.mockResolvedValue([place]);
+  setupUrl(); await screen.findByText("서버 장소");
+  const heart = screen.getByRole("button", { name: "서버 장소 좋아요 추가" });
+  fireEvent.click(heart);
+  expect(mockFavorite).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ id: 781 }));
+  const picker = screen.getByRole("button", { name: "서버 장소 폴더에 저장" });
+  const card = picker.closest("article");
+  expect(picker).toHaveTextContent("폴더 저장");
+  expect(card.querySelector(".place-explore-divider")).toHaveTextContent("|");
+  expect(card.querySelector(".place-explore-schedule")).toHaveTextContent("일정 추가");
+  fireEvent.click(picker);
+  expect(mockPicker).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ id: 781 }));
+  expect(screen.queryByText(/id=781/)).not.toBeInTheDocument();
+});
+
+const destination = (code, name, countryCode, countryName) => ({ code, name, countryCode, countryName });
+
+test("country keyword returns destination cards with server codes and navigates to destination", async () => {
+  getDestinationsApi.mockResolvedValue([
+    destination("tokyo", "도쿄", "JP", "일본"),
+    destination("osaka", "오사카", "JP", "일본"),
+    destination("seoul", "서울", "KR", "대한민국"),
+  ]);
+  searchPlacesApi.mockResolvedValue([]);
+  const input = setup();
+  fireEvent.change(input, { target: { value: "일본" } });
+  fireEvent.click(screen.getByRole("button", { name: "검색", exact: true }));
+  expect(await screen.findByRole("button", { name: "도쿄 여행지 보기" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "오사카 여행지 보기" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "서울 여행지 보기" })).not.toBeInTheDocument();
+  expect(screen.queryByText("검색 결과가 없어요.")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "도쿄 여행지 보기" }));
+  expect(screen.getByTestId("destination-route")).toHaveTextContent("/destinations/tokyo");
+});
+
+test("city keyword shows destination before related place, and place keyword keeps detail route", async () => {
+  getDestinationsApi.mockResolvedValue([destination("tokyo", "도쿄", "JP", "일본")]);
+  searchPlacesApi.mockResolvedValue([place]);
+  const input = setup();
+  fireEvent.change(input, { target: { value: "도쿄" } });
+  fireEvent.click(screen.getByRole("button", { name: "검색", exact: true }));
+  const destinationCard = await screen.findByRole("button", { name: "도쿄 여행지 보기" });
+  const placeCard = await screen.findByRole("button", { name: "서버 장소 상세 보기" });
+  expect(destinationCard.compareDocumentPosition(placeCard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  fireEvent.change(input, { target: { value: "센소지" } });
+  fireEvent.click(screen.getByRole("button", { name: "검색", exact: true }));
+  await screen.findByText("서버 장소");
+  expect(screen.queryByRole("button", { name: "도쿄 여행지 보기" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "서버 장소 상세 보기" }));
+  expect(screen.getByText(/id=781.*781/)).toBeInTheDocument();
+});
+
+
+test("search results and selected page survive detail navigation and back", async () => {
+  const places = Array.from({ length: 12 }, (_, i) => ({ id: i + 1, name: `서울 장소 ${i + 1}`, region: "서울", address: `서울 주소 ${i + 1}` }));
+  searchPlacesApi.mockResolvedValue(places);
+  const input = setup();
+  fireEvent.change(input, { target: { value: "서울" } });
+  fireEvent.click(screen.getByRole("button", { name: "검색", exact: true }));
+  await screen.findByText("총 12개 · 1/3 페이지");
+  fireEvent.click(screen.getByRole("button", { name: "2페이지" }));
+  expect(screen.getByText("총 12개 · 2/3 페이지")).toBeInTheDocument();
+  Object.defineProperty(window, "scrollY", { configurable: true, value: 380 });
+  fireEvent.click(screen.getByRole("button", { name: "서울 장소 6 상세 보기" }));
+  expect(screen.getByText(/id=6/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "상세에서 뒤로" }));
+  await screen.findByText("총 12개 · 2/3 페이지");
+  expect(screen.getByRole("button", { name: "2페이지" })).toHaveAttribute("aria-current", "page");
+  expect(screen.getByText("서울 장소 6")).toBeInTheDocument();
+  expect(input).toHaveValue("서울");
+  await waitFor(() => expect(window.scrollTo).toHaveBeenCalledWith(0, 380));
+});
+
+test("returning from a destination preserves its search keyword", async () => {
+  getDestinationsApi.mockResolvedValue([{ code: "tokyo", name: "도쿄", countryCode: "JP", countryName: "일본" }]);
+  searchPlacesApi.mockResolvedValue([]);
+  const input = setup();
+  fireEvent.change(input, { target: { value: "일본" } });
+  fireEvent.click(screen.getByRole("button", { name: "검색", exact: true }));
+  fireEvent.click(await screen.findByRole("button", { name: "도쿄 여행지 보기" }));
+  expect(screen.getByTestId("destination-route")).toHaveTextContent("/destinations/tokyo");
+  fireEvent.click(screen.getByRole("button", { name: "여행지에서 뒤로" }));
+  expect(await screen.findByRole("button", { name: "도쿄 여행지 보기" })).toBeInTheDocument();
+  expect(input).toHaveValue("일본");
 });

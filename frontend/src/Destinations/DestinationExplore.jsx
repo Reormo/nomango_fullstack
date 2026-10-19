@@ -1,14 +1,12 @@
-import React, { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { getDestinationApi, getDestinationPlacesApi } from "../api/destinationApi";
 import { requireSearchPlaces } from "../Search/searchCatalog";
 import { getPlaceCategoryLabel } from "../utils/placeCategory";
-import { getPlacePhoto } from "../data/placePhotos";
 import { getDestinationHero } from "./destinationHeroPhotos";
-import PlacePhoto from "../components/PlacePhoto";
 import usePlaceSaving from "../utils/usePlaceSaving";
 import { PlaceSaveModal } from "../components/PlaceSavingFeedback";
-import FavoriteHeart from "../components/FavoriteHeart";
+import PlaceExploreCard from "../components/PlaceExploreCard";
 import QuickTripAddModal from "./QuickTripAddModal";
 import useReadQuery from "../utils/useReadQuery";
 import useSessionKey from "../utils/useSessionKey";
@@ -21,10 +19,50 @@ const VALID_CODE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 function ExploreContent({ destination, places }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const fromSearch = typeof location.state?.fromSearch === "string" &&
+    /^\/search(?:\?|$)/.test(location.state.fromSearch) ? location.state.fromSearch : "";
   const saving = usePlaceSaving();
-  const [category, setCategory] = useState("ALL");
-  const [keyword, setKeyword] = useState("");
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [params, setParams] = useSearchParams();
+  const category = params.get("category") || "ALL";
+  const keyword = params.get("q") || "";
+  const requestedCount = Number(params.get("shown"));
+  const visibleCount = Number.isSafeInteger(requestedCount) && requestedCount > PAGE_SIZE
+    ? Math.ceil(Math.min(requestedCount, 10000) / PAGE_SIZE) * PAGE_SIZE : PAGE_SIZE;
+  const scrollKey = "nomango:destination-return:" + location.key;
+  useEffect(() => {
+    let y;
+    try {
+      const value = sessionStorage.getItem(scrollKey);
+      y = value === null ? null : Number(value);
+    } catch { y = null; }
+    if (y === null || !Number.isFinite(y) || y < 0) return;
+    // StrictMode re-runs effects: a ref flag here would cancel the first frame
+    // without scheduling another. Restore after data is rendered, across two paints.
+    let frame;
+    let attempts = 0;
+    const restore = () => {
+      window.scrollTo(0, y);
+      if (++attempts < 2) frame = window.requestAnimationFrame(restore);
+      else {
+        try { sessionStorage.removeItem(scrollKey); } catch { /* Storage unavailable */ }
+      }
+    };
+    frame = window.requestAnimationFrame(restore);
+    return () => window.cancelAnimationFrame(frame);
+  }, [scrollKey]);
+  const rememberScroll = () => {
+    try { sessionStorage.setItem(scrollKey, String(window.scrollY || document.documentElement.scrollTop || 0)); }
+    catch { /* Storage unavailable */ }
+  };
+  const setFilters = (changes) => {
+    const next = new URLSearchParams(params);
+    for (const [key, value] of Object.entries(changes)) {
+      if (value == null || value === "" || value === "ALL" || (key === "shown" && Number(value) <= PAGE_SIZE)) next.delete(key);
+      else next.set(key, String(value));
+    }
+    setParams(next, { replace: true });
+  };
   const [heroFailed, setHeroFailed] = useState(false);
   const [quickAddPlace, setQuickAddPlace] = useState(null);
   const hero = getDestinationHero(destination.code);
@@ -37,17 +75,13 @@ function ExploreContent({ destination, places }) {
       String(value || "").toLocaleLowerCase().includes(searchText)))
   );
   const shown = filtered.slice(0, visibleCount);
-  const selectCategory = next => {
-    setCategory(next);
-    setVisibleCount(PAGE_SIZE);
-  };
-  const changeKeyword = value => {
-    setKeyword(value);
-    setVisibleCount(PAGE_SIZE);
-  };
-  const resetFilters = () => {
-    setCategory("ALL");
-    changeKeyword("");
+  const selectCategory = next => setFilters({ category: next, shown: null });
+  const changeKeyword = value => setFilters({ q: value, shown: null });
+  const resetFilters = () => setFilters({ category: null, q: null, shown: null });
+  const openDetail = place => {
+    rememberScroll();
+    navigate(`/detail?id=${encodeURIComponent(place.id)}&source=destination`,
+      { state: { place, source: "destination" } });
   };
 
   return <>
@@ -56,7 +90,12 @@ function ExploreContent({ destination, places }) {
         {hero && !heroFailed && <img src={hero.src} alt={`${destination.name} 도시 전경`}
           loading="eager" decoding="async" onError={() => setHeroFailed(true)} />}
       </div>
-      <Link className="destination-explore-back destination-hero-back" to="/search">← 검색으로 돌아가기</Link>
+      <Link className="destination-explore-back destination-hero-back" to={fromSearch || "/search"}
+        onClick={event => {
+          if (!fromSearch || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+          event.preventDefault();
+          navigate(-1);
+        }}>← 검색으로 돌아가기</Link>
       <div className="destination-hero-copy">
         <p className="destination-explore-country">{destination.countryName}</p>
         <h1>{destination.name}</h1>
@@ -97,38 +136,10 @@ function ExploreContent({ destination, places }) {
         <p>{places.length === 0 ? "등록된 장소가 없습니다." : "조건에 맞는 장소가 없어요."}</p>
         {(keyword || selectedCategory !== "ALL") && <button type="button" onClick={resetFilters}>조건 초기화</button>}
       </div> : <ul className="destination-place-grid">{shown.map(place => <li key={place.id}>
-        <article className="destination-place-card">
-          <div className="destination-place-photo"><PlacePhoto place={place} src={getPlacePhoto(place.name).image} alt={place.name} /></div>
-          <div className="destination-place-body">
-            <div className="destination-place-topline">
-              <span className="destination-place-kind">{place.region} · {place.placeCategoryLabel || getPlaceCategoryLabel(place.placeCategory)}</span>
-              <FavoriteHeart place={place} saving={saving} />
-            </div>
-            <h3>{place.name}</h3>
-            <div className="destination-place-actions">
-              <button type="button" className="destination-place-folder"
-                onClick={event => saving.openFolderPicker(event, place)}
-                disabled={saving.blocked || (saving.folders.account !== "anonymous" && saving.folders.status === "loading")}
-                aria-label={`${place.name} 폴더에 저장`}>
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7.5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M15.5 11v6M12.5 14h6"/></svg>
-                폴더 저장
-              </button>
-              <span className="destination-action-separator" aria-hidden="true" />
-              <button type="button" className="destination-place-schedule"
-                onClick={() => setQuickAddPlace(place)} aria-label={`${place.name} 일정에 추가`}>
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="5" width="16" height="16" rx="2" /><path d="M8 3v4M16 3v4M4 10h16M12 13v5M9.5 15.5h5" /></svg>
-                일정 추가
-              </button>
-              <button type="button" className="destination-place-detail"
-                onClick={() => navigate(`/detail?id=${encodeURIComponent(place.id)}&source=destination`,
-                  { state: { place, source: "destination" } })}
-                aria-label={`${place.name} 상세 보기`}>상세 보기 <span aria-hidden="true">→</span></button>
-            </div>
-          </div>
-        </article>
+        <PlaceExploreCard place={place} saving={saving} onDetail={openDetail} onSchedule={setQuickAddPlace} />
       </li>)}</ul>}
       {filtered.length > visibleCount && <button type="button" className="destination-load-more"
-        onClick={() => setVisibleCount(count => count + PAGE_SIZE)}>
+        onClick={() => setFilters({ shown: visibleCount + PAGE_SIZE })}>
         장소 더 보기 ({Math.min(visibleCount, filtered.length)}/{filtered.length})
       </button>}
     </section>

@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import AnimatedHeart from "../AnimatedHeart/AnimatedHeart";
+import FavoriteHeart from "../components/FavoriteHeart";
 import useReadQuery from "../utils/useReadQuery";
 import useSessionKey from "../utils/useSessionKey";
 import { getAuthSnapshot } from "../utils/authState";
@@ -113,7 +113,7 @@ function Total() {
   const location = useLocation();
   const account = useSessionKey();
   const saving = usePlaceSaving();
-  const { isSaved, isSavingId } = saving;
+  const { isSaved } = saving;
   const [searchParams] = useSearchParams();
 
   const selectedTheme = searchParams.get("theme") || "healing";
@@ -186,7 +186,7 @@ function Total() {
     });
   };
 
-  const handleToggleSaved = saving.toggle;
+  const openFolderPicker = saving.openFolderPicker;
   const themeLabel = { healing: "힐링", activity: "액티비티", food: "맛집 탐방", photo: "인스타 감성" }[selectedTheme] || selectedTheme;
   const pageTitle = searchKeyword ? `"${searchKeyword}" 검색 결과` : `${themeLabel} 추천 장소`;
 
@@ -278,16 +278,7 @@ function Total() {
                   credit={place.image === getPlacePhoto(place.title).image ? getPlacePhoto(place.title).credit : undefined}
                 />
 
-                <button
-                  type="button"
-                  className="theme-total-save-btn"
-                  onClick={(event) => handleToggleSaved(event, place, saved)}
-                  disabled={saving.blocked || saving.folders.status === "loading" || isSavingId === place.id}
-                  aria-pressed={saved}
-                  aria-label={saved ? "저장 취소" : "저장"}
-                >
-                  <AnimatedHeart active={saved} />
-                </button>
+                <FavoriteHeart place={place} saving={saving} className="theme-total-save-btn" />
               </div>
 
               <div className="theme-total-body">
@@ -312,6 +303,9 @@ function Total() {
                   </div>
                 )}
 
+                <button type="button" className="theme-total-folder-save" onClick={event => openFolderPicker(event, place)}>
+                  {saved ? "폴더 저장 관리" : "폴더 저장"}
+                </button>
                 <button
                   type="button"
                   className="theme-total-detail-btn"

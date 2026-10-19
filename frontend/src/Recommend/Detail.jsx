@@ -15,6 +15,7 @@ import api from "../api/api";
 import useReadQuery from "../utils/useReadQuery";
 import usePlaceSaving from "../utils/usePlaceSaving";
 import PlaceSavingFeedback, { PlaceSaveModal } from "../components/PlaceSavingFeedback";
+import FavoriteHeart from "../components/FavoriteHeart";
 import useSessionKey from "../utils/useSessionKey";
 import { getAuthSnapshot } from "../utils/authState";
 import { buildLoginPath } from "../utils/authRedirect";
@@ -58,18 +59,6 @@ const ShareIcon = () => (
       stroke="currentColor"
       strokeWidth="2"
       strokeLinecap="round"
-    />
-  </svg>
-);
-
-const HeartIcon = ({ active = false }) => (
-  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-    <path
-      d="M12 21s-6.8-4.35-9.4-8.1C.3 9.55 1.1 5.2 5.4 4.3c2.3-.5 4.3.5 5.6 2.1 1.3-1.6 3.3-2.6 5.6-2.1 4.3.9 5.1 5.25 2.8 8.6C18.8 16.65 12 21 12 21z"
-      fill={active ? "#ffffff" : "none"}
-      stroke="#ffffff"
-      strokeWidth="2"
-      strokeLinejoin="round"
     />
   </svg>
 );
@@ -587,8 +576,8 @@ function Detail() {
     return `${window.location.origin}${location.pathname}?id=${detailPlace.id}`;
   }, [location.pathname, detailPlace.id]);
 
-  const handleToggleSaved = event => {
-    if (!saveDisabled) saving.toggle(event, detailPlace);
+  const handleOpenFolderPicker = event => {
+    if (!saveDisabled) saving.openFolderPicker(event, detailPlace);
   };
 
   const handleOpenShareModal = () => {
@@ -693,16 +682,7 @@ function Detail() {
                 <ShareIcon />
               </button>
 
-              <button
-                type="button"
-                className="detail-action-btn"
-                onClick={handleToggleSaved}
-                disabled={saveDisabled}
-                aria-pressed={saved}
-                aria-label={saved ? "관심 장소 해제" : "관심 장소 추가"}
-              >
-                <HeartIcon active={saved} />
-              </button>
+              <FavoriteHeart place={detailPlace} saving={saving} className="detail-action-btn detail-favorite-heart" />
             </div>
           </div>
         </section>
@@ -779,17 +759,14 @@ function Detail() {
           <button
             type="button"
             className={`detail-save-btn ${saved ? "saved" : ""}`}
-            onClick={handleToggleSaved}
+            onClick={handleOpenFolderPicker}
             disabled={saveDisabled}
-            aria-pressed={saved}
           >
             <SavePlaceIcon active={saved} />
             <span>
               {isSavingPlace
                 ? "처리 중..."
-                : saved
-                ? "관심 장소에 저장됨"
-                : "관심 장소에 추가하기"}
+                : "폴더 저장"}
             </span>
           </button>
         </div>

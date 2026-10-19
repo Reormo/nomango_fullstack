@@ -9,7 +9,8 @@ let mockAccount = "account:A";
 jest.mock("../utils/useSessionKey", () => ({ __esModule: true, default: () => mockAccount }));
 jest.mock("../utils/authState", () => ({ getAuthSnapshot: () => ({ accountKey: mockAccount }) }));
 const mockToggle = jest.fn();
-jest.mock("../utils/usePlaceSaving", () => ({ __esModule: true, default: () => ({ isSaved: () => false, toggle: mockToggle, folders: { account: mockAccount, status: "success" }, open: false }) }));
+const mockFavorite = jest.fn();
+jest.mock("../utils/usePlaceSaving", () => ({ __esModule: true, default: () => ({ isSaved: () => false, isLiked: () => false, toggle: mockToggle, openFolderPicker: mockToggle, toggleFavorite: mockFavorite, folders: { account: mockAccount, status: "success" }, open: false }) }));
 const places = [6, 5, 4, 3, 2, 1, 0, null].map((offset, index) => ({ id: index + 1, name: `장소 ${index + 1}`, region: "오사카", address: `실제 응답 주소 ${index + 1}`, latitude: offset === null ? null : 34.6 + offset / 10, longitude: 135.5, theme: "ACTIVITY" }));
 const geoDescriptor = Object.getOwnPropertyDescriptor(navigator, "geolocation");
 const titles = () => screen.getAllByRole("heading", { level: 3 }).map(h => h.textContent);
@@ -24,6 +25,7 @@ const chooseOrigin = async () => {
 beforeEach(() => {
   mockAccount = "account:A"; jest.clearAllMocks();
   mockToggle.mockImplementation(event => event.stopPropagation());
+  mockFavorite.mockImplementation(event => event.stopPropagation());
   api.get.mockImplementation(url => Promise.resolve({ data: url.endsWith("/reviews") ? [{ rating: Number(url.split("/")[3]) / 2 }] : places }));
 });
 afterEach(() => { if (geoDescriptor) Object.defineProperty(navigator, "geolocation", geoDescriptor); else delete navigator.geolocation; });
@@ -74,8 +76,10 @@ test("review sort uses all actual review scores, caches them across sorting and 
 test("save/detail preserve original IDs and detail/back restores page and distance state", async () => {
   render(view()); await screen.findByText("총 8개 · 1/2 페이지"); await chooseOrigin();
   const first = screen.getByRole("heading", { name: "장소 7" }).closest("article");
-  fireEvent.click(within(first).getByRole("button", { name: "저장" }));
-  expect(mockToggle).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ id: 7, originalData: places[6] }), false);
+  fireEvent.click(within(first).getByRole("button", { name: "장소 7 좋아요 추가" }));
+  expect(mockFavorite).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ id: 7, originalData: places[6] }));
+  fireEvent.click(within(first).getByRole("button", { name: "폴더 저장" }));
+  expect(mockToggle).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ id: 7, originalData: places[6] }));
   fireEvent.click(screen.getByRole("button", { name: "2페이지" }));
   fireEvent.click(within(screen.getByRole("heading", { name: "장소 2" }).closest("article")).getByRole("button", { name: "상세보기" }));
   await screen.findByText("상세 도착 ?id=2");

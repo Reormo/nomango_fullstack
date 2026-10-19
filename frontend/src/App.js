@@ -27,6 +27,7 @@ import OnBoarding2 from "./OnBoarding/OnBoarding2";
 import OnBoarding3 from "./OnBoarding/OnBoarding3";
 import AdminAccessGuard from "./Admin/AdminAccessGuard";
 import useKeyboardRouteFocus from "./utils/useKeyboardRouteFocus";
+import getRouteBoundaryKey from "./utils/routeBoundaryKey";
 
 // 관리자 전용 푸터
 import AdminFooter from "./Admin/AdminFooter/AdminFooter";
@@ -179,7 +180,7 @@ function Layout() {
               : ""
           }`}
         >
-          <RouteErrorBoundary key={`${location.pathname}${location.search}`}>
+          <RouteErrorBoundary key={getRouteBoundaryKey(location.pathname, location.search)}>
           <Suspense fallback={<EarthLoader variant="page" text="화면을 불러오는 중..." />}>
             <RouteContentReady>
             <Routes>
