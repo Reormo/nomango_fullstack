@@ -142,4 +142,5 @@
 - The home rail range input has a transparent track and a 4px thumb with lower idle and higher hover/focus opacity.
 - Hot-place range thumb is clamped at its chosen 0/100 position during and shortly after manual scrubbing, while autoplay loop behavior remains available after the pause.
 - Added a regression test for retained manual endpoint selections.
-- GitHub source update only; Jest/build, local browser and runtime checks pending.
+- Browser UX verified and approved by the user on 2026-10-20. V12.3 home UI design is finalized as the baseline; do not change without a new request.
+- Frontend Jest/build and independent browser automation remain unverified; user's manual browser acceptance does not imply automated test completion.
