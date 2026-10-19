@@ -216,3 +216,18 @@
 .destination-place-actions button:disabled {
   opacity: 1 !important;
 }
+
+/* V13: light icon+label sort control, no separate category headings. */
+.destination-results-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:40px; margin:0 0 10px; }
+.destination-results-toolbar .destination-result-summary { margin:0; }
+.destination-sort-button {
+  margin-left:auto; display:inline-flex; align-items:center; gap:6px;
+  min-height:40px; padding:6px 8px; border:0; border-radius:9px;
+  background:transparent; color:var(--color-text-strong); font:inherit;
+  font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap;
+}
+.destination-sort-button svg { width:18px; height:18px; color:var(--color-accent-text); }
+.destination-sort-button:hover { background:var(--color-surface-muted); }
+.destination-sort-button:focus-visible { outline:2px solid var(--color-focus); outline-offset:2px; }
+.destination-sort-status { margin:4px 0 12px; color:var(--color-text-muted); font-size:13px; }
+.destination-sort-status button { margin-left:6px; border:0; background:none; color:var(--color-accent-text); font:inherit; font-weight:700; cursor:pointer; }

@@ -13,39 +13,32 @@ const place = { id: 1, name: "서버 장소", address: "서울", rating: 0 };
 const deferred = () => { let resolve, reject; const promise = new Promise((a, b) => { resolve = a; reject = b; }); return { promise, resolve, reject }; };
 function DetailTarget() { const location = useLocation(); return <p>상세 도착 {location.search}</p>; }
 function setup(entry, component = <Recommend />) {
-  return render(<MemoryRouter initialEntries={[entry]}><Routes><Route path="/recommend" element={component} /><Route path="/total" element={<Total />} /><Route path="/popular-all" element={<PopularAll />} /><Route path="/detail" element={<DetailTarget />} /></Routes></MemoryRouter>);
+  return render(<MemoryRouter initialEntries={[entry]}><Routes><Route path="/recommend" element={component} /><Route path="/destinations/:code" element={<p>여행지 화면</p>} /><Route path="/total" element={<Total />} /><Route path="/popular-all" element={<PopularAll />} /><Route path="/detail" element={<DetailTarget />} /></Routes></MemoryRouter>);
 }
 beforeEach(() => { jest.clearAllMocks(); mockToggle.mockImplementation(event => event.stopPropagation()); mockFavorite.mockImplementation(event => event.stopPropagation()); api.get.mockResolvedValue({ data: [place] }); });
-test("theme recommendation screens send the current server seed theme", async () => {
-  setup("/recommend"); await screen.findByText(place.name);
-  expect(api.get).toHaveBeenLastCalledWith("/api/recommendations", expect.objectContaining({ params: { theme: "HEALING" } }));
-  fireEvent.click(screen.getByRole("button", { name: /맛집 탐방/ }));
-  await screen.findByText(place.name);
-  expect(api.get).toHaveBeenLastCalledWith("/api/recommendations", expect.objectContaining({ params: { theme: "FOOD" } }));
+test("recommend tab selects travel destination before exploring", async () => {
+  const destinations = [
+    { code: "hong-kong", name: "홍콩", countryName: "홍콩", countryCode: "hk" },
+    { code: "osaka", name: "오사카", countryName: "일본", countryCode: "jp" },
+  ];
+  api.get.mockResolvedValueOnce({ data: destinations });
+  setup("/recommend");
+  expect(await screen.findByRole("link", { name: "홍콩 여행지 보기" })).toHaveAttribute("href", "/destinations/hong-kong");
+  expect(screen.queryByRole("button", { name: /힐링|액티비티|맛집 탐방/ })).not.toBeInTheDocument();
+  expect(api.get).toHaveBeenCalledTimes(1);
+  expect(api.get).toHaveBeenCalledWith("/api/destinations", expect.any(Object));
+  fireEvent.click(screen.getByRole("link", { name: "홍콩 여행지 보기" }));
+  expect(await screen.findByText("여행지 화면")).toBeInTheDocument();
 });
-test("search full list retains keyword and queries search instead of default healing", async () => {
-  setup("/recommend?keyword=서울"); await screen.findByText(place.name);
-  fireEvent.click(screen.getByRole("button", { name: "전체보기" }));
-  await screen.findByRole("heading", { name: '"서울" 검색 결과' });
-  expect(api.get.mock.calls).toHaveLength(2);
-  expect(api.get.mock.calls.every(([url, options]) => url === "/api/places/search" && options.params.keyword === "서울")).toBe(true);
+
+test("destination chooser retries failed catalogs", async () => {
+  api.get.mockRejectedValueOnce(new Error("offline"));
+  api.get.mockResolvedValueOnce({ data: [{ code: "osaka", name: "오사카", countryName: "일본", countryCode: "jp" }] });
+  setup("/recommend");
+  fireEvent.click(await screen.findByRole("button", { name: "다시 조회" }));
+  expect(await screen.findByRole("link", { name: "오사카 여행지 보기" })).toBeInTheDocument();
 });
-test.each(["Enter", " "])("internal save key %s cannot invoke parent detail navigation", async key => {
-  setup("/recommend"); await screen.findByText(place.name);
-  const button = screen.getByRole("button", { name: "서버 장소 좋아요 추가" });
-  fireEvent.keyDown(button, { key }); userEvent.click(button);
-  expect(mockFavorite).toHaveBeenCalledTimes(1); expect(screen.queryByText(/상세 도착/)).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "폴더 저장", exact: true }));
-  expect(mockToggle).toHaveBeenCalledTimes(1); expect(screen.queryByText(/상세 도착/)).not.toBeInTheDocument();
-  fireEvent.keyDown(screen.getByRole("heading", { name: "서버 장소" }).closest("article"), { key: "Enter" });
-  expect(await screen.findByText(/상세 도착/)).toBeInTheDocument();
-});
-test("late old theme success/error cannot overwrite current results", async () => {
-  const old = deferred(); api.get.mockReturnValueOnce(old.promise).mockResolvedValueOnce({ data: [{ id: 2, name: "새 테마 장소" }] });
-  setup("/recommend"); fireEvent.click(screen.getByRole("button", { name: /액티비티/ })); await screen.findByText("새 테마 장소");
-  await act(async () => old.reject(new Error("late failure")));
-  expect(screen.getByText("새 테마 장소")).toBeInTheDocument(); expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-});
+
 test("missing ratings are omitted; actual zero is retained and distance requires a selected origin", async () => {
   api.get.mockResolvedValue({ data: [place, { id: 2, name: "평점 없는 장소", distance: 0 }] });
   setup("/total"); await screen.findByText("평점 없는 장소");

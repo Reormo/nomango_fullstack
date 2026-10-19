@@ -144,3 +144,11 @@
 - Added a regression test for retained manual endpoint selections.
 - Browser UX verified and approved by the user on 2026-10-20. V12.3 home UI design is finalized as the baseline; do not change without a new request.
 - Frontend Jest/build and independent browser automation remain unverified; user's manual browser acceptance does not imply automated test completion.
+
+### V13_DESTINATION_FIRST_DISCOVERY (2026-10-20)
+- Recommend tab first lists real destinations using the public destination API. A selected city opens the existing DestinationExplore view directly.
+- DestinationExplore uses existing category chips and in-city search without an extra category heading, plus one cyclic icon+Korean-label sort control: default -> likes -> reviews -> default.
+- Like/review counts use the existing public engagement API in <=100-place batches. The entire matching list is sorted before the 12-place render limit.
+- URL retains category, search, sorting, visible count; scroll restoration waits for the sorted cards on return from detail.
+- Tests cover the cycle, backend aggregation boundaries, failures, and detail navigation.
+- GitHub source updated; Jest/build and local-browser validation pending.

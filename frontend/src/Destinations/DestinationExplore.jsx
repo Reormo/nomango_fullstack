@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { getDestinationApi, getDestinationPlacesApi } from "../api/destinationApi";
+import { getPlaceEngagementApi } from "../api/placeEngagementApi";
 import { requireSearchPlaces } from "../Search/searchCatalog";
 import { getPlaceCategoryLabel } from "../utils/placeCategory";
 import { getDestinationHero } from "./destinationHeroPhotos";
@@ -15,6 +16,17 @@ import "./DestinationExplore.css";
 
 const CATEGORIES = ["LANDMARK", "CULTURE", "NATURE", "FOOD", "SHOPPING", "EXPERIENCE", "STAY"];
 const PAGE_SIZE = 12;
+const SORT_ORDER = ["default", "likes", "reviews"];
+const SORT_LABELS = { default: "기본순", likes: "좋아요순", reviews: "리뷰순" };
+
+function SortIcon({ sort }) {
+  return <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none"
+    stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    {sort === "default" && <path d="M4 6h16M4 12h12M4 18h8" />}
+    {sort === "likes" && <path d="M20.8 4.8a5.3 5.3 0 0 0-7.5 0L12 6.1l-1.3-1.3a5.3 5.3 0 0 0-7.5 7.5L12 21l8.8-8.7a5.3 5.3 0 0 0 0-7.5Z" />}
+    {sort === "reviews" && <path d="M20 11.5a8 8 0 0 1-8 8 9 9 0 0 1-3-.5L4 21l1.5-4.5a8 8 0 1 1 14.5-5Z" />}
+  </svg>;
+}
 const VALID_CODE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 function ExploreContent({ destination, places }) {
@@ -24,6 +36,12 @@ function ExploreContent({ destination, places }) {
   const [params, setParams] = useSearchParams();
   const category = params.get("category") || "ALL";
   const keyword = params.get("q") || "";
+  const requestedSort = params.get("sort") || "default";
+  const sort = SORT_ORDER.includes(requestedSort) ? requestedSort : "default";
+  const engagementKey = places.map(place => place.id).join(",");
+  const engagement = useReadQuery(`destination:${destination.code}:engagement:${engagementKey}`,
+    signal => getPlaceEngagementApi(places.map(place => place.id), { signal }),
+    sort !== "default" && places.length > 0);
   const requestedCount = Number(params.get("shown"));
   const visibleCount = Number.isSafeInteger(requestedCount) && requestedCount > PAGE_SIZE
     ? Math.ceil(Math.min(requestedCount, 10000) / PAGE_SIZE) * PAGE_SIZE : PAGE_SIZE;
@@ -34,7 +52,8 @@ function ExploreContent({ destination, places }) {
       const value = sessionStorage.getItem(scrollKey);
       y = value === null ? null : Number(value);
     } catch { y = null; }
-    if (y === null || !Number.isFinite(y) || y < 0) return;
+    if (y === null || !Number.isFinite(y) || y < 0 ||
+        (sort !== "default" && engagement.status !== "success")) return;
     // StrictMode re-runs effects: a ref flag here would cancel the first frame
     // without scheduling another. Restore after data is rendered, across two paints.
     let frame;
@@ -48,7 +67,7 @@ function ExploreContent({ destination, places }) {
     };
     frame = window.requestAnimationFrame(restore);
     return () => window.cancelAnimationFrame(frame);
-  }, [scrollKey]);
+  }, [scrollKey, sort, engagement.status]);
   const rememberScroll = () => {
     try { sessionStorage.setItem(scrollKey, String(window.scrollY || document.documentElement.scrollTop || 0)); }
     catch { /* Storage unavailable */ }
@@ -72,8 +91,19 @@ function ExploreContent({ destination, places }) {
     (!searchText || [place.name, place.address].some(value =>
       String(value || "").toLocaleLowerCase().includes(searchText)))
   );
-  const shown = filtered.slice(0, visibleCount);
+  // Sort all matching cards before applying pagination; never fake aggregate sorting.
+  const counts = new Map((engagement.data || []).map(item => [Number(item.placeId), item]));
+  const sorted = sort === "default" || engagement.status !== "success"
+    ? filtered : [...filtered].sort((a, b) => {
+      const field = sort === "likes" ? "likeCount" : "reviewCount";
+      return (counts.get(Number(b.id))?.[field] ?? 0) - (counts.get(Number(a.id))?.[field] ?? 0);
+    });
+  const shown = sorted.slice(0, visibleCount);
+  const sortingPending = sort !== "default" && places.length > 0 && engagement.status === "loading";
+  const sortingFailed = sort !== "default" && places.length > 0 && engagement.status === "error";
+  const nextSort = SORT_ORDER[(SORT_ORDER.indexOf(sort) + 1) % SORT_ORDER.length];
   const selectCategory = next => setFilters({ category: next, shown: null });
+  const cycleSort = () => setFilters({ sort: nextSort === "default" ? null : nextSort, shown: null });
   const changeKeyword = value => setFilters({ q: value, shown: null });
   const resetFilters = () => setFilters({ category: null, q: null, shown: null });
   const openDetail = place => {
@@ -99,8 +129,7 @@ function ExploreContent({ destination, places }) {
       </a>}
     </header>
 
-    <section className="destination-explore-section destination-discovery" aria-labelledby="destination-category-title">
-      <h2 id="destination-category-title">어떤 장소를 찾으세요?</h2>
+    <section className="destination-explore-section destination-discovery" aria-label="여행지 장소 찾기">
       <label className="destination-place-search">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" strokeWidth="2" />
@@ -123,14 +152,26 @@ function ExploreContent({ destination, places }) {
         {["unknown", "refreshError"].includes(saving.favoriteStatus) &&
           <button type="button" onClick={saving.retryFavoriteRead}>좋아요 상태 다시 확인</button>}
       </div>}
-      {(keyword.trim() || selectedCategory !== "ALL") && <p className="destination-result-summary" role="status">검색 결과 {filtered.length}곳</p>}
-      {filtered.length === 0 ? <div className="destination-explore-empty">
+      <div className="destination-results-toolbar">
+        {(keyword.trim() || selectedCategory !== "ALL") &&
+          <p className="destination-result-summary" role="status">검색 결과 {filtered.length}곳</p>}
+        <button type="button" className="destination-sort-button" onClick={cycleSort}
+          aria-label={`${SORT_LABELS[sort]} 정렬, 누르면 ${SORT_LABELS[nextSort]}`}
+          title={`다음 정렬: ${SORT_LABELS[nextSort]}`}>
+          <SortIcon sort={sort} /><span>{SORT_LABELS[sort]}</span>
+        </button>
+      </div>
+      {sortingPending && <p className="destination-sort-status" role="status">{SORT_LABELS[sort]} 정렬 중...</p>}
+      {sortingFailed && <div className="destination-sort-status" role="alert">
+        정렬 정보를 불러오지 못했어요. <button type="button" onClick={engagement.retry}>다시 조회</button>
+      </div>}
+      {!sortingPending && !sortingFailed && (filtered.length === 0 ? <div className="destination-explore-empty">
         <p>{places.length === 0 ? "등록된 장소가 없습니다." : "조건에 맞는 장소가 없어요."}</p>
         {(keyword || selectedCategory !== "ALL") && <button type="button" onClick={resetFilters}>조건 초기화</button>}
       </div> : <ul className="destination-place-grid">{shown.map(place => <li key={place.id}>
         <PlaceExploreCard place={place} saving={saving} onDetail={openDetail} onSchedule={setQuickAddPlace} />
-      </li>)}</ul>}
-      {filtered.length > visibleCount && <button type="button" className="destination-load-more"
+      </li>)}</ul>)}
+      {!sortingPending && !sortingFailed && filtered.length > visibleCount && <button type="button" className="destination-load-more"
         onClick={() => setFilters({ shown: visibleCount + PAGE_SIZE })}>
         장소 더 보기 ({Math.min(visibleCount, filtered.length)}/{filtered.length})
       </button>}

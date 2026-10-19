@@ -7,6 +7,7 @@ import DestinationExplore from "./DestinationExplore";
 import RouteErrorBoundary from "../Loading/RouteErrorBoundary";
 import getRouteBoundaryKey from "../utils/routeBoundaryKey";
 import { getDestinationApi, getDestinationPlacesApi } from "../api/destinationApi";
+import { getPlaceEngagementApi } from "../api/placeEngagementApi";
 const mockOpenFolderPicker = jest.fn();
 const mockQuickTripAddModal = jest.fn(() => null);
 jest.mock("./QuickTripAddModal", () => ({ __esModule: true,
@@ -21,6 +22,7 @@ jest.mock("../components/PlaceSavingFeedback", () => ({ __esModule: true,
 }));
 
 jest.mock("../api/destinationApi", () => ({ getDestinationApi: jest.fn(), getDestinationPlacesApi: jest.fn() }));
+jest.mock("../api/placeEngagementApi", () => ({ getPlaceEngagementApi: jest.fn() }));
 jest.mock("../utils/useSessionKey", () => ({ __esModule: true, default: () => "account:A" }));
 jest.mock("../utils/authState", () => ({ getAuthSnapshot: () => ({ accountKey: "account:A" }) }));
 
@@ -46,6 +48,10 @@ beforeEach(() => {
   jest.resetAllMocks();
   getDestinationApi.mockResolvedValue(destination);
   getDestinationPlacesApi.mockResolvedValue(places);
+  getPlaceEngagementApi.mockImplementation(async ids => ids.map(id => ({
+    placeId: Number(id), likeCount: id === 2 ? 30 : id === 3 ? 20 : id === 1 ? 10 : 0,
+    reviewCount: id === 3 ? 30 : id === 1 ? 20 : id === 2 ? 10 : 0,
+  })));
 });
 
 test("도쿄 정보와 실제 소속 장소를 보여주고 최초에는 12개만 렌더링", async () => {
@@ -253,4 +259,57 @@ test("destination load/error states do not show redundant back-to-search links",
   render(<View />);
   await screen.findByRole("alert");
   expect(screen.queryByRole("link", { name: /검색으로 돌아가기/ })).not.toBeInTheDocument();
+});
+
+test("cycles icon and Korean sort labels within the selected category", async () => {
+  render(<View />);
+  await screen.findByRole("heading", { name: "도쿄" });
+  fireEvent.click(within(screen.getByRole("group", { name: "장소 카테고리" })).getByRole("button", { name: "명소" }));
+  const results = screen.getByRole("list");
+  const names = () => within(results).getAllByRole("button", { name: /상세 보기$/ }).map(x => x.getAttribute("aria-label"));
+  expect(names()[0]).toBe("센소지 상세 보기");
+  fireEvent.click(screen.getByRole("button", { name: /기본순 정렬, 누르면 좋아요순/ }));
+  await waitFor(() => expect(names()[0]).toBe("도쿄 장소 1 상세 보기"));
+  fireEvent.click(screen.getByRole("button", { name: /좋아요순 정렬, 누르면 리뷰순/ }));
+  expect(names()[0]).toBe("도쿄 장소 2 상세 보기");
+  fireEvent.click(screen.getByRole("button", { name: /리뷰순 정렬, 누르면 기본순/ }));
+  expect(names()[0]).toBe("센소지 상세 보기");
+  expect(getPlaceEngagementApi).toHaveBeenCalledTimes(1);
+});
+
+test("retains category, keyword, sort and more count after detail navigation", async () => {
+  getDestinationPlacesApi.mockResolvedValue(Array.from({ length: 27 }, (_, i) => ({
+    id: i + 1, name: `도쿄 장소 ${i}`, region: "도쿄", address: "도쿄",
+    placeCategory: "LANDMARK", placeCategoryLabel: "명소",
+  })));
+  render(<View />);
+  await screen.findByRole("heading", { name: "도쿄" });
+  fireEvent.click(within(screen.getByRole("group", { name: "장소 카테고리" })).getByRole("button", { name: "명소" }));
+  fireEvent.change(screen.getByRole("searchbox", { name: "이 여행지 안에서 장소 찾기" }), { target: { value: "도쿄" } });
+  fireEvent.click(screen.getByRole("button", { name: /기본순 정렬, 누르면 좋아요순/ }));
+  await waitFor(() => expect(screen.queryByText("좋아요순 정렬 중...")).not.toBeInTheDocument());
+  fireEvent.click(screen.getByRole("button", { name: /장소 더 보기/ }));
+  expect(screen.getByTestId("current-path")).toHaveTextContent("shown=24");
+  fireEvent.click(screen.getByRole("button", { name: "도쿄 장소 13 상세 보기" }));
+  expect(screen.getByText("장소 상세")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "상세에서 돌아가기" }));
+  await screen.findByRole("heading", { name: "도쿄" });
+  expect(screen.getByTestId("current-path")).toHaveTextContent("category=LANDMARK");
+  expect(screen.getByTestId("current-path")).toHaveTextContent("q=%EB%8F%84%EC%BF%84");
+  expect(screen.getByTestId("current-path")).toHaveTextContent("sort=likes");
+  expect(screen.getByTestId("current-path")).toHaveTextContent("shown=24");
+  expect(screen.getByRole("searchbox", { name: "이 여행지 안에서 장소 찾기" })).toHaveValue("도쿄");
+  await screen.findByRole("button", { name: "도쿄 장소 13 상세 보기" });
+  expect(screen.getAllByRole("button", { name: /상세 보기$/ })).toHaveLength(24);
+});
+
+test("failed counts cannot be presented as a valid popularity sort", async () => {
+  getPlaceEngagementApi.mockRejectedValueOnce(new Error("offline"));
+  render(<View />);
+  await screen.findByRole("heading", { name: "도쿄" });
+  fireEvent.click(screen.getByRole("button", { name: /기본순 정렬, 누르면 좋아요순/ }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("정렬 정보를 불러오지 못했어요");
+  expect(screen.queryByRole("button", { name: "센소지 상세 보기" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "다시 조회" }));
+  expect(await screen.findByRole("button", { name: "센소지 상세 보기" })).toBeInTheDocument();
 });

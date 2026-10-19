@@ -304,3 +304,25 @@ html[data-theme="dark"] .theme-card:not(.active) .theme-icon {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
+
+/* V13: select a destination before discovering its places. */
+.recommend-destination-page { padding:25px 16px calc(108px + env(safe-area-inset-bottom, 0px)); max-width:640px; margin:0 auto; }
+.recommend-destination-heading h1 { margin:0; font-size:var(--font-page-title); line-height:1.35; color:var(--color-text-strong); }
+.recommend-destination-heading p { margin:8px 0 20px; font-size:14px; color:var(--color-text-muted); }
+.recommend-destination-grid { margin:0; padding:0; list-style:none; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:13px; }
+.recommend-destination-card { position:relative; min-width:0; border-radius:17px; overflow:hidden; background:var(--color-surface); border:1px solid var(--color-border); box-shadow:0 3px 12px var(--color-shadow); }
+.recommend-destination-link { display:block; height:100%; text-decoration:none; color:inherit; }
+.recommend-destination-photo { height:128px; display:flex; justify-content:center; align-items:center; background:var(--color-surface-muted); color:var(--color-accent-text); }
+.recommend-destination-photo img { display:block; width:100%; height:100%; object-fit:cover; }
+.recommend-destination-photo svg { width:34px; height:34px; }
+.recommend-destination-info { padding:11px 12px 14px; display:flex; flex-direction:column; gap:3px; }
+.recommend-destination-info small { color:var(--color-text-muted); font-size:12px; }
+.recommend-destination-info strong { color:var(--color-text-strong); font-size:18px; line-height:1.3; }
+.recommend-destination-credit { position:absolute; right:6px; top:102px; z-index:2; padding:2px 4px; background:rgba(0,0,0,.55); border-radius:4px; color:#fff; font-size:9px; text-decoration:none; }
+.recommend-destination-link:focus-visible, .recommend-destination-credit:focus-visible { outline:3px solid var(--color-focus); outline-offset:-3px; }
+.recommend-destination-state { font-size:14px; color:var(--color-text-muted); }
+.recommend-destination-state button { margin-left:8px; border:0; background:none; color:var(--color-accent-text); font:inherit; font-weight:700; cursor:pointer; }
+@media (max-width:350px) {
+  .recommend-destination-grid { gap:10px; }
+  .recommend-destination-photo { height:105px; }
+}
