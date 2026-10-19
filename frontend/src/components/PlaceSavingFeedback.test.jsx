@@ -18,3 +18,24 @@ test("default detail feedback still shows confirmed status", () => {
   render(<PlaceSavingFeedback saving={saving} />);
   expect(screen.getByText("좋아하는 장소에 추가했어요.")).toBeInTheDocument();
 });
+
+test("ongoing folder refresh never flashes a loading panel over confirmed folder data", () => {
+  const confirmed = { account: "account:test", status: "loading", data: { complete: true, folders: [], placeFolders: {} } };
+  render(<PlaceSavingFeedback saving={{ folders: confirmed }} />);
+  expect(screen.queryByText("저장 상태를 확인하는 중...")).not.toBeInTheDocument();
+});
+
+test("search hides the incidental initial folder-loading toast but preserves actual errors", () => {
+  const pending = { account: "account:test", status: "loading", data: null };
+  const { rerender } = render(<PlaceSavingFeedback saving={{ folders: pending }} suppressFolderLoading />);
+  expect(screen.queryByText("저장 상태를 확인하는 중...")).not.toBeInTheDocument();
+  rerender(<PlaceSavingFeedback saving={{ folders: { ...pending, status: "error" } }} suppressFolderLoading />);
+  expect(screen.getByRole("alert")).toHaveTextContent("일부 저장 상태를 확인하지 못했어요");
+  expect(screen.getByRole("button", { name: "저장 상태 다시 조회" })).toBeInTheDocument();
+});
+
+test("other screens retain initial folder loading guidance", () => {
+  const pending = { account: "account:test", status: "loading", data: null };
+  render(<PlaceSavingFeedback saving={{ folders: pending }} />);
+  expect(screen.getByText("저장 상태를 확인하는 중...")).toBeInTheDocument();
+});

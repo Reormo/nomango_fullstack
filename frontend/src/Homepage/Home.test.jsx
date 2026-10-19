@@ -138,6 +138,9 @@ test("ticket perforations use a real two-sided alpha mask instead of fake colore
   const css = fs.readFileSync(path.join(__dirname, "Home.css"), "utf8");
   expect(css).toContain("True transparent cutouts");
   expect(css).toContain("mask-composite: intersect");
+  expect(css).toContain("Soft boarding-pass depth");
+  expect(css).toContain(".home-trip-card.home-boarding-pass::before");
+  expect(css).toContain("filter: drop-shadow");
   expect(css).toContain("-webkit-mask-composite: source-in");
   expect(css).toMatch(/\.home-boarding-pass \.home-ticket-perforation::before,[\s\S]*?content:none/);
 });

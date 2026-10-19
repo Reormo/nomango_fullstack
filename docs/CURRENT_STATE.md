@@ -176,3 +176,10 @@
 - Search suppresses the in-flow successful-favorite text, relying on the heart state/count as feedback. Errors/retry controls remain available in a floating container so search heading and results no longer shift.
 - Added regression coverage for retained cards during pending aggregate refresh, Search no-layout-shift feedback, errors still visible, and alpha-mask stylesheet declarations.
 - Automated Jest/build and local browser visualization of the mask are still pending. This revision fixes code-level cause, not yet verified on the user's Windows browser.
+
+### V13_4_HEADER_CUTOUT_LOADING (2026-10-20)
+- Home header omits the redundant profile/portrait shortcut, and Recommend header omits its search magnifier. The legacy "테마 선택" title is replaced with "추천", consistent with destination-first discovery; centered header spacing remains balanced.
+- Preserve genuine transparent round cutouts in the boarding pass. Fine cyan-grey curved stroke arcs are drawn just outside the transparent edge, and a subtle drop shadow is added to each masked ticket.
+- PlaceSavingFeedback only displays the folder initial loading hint if there is no verified prior snapshot. Search additionally suppresses the incidental folder-loading hint entirely during favorite actions (without hiding errors/refresh-retry controls). This prevents "저장 상태를 확인하는 중..." from creating a flickering Search toast while likes are revalidated.
+- Added component tests for home/recommend header controls, folder refresh vs initial loading, error retention and the ticket arc styles.
+- Only remote source/static checks completed. Frontend Jest/build and user browser appearance/interaction checks are pending.

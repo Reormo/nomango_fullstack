@@ -533,3 +533,22 @@ html[data-theme="dark"] .travel-list {
 }
 .home-boarding-pass .home-ticket-perforation::before,
 .home-boarding-pass .home-ticket-perforation::after { content:none; }
+
+/* Soft boarding-pass depth, with a fine visible arc tracing each true notch. */
+.home-trip-card.home-boarding-pass {
+  position: relative;
+  box-shadow: 0 2px 7px rgba(24, 52, 76, .10);
+  filter: drop-shadow(0 2px 3px rgba(24, 52, 76, .07));
+}
+.home-trip-card.home-boarding-pass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 0 calc(100% - 48px),
+      transparent 0 11.5px, #9fbcca 12.5px 13.8px, transparent 14.5px),
+    radial-gradient(circle at 100% calc(100% - 48px),
+      transparent 0 11.5px, #9fbcca 12.5px 13.8px, transparent 14.5px);
+}

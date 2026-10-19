@@ -23,27 +23,12 @@ const BackIcon = () => (
   </svg>
 );
 
-const SearchIcon = () => (
-  <svg className="header-icon" viewBox="0 0 24 24" aria-hidden="true">
-    <circle cx="11" cy="11" r="6.5" />
-    <path d="m16 16 4 4" />
-  </svg>
-);
-
 const ShareIcon = () => (
   <svg className="header-icon" viewBox="0 0 24 24" aria-hidden="true">
     <circle cx="18" cy="5" r="2.25" />
     <circle cx="6" cy="12" r="2.25" />
     <circle cx="18" cy="19" r="2.25" />
     <path d="m8 11 7.8-4.6M8 13l7.8 4.6" />
-  </svg>
-);
-
-const ProfileIcon = () => (
-  <svg className="my-icon" viewBox="0 0 32 32" aria-hidden="true">
-    <circle cx="16" cy="16" r="13" />
-    <circle cx="16" cy="12" r="4" />
-    <path d="M8.5 25c1.4-4.1 4-6.1 7.5-6.1s6.1 2 7.5 6.1" />
   </svg>
 );
 
@@ -92,7 +77,7 @@ const BlackTrashIcon = () => (
   </svg>
 );
 
-const Header = ({ onSearchClick }) => {
+const Header = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -159,15 +144,6 @@ const Header = ({ onSearchClick }) => {
 
   const handleOnboardingBackClick = () => {
     navigateWithOnboardingTransition(navigate, window.history.state?.idx > 0 ? -1 : "/onboarding2", "backward");
-  };
-
-  const handleSearchClick = () => {
-    if (typeof onSearchClick === "function") {
-      onSearchClick();
-      return;
-    }
-
-    navigate("/search");
   };
 
   const handleSavePdfFromShare = async ({ isCurrent = () => true } = {}) => {
@@ -278,16 +254,7 @@ const Header = ({ onSearchClick }) => {
             <BrandWordmark />
           </div>
 
-          <div className="header-side">
-            <button
-              type="button"
-              className="icon-btn"
-              onClick={() => navigate("/mypage")}
-              aria-label="마이페이지"
-            >
-              <ProfileIcon />
-            </button>
-          </div>
+          <div className="header-side" />
         </>
       );
     }
@@ -309,19 +276,10 @@ const Header = ({ onSearchClick }) => {
           <div className="header-side" />
 
           <div className="header-center">
-            <h2 className="header-title">테마 선택</h2>
+            <h2 className="header-title">추천</h2>
           </div>
 
-          <div className="header-side">
-            <button
-              type="button"
-              className="icon-btn"
-              onClick={handleSearchClick}
-              aria-label="검색"
-            >
-              <SearchIcon />
-            </button>
-          </div>
+          <div className="header-side" />
         </>
       );
     }

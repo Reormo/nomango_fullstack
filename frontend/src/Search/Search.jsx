@@ -219,7 +219,7 @@ function Search() {
   const resultTitle = '"' + displayedKeyword + (!showingPreviousResults && hasDestinationMatches ? '" 장소 검색 결과' : '" 검색 결과');
 
   return <div className="search-page">
-    <PlaceSavingFeedback saving={saving} suppressFavoriteSuccess />
+    <PlaceSavingFeedback saving={saving} suppressFavoriteSuccess suppressFolderLoading />
     <section className="search-hero">
       <h1 className="search-title">어디로 떠나볼까요?</h1>
       <form className="search-input-wrap" onSubmit={event => { event.preventDefault(); runSearch(query); }}>
