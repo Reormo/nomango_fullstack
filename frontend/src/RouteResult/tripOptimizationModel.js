@@ -130,7 +130,7 @@ export function quickOrder(places) {
   const free = sorted.filter(p => p !== start && p !== end);
   const result = [placeKey(start)]; let current = start;
   while (free.length) {
-    free.sort((a, b) => estimatedMinutes(current, a) - estimatedMinutes(current, b));
+    free.sort((a, b) => distanceKm(current, a) - distanceKm(current, b));
     current = free.shift(); result.push(placeKey(current));
   }
   return [...result, placeKey(end)];
