@@ -300,3 +300,32 @@ test("search does not push the heading down with successful like feedback", asyn
   expect(feedback).toHaveClass("place-saving-feedback");
   expect(screen.getByRole("heading", { name: "어디로 떠나볼까요?" })).toBeInTheDocument();
 });
+
+
+test("icon-only search sort orders ALL results before pagination and retains URL state", async () => {
+  searchPlacesApi.mockResolvedValue([
+    { id: 781, name: "A 장소", address: "서울 A" },
+    { id: 782, name: "B 장소", address: "서울 B" },
+    { id: 783, name: "C 장소", address: "서울 C" },
+  ]);
+  getPlaceEngagementApi.mockImplementation(async ids => ids.map(id => ({
+    placeId: Number(id),
+    likeCount: id === 782 ? 9 : id === 783 ? 4 : 1,
+    reviewCount: id === 783 ? 8 : id === 781 ? 5 : 0,
+  })));
+  setupUrl("/search?keyword=서울");
+  await screen.findByText("A 장소");
+  const names = () => [...document.querySelectorAll(".search-results-list h3")].map(el => el.textContent);
+  expect(names()).toEqual(["A 장소", "B 장소", "C 장소"]);
+  const likes = screen.getByRole("button", {name:"기본순 정렬, 누르면 좋아요순"});
+  expect(likes.querySelector("svg")).not.toBeNull();
+  expect(likes.querySelector("span")).toBeNull();
+  fireEvent.click(likes);
+  await waitFor(() => expect(names()).toEqual(["B 장소", "C 장소", "A 장소"]));
+  expect(screen.getByLabelText("현재 검색 URL")).toHaveTextContent("sort=likes");
+  fireEvent.click(screen.getByRole("button", {name:"좋아요순 정렬, 누르면 리뷰순"}));
+  await waitFor(() => expect(names()).toEqual(["C 장소", "A 장소", "B 장소"]));
+  fireEvent.click(screen.getByRole("button", {name:"리뷰순 정렬, 누르면 기본순"}));
+  await waitFor(() => expect(names()).toEqual(["A 장소", "B 장소", "C 장소"]));
+});
+
