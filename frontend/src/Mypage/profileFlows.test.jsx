@@ -148,12 +148,17 @@ test("favorite folder stays first and protected in bulk delete mode", async () =
   const list = document.querySelector(".v14-saved-folders");
   expect(list.firstElementChild).toHaveClass("is-favorites");
   expect(list.firstElementChild).toHaveTextContent("좋아하는 장소");
+  expect(list.firstElementChild.querySelector(".v14-saved-folder-icon svg")).not.toBeNull();
   expect(screen.queryByRole("button", {name:"좋아하는 장소 폴더 삭제"})).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", {name:/선택한 폴더 \d+개 삭제하기/})).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button",{name:"폴더 삭제 선택"}));
+  expect(screen.getByRole("button",{name:"폴더 선택 완료"})).toBeInTheDocument();
   expect(screen.getByRole("checkbox",{name:"좋아하는 장소 폴더 선택"})).toBeDisabled();
   fireEvent.click(screen.getByRole("checkbox",{name:"일반 폴더 A 폴더 선택"}));
   fireEvent.click(screen.getByRole("checkbox",{name:"일반 폴더 B 폴더 선택"}));
-  fireEvent.click(screen.getByRole("button",{name:"선택한 폴더 삭제 (2)"}));
+  const deleteButton = screen.getByRole("button",{name:"선택한 폴더 2개 삭제하기"});
+  expect(deleteButton.closest(".v14-saved-floating-delete")).not.toBeNull();
+  fireEvent.click(deleteButton);
   await waitFor(() => expect(api.delete).toHaveBeenCalledTimes(2));
   expect(api.delete.mock.calls.map(([url])=>url))
     .toEqual(["/api/folders/1","/api/folders/2"]);
@@ -187,10 +192,14 @@ test("selection delete removes only checked places within the folder", async () 
   setup(<SavedPlaces />, '/saved-places?folderId=1');
   expect(await screen.findByRole('button',{name:'기본순 정렬, 누르면 좋아요순'})).toBeInTheDocument();
   expect(screen.getByRole('button',{name:'+ 새 장소 추가'})).toBeInTheDocument();
+  expect(screen.queryByRole('button',{name:/선택한 장소 \d+개 삭제하기/})).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button',{name:'장소 삭제 선택'}));
+  expect(screen.getByRole('button',{name:'장소 선택 완료'})).toBeInTheDocument();
   expect(document.querySelector('.v14-saved-card-shell.is-selecting')).not.toBeNull();
   fireEvent.click(screen.getByRole('checkbox',{name:'서울 장소 선택'}));
-  fireEvent.click(screen.getByRole('button',{name:'선택한 장소 삭제 (1)'}));
+  const deleteButton = screen.getByRole('button',{name:'선택한 장소 1개 삭제하기'});
+  expect(deleteButton.closest('.v14-saved-floating-delete')).not.toBeNull();
+  fireEvent.click(deleteButton);
   await waitFor(()=>expect(api.delete).toHaveBeenCalledWith('/api/folders/1/places/71'));
   expect(screen.getByTestId('location')).toHaveTextContent('/saved-places?folderId=1');
   confirm.mockRestore();
