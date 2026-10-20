@@ -2,10 +2,15 @@ import React from "react";
 import "./FavoriteHeart.css";
 
 // Keep disabled hearts visually stable while their server state is being confirmed.
-export default function FavoriteHeart({ place, saving, className = "" }) {
+export default function FavoriteHeart({ place, saving, className = "", confirmUnlike = false }) {
   const liked = saving.isLiked?.(place.id) === true;
   return <button type="button" className={`favorite-heart-button ${liked ? "liked" : ""} ${className}`.trim()}
-    onClick={event => saving.toggleFavorite(event, place)}
+    onClick={event => {
+      event.stopPropagation();
+      if (confirmUnlike && liked &&
+          !window.confirm("좋아요를 해제하면 ‘좋아하는 장소’ 폴더에서 사라져요. 해제할까요?")) return;
+      saving.toggleFavorite(event, place);
+    }}
     disabled={Boolean(saving.favoriteBlocked)}
     aria-pressed={liked}
     aria-label={`${place.name || place.title} 좋아요 ${liked ? "해제" : "추가"}`}>
