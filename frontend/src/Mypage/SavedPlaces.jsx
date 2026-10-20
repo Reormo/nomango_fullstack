@@ -1,5 +1,5 @@
 
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import api from "../api/api";
 import "./SavedPlaces.css";
@@ -162,13 +162,13 @@ function SavedPlacesContent() {
   const currentAccount = useRef(account); currentAccount.current = account;
   const [searchParams, setSearchParams] = useSearchParams();
   const folderIdFromUrl = searchParams.get("folderId");
-  // Animate only actual list <-> folder navigation; not initial deep links or data refreshes.
-  const previousFolderId = useRef(folderIdFromUrl);
-  const folderDirection = previousFolderId.current === folderIdFromUrl ? "neutral"
-    : folderIdFromUrl ? "forward" : "backward";
-  useLayoutEffect(() => {
-    previousFolderId.current = folderIdFromUrl;
-  }, [folderIdFromUrl]);
+  // Keep entry direction stable through async folder reads; no animation on first deep link.
+  const folderMotion = useRef({ id: folderIdFromUrl, direction: "neutral" });
+  if (folderMotion.current.id !== folderIdFromUrl) {
+    folderMotion.current = { id: folderIdFromUrl,
+      direction: folderIdFromUrl ? "forward" : "backward" };
+  }
+  const folderDirection = folderMotion.current.direction;
 
   const [activeSort, setActiveSort] = useState("기본순");
   const [term, setTerm] = useState("");
