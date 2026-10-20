@@ -124,9 +124,10 @@ export default function useHomeCarousel(count, { loop = false, auto = false } = 
     const dragState = drag.current, el = ref.current;
     if (!dragState || !el || event.pointerId !== dragState.id) return;
     const delta = event.clientX - dragState.x;
-    if (Math.abs(delta) > 5) dragState.moved = true;
+    if (Math.abs(delta) > 10) dragState.moved = true;
     if (!dragState.moved) return;
     el.style.scrollSnapType = "none";
+    el.classList.add("is-dragging");
     el.scrollLeft = dragState.left - delta;
     suppressNextClick.current = true;
     event.preventDefault();
@@ -136,6 +137,7 @@ export default function useHomeCarousel(count, { loop = false, auto = false } = 
     const state = drag.current, el = ref.current;
     if (!state || !el || event.pointerId !== state.id) return;
     el.style.scrollSnapType = state.snap;
+    el.classList.remove("is-dragging");
     if (el.hasPointerCapture?.(state.id)) el.releasePointerCapture(state.id);
     drag.current = null;
     // A click from the pointer-up must never open a card after a swipe.
@@ -152,6 +154,7 @@ export default function useHomeCarousel(count, { loop = false, auto = false } = 
     railProps: {
       ref, onScroll, onPointerDown, onPointerMove, onPointerUp: finishDrag,
       onPointerCancel: finishDrag, onClickCapture,
+      onDragStart: event => event.preventDefault(),
       onKeyDown: pauseAutoplay, onTouchStart: pauseAutoplay,
       onMouseEnter: pauseAutoplay,
     },
