@@ -355,3 +355,12 @@
 - User ran MySQL 8.4 `mysqldump.exe` with `--single-transaction --quick --routines --triggers --events --no-tablespaces --set-gtid-purged=OFF --databases noman_go`; process completed with exit code 0.
 - Local SQL backup generated outside the repository in `nomango-db-backups`, timestamp `20261020_182138`, length **235519 bytes**, SHA-256 **A6A76965F764535FCB1D50608014AB9BBFC2465D956CF91C38C5FAD2C9709A88** (hash reported by user; not independently rehashed here). No database writes or schema changes were performed by assistant.
 - Backup existence/hash alone do **not** prove restorable validity. Because dump includes `--databases noman_go`, never replay it into the original server for validation. Preferred next action: inspect whether separate isolated MySQL/Docker restore target is available, validate restore there, then seek explicit user signoff for the manual migration. `JPA_DDL_AUTO=update` against source remains disallowed pending schema approval.
+
+
+### V14 restore validation: Docker MySQL 8.4 isolated logical restore succeeded (2026-10-20)
+- Docker engine and client 29.7.2 available. User's existing `rehearsal-postgres` container remained active and untouched.
+- User checked the saved SQL file SHA-256 against the previously recorded expected digest, then launched independent `nomango-restore-test` from `mysql:8.4` with `--network none` and no port publishing or bind mounts. Container MySQL readiness check succeeded.
+- User copied `noman_go_20261020_182138.sql` to the container and executed `mysql -uroot < /tmp/noman_go_backup.sql` inside it. Restore returned exit code 0.
+- Restored isolated `noman_go` contains **12 tables, 2 `review` rows, 8 `saved_place` rows**. The `SELECT DATABASE()` result was NULL because the diagnostic connection did not select a default schema; all data queries explicitly referenced `noman_go`.
+- This confirms SQL import success and access to sample tables, **not yet full row-by-row or source/restore parity**; source DB row counts and table count were not reported in this step.
+- Neither original Windows MySQL nor any other Docker container was modified by the SQL restore. No real `created_at` migration has run. Next: source/restore count parity, sandbox-only migration dry run, explicit approval before source DDL and JPA startup. Keep `nomango-restore-test` until tests finish.
