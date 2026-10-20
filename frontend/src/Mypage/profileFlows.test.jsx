@@ -134,12 +134,14 @@ test("an unconfirmed folder list does not display a real zero count", async () =
   expect(screen.getByText('폴더 목록을 불러오지 못했어요.')).toBeInTheDocument();
   expect(screen.queryByText('총 0개의 장소를 저장했습니다')).not.toBeInTheDocument();
 });
-test("list and folder transitions keep directional motion even with server reads", async () => {
+test("folder entry animates forward without a redundant in-page back button", async () => {
   api.get.mockImplementation(async url => ({data:
     url==="/api/folders" ? [{id:13,name:"도쿄 모음",count:1}] :
     [{id:71,name:"도쿄 장소",region:"도쿄",placeCategory:"LANDMARK"}]}));
   setup(<SavedPlaces />, "/saved-places");
-  fireEvent.click(await screen.findByRole("button",{name:/도쿄 모음/}));
+  const folderButton = (await screen.findByText("도쿄 모음")).closest("button");
+  expect(folderButton).toHaveClass("v14-saved-folder");
+  fireEvent.click(folderButton);
   expect(document.querySelector(".v14-saved-view")).toHaveClass("v14-saved-view--forward");
   expect(screen.queryByRole("button",{name:/^폴더 목록$/})).not.toBeInTheDocument();
   // Header owns backward navigation; SavedPlaces no longer renders a second Back control.
