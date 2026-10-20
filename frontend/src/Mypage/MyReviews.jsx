@@ -11,6 +11,21 @@ import "./MyPage.css";
 
 const stars = [1,2,3,4,5];
 
+// A photo URL can be present yet its public bucket can still return 403/404.
+function ReviewPhotoStrip({ urls }) {
+  const [failed, setFailed] = useState([]);
+  const visible = urls.filter(url => !failed.includes(url));
+  return <div className="mypage-v14-review-photo-area">
+    {visible.length > 0 && <div className="mypage-v14-review-photos">
+      {visible.map(url => <img key={url} src={url} alt="작성한 리뷰 첨부 사진"
+        loading="lazy" onError={()=>setFailed(old=>old.includes(url)?old:[...old,url])} />)}
+    </div>}
+    {failed.length > 0 && <p className="mypage-v14-photo-warning" role="status">
+      첨부 사진을 불러오지 못했어요. 사진 저장소 접근 권한과 공개 주소를 확인해 주세요.
+    </p>}
+  </div>;
+}
+
 export default function MyReviews() {
   const account = useSessionKey();
   const [page, setPage] = useState(0);
@@ -131,9 +146,7 @@ export default function MyReviews() {
               </div>
             </form> : <>
               <p>{review.comment}</p>
-              {review.photos.length > 0 && <div className="mypage-v14-review-photos">
-                {review.photos.map(url => <img key={url} src={url} alt="작성한 리뷰 첨부 사진" loading="lazy" />)}
-              </div>}
+              {review.photos.length > 0 && <ReviewPhotoStrip urls={review.photos} />}
               {review.photosUnavailable && <p className="mypage-v14-photo-warning" role="status">
                 첨부 사진 주소를 확인하지 못했어요. 리뷰 내용은 정상적으로 표시됩니다.
               </p>}
