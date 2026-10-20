@@ -129,6 +129,18 @@ test("an unconfirmed folder list does not display a real zero count", async () =
   expect(screen.getByText('폴더 목록을 불러오지 못했어요.')).toBeInTheDocument();
   expect(screen.queryByText('총 0개의 장소를 저장했습니다')).not.toBeInTheDocument();
 });
+test("list and folder transitions keep directional motion even with server reads", async () => {
+  api.get.mockImplementation(async url => ({data:
+    url==="/api/folders" ? [{id:13,name:"도쿄 모음",count:1}] :
+    [{id:71,name:"도쿄 장소",region:"도쿄",placeCategory:"LANDMARK"}]}));
+  setup(<SavedPlaces />, "/saved-places");
+  fireEvent.click(await screen.findByRole("button",{name:/도쿄 모음/}));
+  expect(document.querySelector(".v14-saved-view")).toHaveClass("v14-saved-view--forward");
+  await screen.findByRole("button",{name:/폴더 목록/});
+  fireEvent.click(screen.getByRole("button",{name:/폴더 목록/}));
+  expect(document.querySelector(".v14-saved-view")).toHaveClass("v14-saved-view--backward");
+});
+
 test("favorite folder stays first and protected in bulk delete mode", async () => {
   let folders = [
     {id:1,name:"일반 폴더 A",systemType:null,count:0},
