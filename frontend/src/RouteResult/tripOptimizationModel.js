@@ -1,0 +1,179 @@
+// V16.5 read-only itinerary planning. Never invoke the legacy mutating optimize API here.
+// This uses the same nearest-neighbour idea as the existing backend, extended with fixed
+// time anchors and best insertion; it does NOT claim a globally optimal TSP solution.
+export const placeKey = place => String(place?.tripPlaceId ?? place?.id);
+const numeric = n => n != null && n !== "" && Number.isFinite(Number(n));
+const validCoordinates = p => numeric(p?.latitude) && numeric(p?.longitude) &&
+  Math.abs(Number(p.latitude)) <= 90 && Math.abs(Number(p.longitude)) <= 180;
+
+export function distanceKm(a, b) {
+  if (!validCoordinates(a) || !validCoordinates(b)) return null;
+  const radians = n => Number(n) * Math.PI / 180;
+  const lat1 = radians(a.latitude), lat2 = radians(b.latitude);
+  const dlat = lat2 - lat1, dlng = radians(b.longitude) - radians(a.longitude);
+  const v = Math.sin(dlat / 2) ** 2 +
+    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dlng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(v), Math.sqrt(Math.max(0, 1 - v)));
+}
+
+// Proposed V1 distance estimator; not a transit timetable or a Google API result.
+export function estimatedMinutes(a, b) {
+  const km = distanceKm(a, b);
+  if (km === null) return null;
+  if (km === 0) return 0;
+  if (km < 1) return Math.max(1, Math.ceil(km * 1.3 / 4.5 * 60));
+  if (km < 15) return Math.max(1, Math.ceil(km * 1.3 / 22 * 60 + 8));
+  return Math.max(1, Math.ceil(km * 1.3 / 35 * 60 + 15));
+}
+
+export const minutesOf = raw => {
+  const match = /^(?:([01]\\d|2[0-3])):([0-5]\\d)/.exec(String(raw || ""));
+  return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+};
+export const clockLabel = m => m == null ? "—" :
+  `${String(Math.floor(((m % 1440) + 1440) % 1440 / 60)).padStart(2, "0")}:${String(((m % 60) + 60) % 60).padStart(2, "0")}`;
+export function sourceSignature(places) {
+  return JSON.stringify([...places].sort((a, b) => placeKey(a).localeCompare(placeKey(b))).map(p =>
+    [placeKey(p), p.day, p.visitOrder, p.isFixed, p.isNextDay, p.arrivalTime, p.stayDuration, p.isStartPoint]));
+}
+export function defaultStay(p) {
+  const value = Number(p?.stayDuration);
+  return Number.isSafeInteger(value) && value >= 1 && value <= 1440 ? value : 60;
+}
+export function edgeKey(a, b) { return `${placeKey(a)}>${placeKey(b)}`; }
+export function travelTime(a, b, overrides = {}) {
+  const custom = overrides[edgeKey(a, b)];
+  return Number.isInteger(custom) && custom >= 1 && custom <= 720
+    ? custom : estimatedMinutes(a, b);
+}
+function addedMinutes(path, pos, candidate, byId, overrides) {
+  const from = byId[path[pos - 1]], to = byId[path[pos]];
+  const direct = travelTime(from, to, overrides), first = travelTime(from, candidate, overrides);
+  const second = travelTime(candidate, to, overrides);
+  if (direct == null || first == null || second == null) return Infinity;
+  return first + second - direct;
+}
+function segmentMinutes(seg, byId, stays = {}, overrides = {}) {
+  const ids = [seg.from, ...seg.items, seg.to];
+  let total = 0;
+  for (let i = 1; i < ids.length; i++) {
+    const value = travelTime(byId[ids[i - 1]], byId[ids[i]], overrides);
+    if (value == null) return Infinity;
+    total += value;
+  }
+  // The from-pin stay belongs to this segment except for the initial departure.
+  if (seg.index > 0) total += Number(stays[seg.from] ?? defaultStay(byId[seg.from]));
+  for (const id of seg.items) total += Number(stays[id] ?? defaultStay(byId[id]));
+  return total;
+}
+export function initializeOptimization(places, { startTime = "09:00", endTime = "" } = {}) {
+  const ordered = [...places].sort((a, b) => a.visitOrder - b.visitOrder);
+  if (ordered.length < 2) return { error: "하루에 장소가 두 곳 이상 있어야 해요.", segments: [] };
+  if (ordered.some(p => !validCoordinates(p))) {
+    return { error: "좌표가 없는 장소가 있어 경로를 추정할 수 없어요.", segments: [] };
+  }
+  const start = ordered.find(p => p.isStartPoint) || ordered[0];
+  const end = [...ordered].reverse().find(p => placeKey(p) !== placeKey(start));
+  const fixed = ordered.filter(p => p.isFixed && placeKey(p) !== placeKey(start) &&
+    placeKey(p) !== placeKey(end)).sort((a, b) =>
+      (minutesOf(a.arrivalTime) ?? 99999) - (minutesOf(b.arrivalTime) ?? 99999));
+  // A fixed last place remains an endpoint; its fixed time is still respected.
+  const pins = [start, ...fixed, end];
+  const byId = Object.fromEntries(ordered.map(p => [placeKey(p), p]));
+  const segments = pins.slice(0, -1).map((pin, i) => ({
+    id: `segment-${i}`, index: i, from: placeKey(pin), to: placeKey(pins[i + 1]), items: [],
+  }));
+  const free = ordered.filter(p => !pins.some(pin => placeKey(pin) === placeKey(p)));
+  const stays = {}, overrides = {};
+  // Best insertion across ALL consecutive pinpoint windows, not nearest-anchor assignment.
+  for (const place of free) {
+    let best = null;
+    for (let i = 0; i < segments.length; i++) {
+      const seg = segments[i];
+      for (let pos = 0; pos <= seg.items.length; pos++) {
+        const path = [seg.from, ...seg.items, seg.to];
+        const delta = addedMinutes(path, pos + 1, place, byId, overrides);
+        if (!Number.isFinite(delta)) continue;
+        const candidate = { ...seg, items: [...seg.items.slice(0, pos), placeKey(place), ...seg.items.slice(pos)] };
+        const previousPin = byId[seg.from], nextPin = byId[seg.to];
+        const fromClock = i === 0 ? minutesOf(startTime) : minutesOf(previousPin.arrivalTime);
+        const toClock = nextPin.isFixed ? minutesOf(nextPin.arrivalTime) :
+          i === segments.length - 1 ? minutesOf(endTime) : null;
+        const window = fromClock != null && toClock != null ? Math.max(0, toClock - fromClock) : null;
+        const over = window === null ? 0 : Math.max(0, segmentMinutes(candidate, byId, stays, overrides) - window);
+        const score = delta + over * 10;
+        if (!best || score < best.score) best = { index: i, items: candidate.items, score };
+      }
+    }
+    if (best) segments[best.index].items = best.items;
+  }
+  return { segments, error: "" };
+}
+
+export function reorderSegmentPlace(segments, source, destinationSegment, beforeId = null) {
+  const id = String(source);
+  const target = Number(destinationSegment);
+  if (!Number.isInteger(target) || target < 0 || target >= segments.length ||
+      !segments.some(s => s.items.includes(id))) return segments;
+  const result = segments.map(s => ({ ...s, items: s.items.filter(value => value !== id) }));
+  const items = result[target].items;
+  const position = beforeId == null ? -1 : items.indexOf(String(beforeId));
+  items.splice(position < 0 ? items.length : position, 0, id);
+  return result;
+}
+export function quickOrder(places) {
+  const sorted = [...places].sort((a, b) => a.visitOrder - b.visitOrder);
+  if (sorted.length < 2) return sorted.map(placeKey);
+  if (sorted.some(p => !validCoordinates(p))) return null;
+  const start = sorted.find(p => p.isStartPoint) || sorted[0];
+  const end = [...sorted].reverse().find(p => placeKey(p) !== placeKey(start));
+  const free = sorted.filter(p => p !== start && p !== end);
+  const result = [placeKey(start)]; let current = start;
+  while (free.length) {
+    free.sort((a, b) => estimatedMinutes(current, a) - estimatedMinutes(current, b));
+    current = free.shift(); result.push(placeKey(current));
+  }
+  return [...result, placeKey(end)];
+}
+export function evaluatePlan({ places, segments, order, startTime = "09:00", endTime = "", stays = {}, travelOverrides = {} }) {
+  const byId = Object.fromEntries(places.map(p => [placeKey(p), p]));
+  const ids = order || [segments[0]?.from, ...segments.flatMap(s => [...s.items, s.to])].filter(Boolean);
+  const rows = [], warnings = [];
+  let now = minutesOf(startTime);
+  if (now === null || ids.length === 0) return { rows: [], warnings: ["출발 시간을 확인해 주세요."], order: ids };
+  const first = byId[ids[0]];
+  if (!first) return { rows: [], warnings: ["방문 장소를 찾지 못했어요."], order: ids };
+  rows.push({ type: "start", id: ids[0], name: first.placeName, time: now, end: now, minutes: 0 });
+  for (let i = 1; i < ids.length; i++) {
+    const previous = byId[ids[i - 1]], current = byId[ids[i]];
+    if (!previous || !current) break;
+    const stay = i === 1 && previous.isStartPoint || i === 1 && placeKey(previous) === ids[0] ? 0 :
+      Number(stays[placeKey(previous)] ?? defaultStay(previous));
+    now += stay;
+    const move = travelTime(previous, current, travelOverrides);
+    if (move == null) {
+      warnings.push(`${current.placeName} 이동 시간을 계산할 수 없어요.`);
+      break;
+    }
+    const depart = now;
+    now += move;
+    rows.push({ type: "travel", from: previous.placeName, to: current.placeName,
+      fromId: placeKey(previous), toId: placeKey(current), time: depart, end: now, minutes: move });
+    const fixedAt = current.isFixed ? minutesOf(current.arrivalTime) : null;
+    if (fixedAt != null && now > fixedAt) {
+      warnings.push(`${current.placeName}: 예약보다 ${now - fixedAt}분 늦을 것으로 예상돼요.`);
+    }
+    if (fixedAt != null && now < fixedAt) {
+      rows.push({ type: "wait", name: current.placeName, time: now, end: fixedAt, minutes: fixedAt - now });
+      now = fixedAt;
+    }
+    rows.push({ type: current.isFixed ? "fixed" : i === ids.length - 1 ? "end" : "place",
+      id: placeKey(current), name: current.placeName, time: now,
+      end: now + (i === ids.length - 1 ? 0 : Number(stays[placeKey(current)] ?? defaultStay(current))),
+      minutes: i === ids.length - 1 ? 0 : Number(stays[placeKey(current)] ?? defaultStay(current)) });
+  }
+  const arrival = now;
+  const deadline = minutesOf(endTime);
+  if (deadline != null && arrival > deadline) warnings.push(`도착 희망 시간보다 ${arrival - deadline}분 늦을 것으로 예상돼요.`);
+  return { rows, warnings, order: ids, arrival };
+}
