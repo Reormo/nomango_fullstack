@@ -2,6 +2,7 @@
 
 > 현재 진행 상태를 다음 세션/다른 AI가 이전 채팅 없이 이어받을 수 있도록 기록한다.
 > Secret은 기록하지 않는다.
+> **현재 협업 방식(2026-10-20):** NomanGo에서는 ChatGPT가 사용자 지정 `feat/destination-place-model` 브랜치에 직접 커밋하고, 사용자가 pull 후 로컬 테스트·브라우저를 검증해 피드백한다. 자세한 규칙은 `docs/PROJECT_RULES.md`를 따른다. 아래 초기 V6~V9 관련 문구는 과거 기록이며 최신 V14 섹션과 사용자 실행 로그를 우선한다.
 
 ## Current Task
 - 1F 검색/여행지 UX V1-V5 구현 및 프론트 검증 완료 (2026-10-19)
@@ -420,3 +421,9 @@
 - Source edits committed to **`feat/destination-place-model` only**: thin clipped notch outline matching card 1px border; center a single ticket; disable native text/image drag on rails and raise drag threshold; show non-numeric **샘플** city placeholders and explicit synthetic hot-place examples alongside genuine ranks without forging DB activity; add 11px search sort label to left of icon; optimistic heart presentation gated by server read-back (definite error rolls back, uncertainty remains surfaced) with all favorite-success banners suppressed; refresh folder like counts after verified mutation; replace separate pencil modal with accessible inline title rename, hover pencil, click/Enter save and Escape/cancel while folder icon/chevron still navigate.
 - Matching regression test sources in `Home.test.jsx`, `Search.test.jsx` and `profileFlows.test.jsx` updated. **Post-change Jest suites, production frontend build, visual border/drag acceptance, mobile layout and authenticated save/rename browser checks are NOT RUN yet.** Earlier 708/708 PASS is a baseline only, NOT proof for this patch. Backend and DB schema unchanged in this UX pass.
 - Pending validation: user pulls branch, runs targeted/full Jest + build and checks browser behaviors at localhost. Follow any failed test with feature-branch-only source repair; do not mark UX complete yet.
+
+### V14 최신 Jest 실패 4건 정합성 수정 및 DIRECT 워크플로 승인 (2026-10-20)
+- 사용자는 패치 다운로드/적용 대신 **ChatGPT → 지정 GitHub 기능 브랜치 직접 커밋 → 사용자 로컬 pull/테스트·브라우저 확인 → 사용자 수정/승인 피드백 반영** 루프로 변경하도록 명시적으로 요청했다. 프로젝트 한정 규칙은 `AGENTS.md` / `docs/PROJECT_RULES.md`에 기록한다. `main` 병합이나 배포를 허가한 것은 아니다.
+- 최신 UI/UX 일곱 건 반영 이후 사용자 로컬 Jest 로그: **97/101 suites, 705/709 tests passed; 4 failures**. 실패 파일은 `profileFlows.test.jsx`, `availableActions.test.jsx`, `PlaceSavingFeedback.test.jsx`, `Home.test.jsx`. 같은 시점 `npm run build`는 **Compiled with warnings / 성공**. 브라우저 수동 QA는 미확인.
+- 회귀 테스트 소스의 기존 가정 네 가지를 현재 승인된 화면 계약에 맞춤: 일반 폴더 **제목=인라인 이름 변경 / 화살표=폴더 열기**, 성공 좋아요 배너 **미표시(오류는 표시)**, 3중 복제 핫 장소 레일에서 슬라이더 0/100%는 **중앙 그룹 경계**. 소스 변경은 이 네 테스트 파일뿐이며 제품 컴포넌트 및 DB는 변경하지 않음.
+- 이 기록의 테스트 수정은 GitHub **소스 커밋 단계만 완료**. 변경 후 새 로컬 Jest 전체/빌드/브라우저 검증은 **NOT_RUN**이며 사용자의 pull 이후 실제 로그로 상태를 다시 갱신한다. 이전 빌드 성공은 이번 커밋 후 빌드의 증거가 아니다.

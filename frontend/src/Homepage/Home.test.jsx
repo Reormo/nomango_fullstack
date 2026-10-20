@@ -168,18 +168,20 @@ describe("V12 personalized home and real rankings", () => {
     Array.from(rail.children).forEach((card, index) => {
       Object.defineProperty(card, "offsetLeft", { configurable: true, value: index * 100 });
     });
-    Object.defineProperty(rail, "scrollWidth", { configurable: true, value: 600 });
+    // The infinite rail renders three copies; endpoints stay in the middle group.
+    const groupSpan = rail.children[rail.children.length / 3].offsetLeft - rail.children[0].offsetLeft;
+    Object.defineProperty(rail, "scrollWidth", { configurable: true, value: groupSpan * 3 });
     Object.defineProperty(rail, "clientWidth", { configurable: true, value: 100 });
-    rail.scrollLeft = 200;
+    rail.scrollLeft = groupSpan;
 
     fireEvent.pointerDown(slider);
     fireEvent.change(slider, { target: { value: "100" } });
     fireEvent.scroll(rail);
-    expect(rail.scrollLeft).toBe(400);
+    expect(rail.scrollLeft).toBe(groupSpan * 2);
     expect(slider.value).toBe("100");
     fireEvent.pointerUp(slider);
     fireEvent.scroll(rail);
-    expect(rail.scrollLeft).toBe(400);
+    expect(rail.scrollLeft).toBe(groupSpan * 2);
     expect(slider.value).toBe("100");
 
     fireEvent.pointerDown(slider);
@@ -187,7 +189,7 @@ describe("V12 personalized home and real rankings", () => {
     fireEvent.scroll(rail);
     fireEvent.pointerUp(slider);
     fireEvent.scroll(rail);
-    expect(rail.scrollLeft).toBe(200);
+    expect(rail.scrollLeft).toBe(groupSpan);
     expect(slider.value).toBe("0");
   });
 

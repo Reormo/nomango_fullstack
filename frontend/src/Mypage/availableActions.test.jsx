@@ -15,7 +15,7 @@ beforeEach(() => {
 });
 test("unsupported folder menu is absent; folder creation and place removal still work", async () => {
   render(<MemoryRouter><SavedPlacesProvider><SavedPlaces /></SavedPlacesProvider></MemoryRouter>);
-  const folder = await screen.findByText("내 폴더");
+  const folder = await screen.findByRole("button", { name: "내 폴더 폴더로 이동" });
   expect(screen.queryByRole("button", { name: "폴더 관리 열기" })).not.toBeInTheDocument();
   api.post.mockResolvedValue({ data: "폴더 생성 완료" });
   fireEvent.click(screen.getByRole("button", { name: /새 폴더 만들기/ }));

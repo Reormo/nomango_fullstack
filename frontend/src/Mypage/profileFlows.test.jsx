@@ -120,7 +120,9 @@ test("folder counts provided by API avoid extra count reads beyond saved-state h
 });
 test("one failed count leaves normal folders visible; failed place list retries the same folder", async () => {
   api.get.mockImplementation(async url => { if(url==='/api/folders')return{data:[{id:1,name:'폴더 A'},{id:2,name:'폴더 B'}]};if(url==='/api/folders/2/places')throw new Error('failed');return{data:[{id:71,name:'A 장소'}]};});
-  setup(<SavedPlaces />, '/saved-places'); fireEvent.click(await screen.findByText('폴더 B'));
+  setup(<SavedPlaces />, '/saved-places');
+  // The title edits the name; the chevron explicitly opens the folder.
+  fireEvent.click(await screen.findByRole('button',{name:'폴더 B 폴더로 이동'}));
   expect(await screen.findByRole('button',{name:'장소 목록 다시 불러오기'})).toBeInTheDocument();
   expect(screen.getByText('일부 폴더의 장소 개수를 확인하지 못했어요.')).toBeInTheDocument();
   expect(screen.queryByText('이 폴더에 저장된 장소가 없습니다.')).not.toBeInTheDocument();
