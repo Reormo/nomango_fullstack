@@ -392,3 +392,12 @@
 - Assistant supplied safe Windows PowerShell commands: stop NomanGo backend, create a **fresh mysqldump** outside repo, abort unless successful/usable; perform read-only DB/table/column/index collision guard; execute the checked-in `backend/docs/sql/2026-10-20-home-engagement-timestamps.sql` only when guard returns READY; then run read-only postcheck. **No claim of actual source migration until the user supplies successful execution output.**
 - Independent Docker test `nomango-restore-test` already confirmed schema/index creation and preserved 2 review + 8 saved_place rows; keep it for now. Remember MySQL DDL auto-commits; a failed partial execution must be inspected, never blindly retried.
 - After verified original migration, start backend only with `JPA_DDL_AUTO=validate`, verify live APIs/30-day favorites+review semantics and authenticated MyPage/R2 browser paths. V12.3 Home visual baseline is user-approved; avoid unrequested visual changes. V14 mobile/browser integration and media diagnostics remain prioritized, automated Jest/Gradle already green.
+
+
+### V14 approved LOCAL MySQL migration: postcheck PASS (2026-10-20)
+- The user supplied a successful read-only post-migration SQL check against original **Windows MySQL `127.0.0.1:3306/noman_go`**, not the Docker trial.
+- Original `review` rows: **2**, `saved_place` rows: **8**. All existing timestamps remain NULL: `old_review_nulls=2`, `old_save_nulls=8`.
+- Both `review.created_at` and `saved_place.created_at` exist as **`datetime(6)` and nullable YES**; both `idx_review_created_at_place` and `idx_saved_place_created_at_place` indexes exist. MySQL postcheck returned zero exit code.
+- This confirms the four approved schema additions are present and the checked original record counts are preserved. The last approved DDL's own execution transcript and newly generated backup path/hash were not included in this message; do not claim independent inspection of those items or full row-level equality.
+- **Local DB schema step marked VERIFIED; runtime backend/JPA `validate`, fresh post-migration API reads, real newly timestamped favorites/reviews, photo/R2 and browser/mobile UX remain pending.** Do not claim production deployment or that demo ranking records are real.
+- Next: pull feature branch `feat/destination-place-model`, run backend using current local configuration with `JPA_DDL_AUTO=validate` (never default `update`), read `GET /api/home/rankings`, and proceed to real MyPage/browser UX test matrix. Keep Docker trial until integrated checks complete.
