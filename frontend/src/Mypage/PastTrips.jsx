@@ -21,7 +21,7 @@ export default function PastTrips() {
   const trips = query.data ? getPastTrips(query.data) : null;
   return <main className="mypage-v14 mypage-v14-subpage">
     <header className="mypage-v14-pagehead">
-      <Link to="/mypage" aria-label="마이페이지로 돌아가기">‹</Link><h1>지난 여행</h1>
+      <h1>지난 여행</h1>
     </header>
     <p className="mypage-v14-past-intro">지난 여행 일정을 다시 꺼내 보세요.</p>
     {query.status === "loading" && !trips && <p role="status">지난 여행을 불러오는 중...</p>}
