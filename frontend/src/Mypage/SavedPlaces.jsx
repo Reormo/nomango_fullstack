@@ -219,7 +219,7 @@ function SavedPlacesContent() {
     if (placeIds.length) void engagementQuery.read();
   // One completed mutation triggers refresh; do not couple to query rerenders.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [saving.favoriteStatus, folderIdFromUrl]);
+  }, [saving.favoriteStatus]);
   // Hook and dependencies are initialized before rendering any sort control.
   const sortingUnavailable = activeSort !== "기본순" &&
     placeIds.length > 0 && engagementQuery.status !== "success";
