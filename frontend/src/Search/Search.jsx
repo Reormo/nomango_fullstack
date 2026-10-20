@@ -57,6 +57,8 @@ function Search() {
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const returnFolderId = searchParams.get("folderId");
+  const canReturnToFolder = /^[1-9]\\d*$/.test(returnFolderId || "");
   const account = useSessionKey();
   const saving = usePlaceSaving();
   const [quickAddPlace, setQuickAddPlace] = useState(null);
@@ -220,6 +222,13 @@ function Search() {
 
   return <div className="search-page">
     <PlaceSavingFeedback saving={saving} suppressFavoriteSuccess suppressFolderLoading />
+    {canReturnToFolder && <div className="search-folder-return">
+      <span>장소를 찾아 저장한 뒤 원래 폴더로 돌아갈 수 있어요.</span>
+      <button type="button" onClick={() =>
+        navigate(`/saved-places?folderId=${encodeURIComponent(returnFolderId)}`)}>
+        폴더로 돌아가기 <span aria-hidden="true">→</span>
+      </button>
+    </div>}
     <section className="search-hero">
       <h1 className="search-title">어디로 떠나볼까요?</h1>
       <form className="search-input-wrap" onSubmit={event => { event.preventDefault(); runSearch(query); }}>
