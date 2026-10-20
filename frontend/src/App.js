@@ -161,12 +161,18 @@ function Layout() {
   const shouldShowDefaultFooter =
     !shouldHideFooter && !isAdminPage && !isOAuthCallbackPage;
   const isDetailRoute = pathname === "/detail";
-  const previousRoute = previousPathRef.current;
-  const mainTabTransition = getMainTabTransition(previousRoute, pathname);
-  const detailTransition = isDetailRoute && previousRoute && previousRoute !== "/detail"
-    ? "route-transition--detail-forward"
-    : !isDetailRoute && previousRoute === "/detail"
-      ? "route-transition--detail-backward" : "";
+  // Hold the transition direction for the lifetime of a history entry.
+  // Async reads, tab state or closing a popup must not cancel the slide mid-flight.
+  const { mainTabTransition, detailTransition } = useMemo(() => {
+    const previousRoute = previousPathRef.current;
+    return {
+      mainTabTransition: getMainTabTransition(previousRoute, pathname),
+      detailTransition: isDetailRoute && previousRoute && previousRoute !== "/detail"
+        ? "route-transition--detail-forward"
+        : !isDetailRoute && previousRoute === "/detail"
+          ? "route-transition--detail-backward" : "",
+    };
+  }, [location.key, pathname, isDetailRoute]);
   const shouldShowAdminFooter = isAdminPage && hasAccessToken;
 
   // 로그인, 관리자 화면에서만 Header 숨김
