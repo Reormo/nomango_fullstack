@@ -436,6 +436,7 @@ function SavedPlacesContent() {
               </div>
               <label className="v14-saved-select-card" inert={!selectionMode}
                 aria-hidden={!selectionMode}>
+                {selectionMode && <>
                 <input type="checkbox" className="v14-saved-circle-check"
                   aria-label={`${place.name} 선택`} disabled={!selectionMode}
                   checked={selectedIds.includes(place.placeId)}
@@ -447,6 +448,7 @@ function SavedPlacesContent() {
                   <small>{place.region || "지역 미제공"} · {place.placeCategoryLabel}</small>
                   <strong>{place.name}</strong>
                 </span>
+                </>}
               </label>
             </div>
           </li>)}
