@@ -300,3 +300,20 @@
 - User's explicit two requested V16.4 changes on 2026-10-21.
 **Supersedes**
 - V16.4 day-count placement and read-only trip title only.
+
+### 2026-10-21 — V16.5 editor vs optimization and pinpoint UX
+**Status:** APPROVED
+**Decision**
+- Separate everyday itinerary editing from the optimizer. The editor exposes places, memo, optional departure/end times, planned visit time and `이 시간에 꼭 방문` for reservations; default stay/travel parameters are not routine editor controls.
+- Route optimization is a dedicated day-scoped screen with `빠르게 정렬` (distance-based, no hard reservation constraint) and `꼼꼼한 최적화` (time-ordered consecutive departure/fixed-booking/end pinpoints). The careful workflow automatically recommends waypoint segments and visit order, then permits manual within-segment reorder and cross-segment drag/drop before a detailed preview. Manually designated segment choice remains a constraint.
+- Each place has a 60-minute initial stay which users may edit; each consecutive travel leg has a self-estimated default and optional user override. Do not use paid Google Routes API. The distance-based 3-mode travel model is a **provisional estimate subject to validation**, not a claim of official actual transport time.
+- Warn inside the affected segment for expected booking delay and possible increased travel after moving; allow preview even with warnings. Detailed preview uses a compact Before/After switch; Before shows only saved visit times, After shows all estimated travel/stay/wait/visit times. Confirmed application must not silently overwrite the manual itinerary.
+- On trip detail, retain spelled-out `목록형/버튼형` until an optimization version exists; then show compact icon-only view selector left of `직접 만든 일정/최적화한 일정` switch. Place rows show memo when present, not addresses.
+**Reason**
+- Routine planning should be simple; advanced timing and segment decisions belong to an optional opt-in optimizer with clear comparison and original protection.
+**Impact**
+- Current implementation uses frontend-only optimization snapshots pending approved server-side version storage; this technical bridge is NOT an approval to change DB schema or imply cross-device synchronization. Existing mutating backend `POST .../optimize` must not run for read-only preview.
+**Approved By / Evidence**
+- User's explicit V16.5 repeated design feedback and instruction to stop prototypes and implement (2026-10-21).
+**Supersedes**
+- V16.4's inline direct optimizer flow, but preserves the V16.4 detail page and title actions.
