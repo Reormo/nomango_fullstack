@@ -113,12 +113,16 @@ export function initializeOptimization(places, { startTime = "09:00", endTime = 
 export function reorderSegmentPlace(segments, source, destinationSegment, beforeId = null) {
   const id = String(source);
   const target = Number(destinationSegment);
-  if (!Number.isInteger(target) || target < 0 || target >= segments.length ||
-      !segments.some(s => s.items.includes(id))) return segments;
-  const result = segments.map(s => ({ ...s, items: s.items.filter(value => value !== id) }));
-  const items = result[target].items;
-  const position = beforeId == null ? -1 : items.indexOf(String(beforeId));
-  items.splice(position < 0 ? items.length : position, 0, id);
+  const origin = segments.findIndex(s => s.items.includes(id));
+  if (!Number.isInteger(target) || target < 0 || target >= segments.length || origin < 0) return segments;
+  if (String(beforeId) === id) return segments;
+  // For an in-segment sortable drop, insert at the old index of the hovered item
+  // (arrayMove behavior). For a cross-segment drop, insert before that item.
+  const index = beforeId == null ? -1 : segments[target].items.indexOf(String(beforeId));
+  const result = segments.map(s => ({ ...s, items: [...s.items] }));
+  result[origin].items.splice(result[origin].items.indexOf(id), 1);
+  const position = index < 0 ? result[target].items.length : index;
+  result[target].items.splice(position, 0, id);
   return result;
 }
 export function quickOrder(places) {
