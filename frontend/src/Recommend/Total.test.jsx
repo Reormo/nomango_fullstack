@@ -15,7 +15,8 @@ const places = [6, 5, 4, 3, 2, 1, 0, null].map((offset, index) => ({ id: index +
 const geoDescriptor = Object.getOwnPropertyDescriptor(navigator, "geolocation");
 const titles = () => screen.getAllByRole("heading", { level: 3 }).map(h => h.textContent);
 function Detail() { const location = useLocation(), navigate = useNavigate(); return <><p>상세 도착 {location.search}</p><button onClick={() => navigate(-1)}>돌아가기</button></>; }
-const view = (entry = "/total?theme=activity") => <MemoryRouter initialEntries={[entry]}><Routes><Route path="/recommend" element={<Recommend />} /><Route path="/total" element={<Total />} /><Route path="/detail" element={<Detail />} /></Routes></MemoryRouter>;
+function Destination() { const location = useLocation(); return <p>여행지 도착 {location.pathname}{location.search}</p>; }
+const view = (entry = "/total?theme=activity") => <MemoryRouter initialEntries={[entry]}><Routes><Route path="/recommend" element={<Recommend />} /><Route path="/total" element={<Total />} /><Route path="/detail" element={<Detail />} /><Route path="/destinations/:code" element={<Destination />} /></Routes></MemoryRouter>;
 const chooseOrigin = async () => {
   fireEvent.click(screen.getByRole("button", { name: /거리순/ }));
   userEvent.selectOptions(screen.getByLabelText("기준 장소", { exact: true }), "7");
@@ -30,13 +31,24 @@ beforeEach(() => {
 });
 afterEach(() => { if (geoDescriptor) Object.defineProperty(navigator, "geolocation", geoDescriptor); else delete navigator.geolocation; });
 
-test("the actual recommend view-all route leads to Total and preserves its API theme", async () => {
-  render(view("/recommend")); await screen.findByRole("heading", { name: "장소 1" });
-  fireEvent.click(screen.getByRole("button", { name: /액티비티/ }));
-  await waitFor(() => expect(api.get).toHaveBeenLastCalledWith("/api/recommendations", expect.objectContaining({ params: { theme: "ACTIVITY" } })));
-  fireEvent.click(screen.getByRole("button", { name: "전체보기" }));
-  await screen.findByRole("heading", { name: "액티비티 추천 장소" });
-  expect(screen.getByRole("button", { name: /거리순/ })).toBeEnabled();
+test("the current recommend tab discovers destinations and preserves its origin in the city route", async () => {
+  const destinations = [
+    { code: "osaka", name: "오사카", countryName: "일본", countryCode: "jp", scope: "OVERSEAS" },
+    { code: "seoul", name: "서울", countryName: "대한민국", countryCode: "kr", scope: "DOMESTIC" },
+  ];
+  api.get.mockImplementation(url => Promise.resolve({
+    data: url === "/api/destinations" ? destinations : places,
+  }));
+  render(view("/recommend"));
+  const osaka = await screen.findByRole("link", { name: "오사카 여행지 보기" });
+  expect(screen.queryByRole("link", { name: "서울 여행지 보기" })).not.toBeInTheDocument();
+  expect(api.get).toHaveBeenCalledWith("/api/destinations", expect.objectContaining({ signal: expect.anything() }));
+  expect(osaka).toHaveAttribute("href", "/destinations/osaka?from=recommend");
+  fireEvent.click(screen.getByRole("button", { name: "국내" }));
+  expect(screen.getByRole("link", { name: "서울 여행지 보기" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "해외" }));
+  fireEvent.click(screen.getByRole("link", { name: "오사카 여행지 보기" }));
+  expect(screen.getByText("여행지 도착 /destinations/osaka?from=recommend")).toBeInTheDocument();
 });
 
 test("distance sorts all API places before five-item pagination, retains basis and resets other sorts to page one without refetch", async () => {

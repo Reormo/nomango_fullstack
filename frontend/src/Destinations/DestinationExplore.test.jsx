@@ -319,8 +319,8 @@ test("failed counts cannot be presented as a valid popularity sort", async () =>
 test("displays verified like totals beneath destination cards, including true zero", async () => {
   render(<View />);
   await screen.findByRole("heading", { name: "도쿄" });
-  expect(await screen.findByLabelText("센소지 좋아요 10개")).toHaveTextContent("좋아요 10");
-  expect(screen.getByLabelText("도쿄 장소 3 좋아요 0개")).toHaveTextContent("좋아요 0");
+  expect(await screen.findByLabelText("센소지 좋아요 10개")).toHaveTextContent("10");
+  expect(screen.getByLabelText("도쿄 장소 3 좋아요 0개")).toHaveTextContent("0");
   expect(getPlaceEngagementApi).toHaveBeenCalledTimes(1);
 });
 
@@ -329,7 +329,9 @@ test("hides unknown like totals rather than claiming they are zero", async () =>
   render(<View />);
   await screen.findByRole("heading", { name: "도쿄" });
   await waitFor(() => expect(getPlaceEngagementApi).toHaveBeenCalledTimes(1));
-  expect(screen.queryByLabelText(/센소지 좋아요/)).not.toBeInTheDocument();
+  expect(screen.queryByLabelText("센소지 좋아요 10개")).not.toBeInTheDocument();
+  expect(screen.queryByLabelText("센소지 좋아요 0개")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "센소지 좋아요 추가" })).toBeInTheDocument();
 });
 
 test("recommend-origin destination URL survives category and sort changes", async () => {

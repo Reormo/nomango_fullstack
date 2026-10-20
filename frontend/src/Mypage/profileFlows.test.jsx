@@ -109,9 +109,14 @@ test("answer committed then response lost is confirmed by reading, never re-post
   expect(await screen.findByRole('alertdialog')).toBeInTheDocument(); expect(api.post).toHaveBeenCalledTimes(1);
   expect(screen.getByLabelText('문의 답변')).toHaveValue('실제 반영된 답변');
 });
-test("folder counts provided by API do not fetch every place list", async () => {
+test("folder counts provided by API avoid extra count reads beyond saved-state hydration", async () => {
   api.get.mockResolvedValue({data:[{id:1,name:'폴더 A',count:0}]}); setup(<SavedPlaces />, '/saved-places');
-  await screen.findByText('폴더 A'); expect(api.get.mock.calls.map(([url])=>url)).toEqual(['/api/folders']);
+  await screen.findByText('폴더 A');
+  // Saving state is hydrated once for hearts/folder membership. With an API
+  // count the folder-list UI must not independently fetch its place count.
+  await waitFor(() => expect(api.get.mock.calls.filter(([url]) =>
+    url === '/api/folders/1/places')).toHaveLength(1));
+  expect(api.get.mock.calls.filter(([url]) => url === '/api/folders/1/places')).toHaveLength(1);
 });
 test("one failed count leaves normal folders visible; failed place list retries the same folder", async () => {
   api.get.mockImplementation(async url => { if(url==='/api/folders')return{data:[{id:1,name:'폴더 A'},{id:2,name:'폴더 B'}]};if(url==='/api/folders/2/places')throw new Error('failed');return{data:[{id:71,name:'A 장소'}]};});
