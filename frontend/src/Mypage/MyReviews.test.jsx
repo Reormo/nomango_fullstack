@@ -82,3 +82,12 @@ test("photo storage errors do not hide review text or the warning", async () => 
   expect(await screen.findByText("글은 표시")).toBeInTheDocument();
   expect(screen.getByText(/첨부 사진 주소를 확인하지 못했어요/)).toBeInTheDocument();
 });
+
+test("review card without an image renders a safe placeholder instead of an empty src", async () => {
+  getMyReviewsApi.mockResolvedValue({page:0,totalPages:1,totalElements:1,
+    content:[{id:7,placeId:18,placeName:"사진 없는 장소",rating:5,comment:"본문 유지",photos:[]}]});
+  view();
+  expect(await screen.findByText("본문 유지")).toBeInTheDocument();
+  expect(screen.getByRole("img",{name:"사진 없는 장소 사진 정보 없음"})).toBeInTheDocument();
+  expect(document.querySelector('img[src=""]')).toBeNull();
+});

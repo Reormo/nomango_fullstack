@@ -91,7 +91,9 @@
 /* My review cards. Same shell as other MyPage cards, not a legacy full-width feed. */
 .mypage-v14-review-cards>li{padding:15px}
 .mypage-v14-review-card-head{display:flex;align-items:center;gap:12px}
-.mypage-v14-review-card-head>img{flex:0 0 82px;width:82px;height:82px;object-fit:cover;background:var(--color-surface-muted);border-radius:12px}
+.mypage-v14-review-card-head>.mypage-v14-review-thumbnail{flex:0 0 82px;width:82px;height:82px;object-fit:cover;background:var(--color-surface-muted);border-radius:12px;overflow:hidden}
+.mypage-v14-review-card-head>.place-photo-placeholder.mypage-v14-review-thumbnail{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px;text-align:center;font-size:10px;color:var(--color-text-muted)}
+.mypage-v14-review-card-head>.place-photo-placeholder.mypage-v14-review-thumbnail svg{width:21px;height:21px;flex-shrink:0}
 .mypage-v14-review-card-title{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;flex:1}
 .mypage-v14-review-card-title>a{font-size:16px;font-weight:800;line-height:1.3;text-decoration:none;color:var(--color-text-strong);overflow-wrap:anywhere}
 .mypage-v14-review-card-title>small{font-size:12px;color:var(--color-text-muted);overflow-wrap:anywhere}

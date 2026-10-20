@@ -4,6 +4,7 @@ import useReadQuery from "../utils/useReadQuery";
 import useSessionKey from "../utils/useSessionKey";
 import { getAuthSnapshot } from "../utils/authState";
 import { getPlacePhoto } from "../data/placePhotos";
+import PlacePhoto from "../components/PlacePhoto";
 import { deleteMyReviewApi, editMyReviewApi, getMyReviewsApi } from "../api/myReviewsApi";
 import { getApiErrorMessage } from "../api/api";
 import "./MyPage.css";
@@ -94,8 +95,9 @@ export default function MyReviews() {
         : <ul className="mypage-v14-reviews mypage-v14-review-cards">
           {data.content.map(review => <li key={review.id}>
             <div className="mypage-v14-review-card-head">
-              <img src={review.photos[0] || getPlacePhoto(review.placeName).image}
-                alt="" loading="lazy" />
+              <PlacePhoto place={{ name: review.placeName }}
+                src={review.photos[0] || getPlacePhoto(review.placeName).image}
+                alt={review.placeName} className="mypage-v14-review-thumbnail" />
               <div className="mypage-v14-review-card-title">
                 <Link to={`/detail?id=${encodeURIComponent(review.placeId)}`}>{review.placeName}</Link>
                 <span className="mypage-v14-review-stars" aria-label={`별점 ${review.rating}점`}>
