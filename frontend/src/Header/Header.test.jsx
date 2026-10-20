@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import Header from "./Header";
 
 jest.mock("../utils/useSessionKey", () => ({ __esModule: true, default: () => "anonymous" }));
@@ -16,4 +16,26 @@ test("recommend has a clean header without search magnifier or old theme title",
   expect(screen.queryByRole("heading", { name: "추천" })).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "검색" })).not.toBeInTheDocument();
   expect(screen.queryByText("테마 선택")).not.toBeInTheDocument();
+});
+
+function CurrentPath() {
+  const location = useLocation();
+  return <output aria-label="현재 주소">{location.pathname + location.search}</output>;
+}
+
+test("saved places root back goes to MyPage rather than arbitrary history", () => {
+  render(<MemoryRouter initialEntries={["/home","/saved-places"]}>
+    <Header /><CurrentPath />
+  </MemoryRouter>);
+  fireEvent.click(screen.getByRole("button",{name:"뒤로 가기"}));
+  expect(screen.getByLabelText("현재 주소")).toHaveTextContent("/mypage");
+});
+
+test("folder header back returns to saved list, not to a previous arbitrary tab", () => {
+  render(<MemoryRouter initialEntries={["/home","/saved-places?folderId=23"]}>
+    <Header /><CurrentPath />
+  </MemoryRouter>);
+  fireEvent.click(screen.getByRole("button",{name:"뒤로 가기"}));
+  expect(screen.getByLabelText("현재 주소")).toHaveTextContent("/saved-places");
+  expect(screen.getByLabelText("현재 주소")).not.toHaveTextContent("folderId");
 });
