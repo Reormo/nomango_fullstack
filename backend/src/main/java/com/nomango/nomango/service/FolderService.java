@@ -37,6 +37,17 @@ public class FolderService {
         folderRepository.save(new Folder(name.trim(), user));
     }
 
+    public void renameFolder(String email, Long folderId, String proposedName) {
+        Folder folder = getOwnedFolder(folderId, email);
+        if (folder.getSystemType() != null) {
+            throw new IllegalArgumentException("기본 좋아하는 장소 폴더의 이름은 변경할 수 없습니다.");
+        }
+        if (proposedName == null || proposedName.isBlank() || proposedName.trim().length() > 255) {
+            throw new IllegalArgumentException("폴더 이름은 1~255자로 입력해 주세요.");
+        }
+        folder.rename(proposedName.trim());
+    }
+
     public void savePlaceToFolder(String email, Long folderId, Long placeId) {
         getOwnedFolder(folderId, email);
         placeRepository.findById(placeId)
