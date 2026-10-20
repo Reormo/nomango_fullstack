@@ -1,26 +1,65 @@
-.v15-trip-card{position:relative;min-width:0;border:1px solid var(--color-border);border-radius:18px;background:var(--color-surface);box-shadow:0 4px 15px var(--color-shadow);overflow:hidden}
-.v15-trip-card-open{display:flex;align-items:center;gap:13px;text-align:left;width:100%;min-height:136px;padding:15px 42px 44px 15px;background:transparent;border:0;cursor:pointer;color:var(--color-text);font:inherit}
-.v15-trip-photo{display:flex;flex:0 0 98px;width:98px;height:98px;overflow:hidden;border-radius:13px;background:var(--color-accent-soft)}
-.v15-trip-photo>.place-photo-frame-image,.v15-trip-photo img{width:100%;height:100%;object-fit:cover}
-.v15-trip-photo>.place-photo-placeholder{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
-.v15-trip-copy{min-width:0;flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:5px}
-.v15-trip-card-status{display:inline-flex;font-size:11px;font-weight:800;color:var(--color-accent-text);background:var(--color-accent-soft);border-radius:99px;padding:5px 9px}
-.v15-trip-copy h3{font-size:16px;line-height:1.4;color:var(--color-text-strong);overflow-wrap:anywhere}
-.v15-trip-card-date,.v15-trip-card-location{font-size:12px;line-height:1.45;color:var(--color-text-muted);overflow-wrap:anywhere}
-.v15-trip-chevron{position:absolute;right:16px;top:49px;font-size:26px;color:var(--color-text-muted)}
-.v15-trip-hide{position:absolute;right:14px;bottom:11px;padding:9px 4px;border:0;background:none;font:inherit;font-size:11px;font-weight:700;color:var(--color-text-muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.v15-trip-card-open:focus-visible,.v15-trip-hide:focus-visible{outline:3px solid var(--color-focus);outline-offset:-3px}
-.v15-trip-card.is-featured{border-color:var(--color-border-strong);background:var(--color-surface);box-shadow:0 9px 26px var(--color-shadow)}
-.v15-trip-card.is-featured .v15-trip-card-open{min-height:178px;padding:20px 18px 44px;gap:15px}
-.v15-trip-card.is-featured .v15-trip-photo{flex-basis:112px;width:112px;height:112px}
-.v15-trip-card.is-featured .v15-trip-copy h3{font-size:20px}
-.v15-trip-card-continue{margin-top:8px;font-size:12px;font-weight:800;color:var(--color-accent-text)}
-.v15-trip-card.is-past .v15-trip-card-status{color:var(--color-text-muted);background:var(--color-surface-muted)}
-@media(max-width:360px){
- .v15-trip-card-open{gap:10px;padding-left:12px}
- .v15-trip-photo{width:82px;flex-basis:82px;height:88px}
- .v15-trip-card.is-featured .v15-trip-photo{width:92px;flex-basis:92px;height:102px}
- .v15-trip-card.is-featured .v15-trip-copy h3{font-size:17px}
+/* V15.1: compact boarding-pass cards, separate from the larger Home ticket. */
+.v15-trip-card{position:relative;width:100%;min-width:0;filter:drop-shadow(0 4px 9px rgba(45,69,95,.11))}
+.v15-ticket-paper{position:relative;min-width:0;isolation:isolate;overflow:hidden;border:1px solid #d5e0e9;border-radius:15px;background:var(--color-surface)}
+.v15-trip-card:not(.is-past) .v15-ticket-paper{
+  -webkit-mask-image:radial-gradient(circle at 0 50%,transparent 0 7px,#000 8px),
+    radial-gradient(circle at 100% 50%,transparent 0 7px,#000 8px);
+  mask-image:radial-gradient(circle at 0 50%,transparent 0 7px,#000 8px),
+    radial-gradient(circle at 100% 50%,transparent 0 7px,#000 8px);
+  -webkit-mask-composite:source-in;mask-composite:intersect;
 }
-
-.v15-trip-copy h3{margin:0;font-weight:800}
+.v15-trip-card-open{display:flex;align-items:center;gap:12px;min-height:118px;width:100%;padding:14px 69px 30px 16px;border:0;background:transparent;color:var(--color-text);font:inherit;text-align:left;cursor:pointer;overflow:hidden}
+.v15-trip-card-open:hover{background:var(--color-hover)}
+.v15-trip-card-open:focus-visible{outline:3px solid var(--color-focus);outline-offset:-4px}
+.v15-trip-card-open:disabled{cursor:wait}
+.v15-trip-photo{display:block;flex:0 0 47px;width:47px;height:57px;overflow:hidden;border-radius:9px;background:linear-gradient(145deg,#d6e2ee,#eff5f8)}
+.v15-trip-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.v15-trip-copy{display:flex;flex-direction:column;justify-content:center;gap:5px;min-width:0;flex:1}
+.v15-ticket-title{margin:0;font-size:15px;font-weight:800;line-height:1.3;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--color-text-strong)}
+.v15-trip-card-date{font-size:11px;line-height:1.35;color:var(--color-text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.v15-trip-card-location{font-size:11px;line-height:1.35;color:var(--color-text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v15-trip-card-status{align-self:flex-start;padding:4px 9px;margin-bottom:3px;border-radius:7px;color:#1670d3;background:#dcecff;font-size:11px;line-height:1.2;font-weight:850}
+.v15-ticket-flight-zone{position:absolute;right:0;top:0;bottom:0;width:65px;display:grid;place-items:center;overflow:hidden;border-left:1px dashed #bdcbd8;color:#9eafc2;pointer-events:none}
+.v15-ticket-plane{display:block;width:31px;height:31px;transform:translate(0,0) rotate(0);opacity:1}
+.v15-trip-delete{position:absolute;right:70px;bottom:4px;display:grid;place-items:center;width:35px;height:32px;border:0;border-radius:9px;background:transparent;color:var(--color-text-muted);cursor:pointer;z-index:3;opacity:.66}
+.v15-trip-delete:hover{background:var(--color-hover);color:var(--color-danger);opacity:1}
+.v15-trip-delete:disabled{cursor:wait;opacity:.3}
+.v15-trip-delete:focus-visible{outline:3px solid var(--color-focus);outline-offset:0}
+.v15-trip-card.is-featured .v15-ticket-paper{border-color:#b9d7f1;background:linear-gradient(122deg,#f3f9ff,var(--color-surface) 70%)}
+.v15-trip-card.is-featured .v15-trip-card-open{min-height:118px;padding-top:12px;padding-bottom:30px}
+.v15-trip-card.is-featured .v15-ticket-title{font-size:18px}
+.v15-trip-card.is-featured .v15-ticket-flight-zone{width:65px}
+.v15-trip-card.is-featured .v15-trip-card-open{padding-right:69px}
+.v15-trip-card.is-featured .v15-trip-delete{right:70px}
+/* Old flights are a SINGLE torn paper, not a separate right stub. */
+.v15-trip-card.is-past{filter:drop-shadow(0 3px 7px rgba(40,55,74,.075))}
+.v15-trip-card.is-past .v15-ticket-paper{
+  border-radius:12px;background:var(--color-surface-muted);
+  -webkit-clip-path:polygon(0 0,calc(100% - 8px) 0,100% 7%,calc(100% - 6px) 15%,100% 24%,calc(100% - 7px) 33%,100% 42%,calc(100% - 7px) 51%,100% 60%,calc(100% - 7px) 69%,100% 78%,calc(100% - 6px) 87%,100% 95%,calc(100% - 8px) 100%,0 100%);
+  clip-path:polygon(0 0,calc(100% - 8px) 0,100% 7%,calc(100% - 6px) 15%,100% 24%,calc(100% - 7px) 33%,100% 42%,calc(100% - 7px) 51%,100% 60%,calc(100% - 7px) 69%,100% 78%,calc(100% - 6px) 87%,100% 95%,calc(100% - 8px) 100%,0 100%);
+}
+.v15-trip-card.is-past .v15-trip-card-open{min-height:96px;padding:13px 55px 22px 14px;gap:11px}
+.v15-trip-card.is-past .v15-ticket-title{font-size:14px}
+.v15-trip-card.is-past .v15-trip-card-date{font-size:11px}
+.v15-trip-card.is-past .v15-ticket-past-more{position:absolute;right:22px;top:27px;color:var(--color-text-muted);font-size:25px;line-height:1}
+.v15-trip-card.is-past .v15-trip-delete{right:22px;bottom:4px}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .v15-trip-card:not(.is-past):hover .v15-ticket-plane,
+  .v15-trip-card:not(.is-past):focus-within .v15-ticket-plane{
+    animation:v15-ticket-takeoff .72s cubic-bezier(.22,.61,.36,1) both;
+  }
+}
+@keyframes v15-ticket-takeoff{
+  0%{transform:translate(0,0) rotate(0);opacity:1}
+  45%{transform:translate(11px,-5px) rotate(-14deg);opacity:1}
+  100%{transform:translate(59px,-23px) rotate(-14deg);opacity:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .v15-ticket-plane{animation:none!important;transform:none!important;opacity:1!important}
+}
+@media(max-width:360px){
+  .v15-trip-card-open{gap:9px;padding-left:12px}
+  .v15-ticket-title{font-size:14px}
+  .v15-trip-photo{flex-basis:41px;width:41px;height:52px}
+  .v15-trip-card.is-featured .v15-ticket-title{font-size:16px}
+}

@@ -1,8 +1,8 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Routes, Route, useLocation } from "react-router-dom";
 import Schedule from "./Schedule";
-import { getTripsApi } from "../api/tripApi";
-jest.mock("../api/tripApi", () => ({ getTripsApi: jest.fn() }));
+import { getTripsApi, deleteTripApi } from "../api/tripApi";
+jest.mock("../api/tripApi", () => ({ getTripsApi: jest.fn(), deleteTripApi: jest.fn() }));
 const trip = { id: 51, title: "서버 여행", destination: "서울", startDate: "2099-01-01", endDate: "2099-01-02" };
 function Result() { return <p>결과 주소 {useLocation().search}</p>; }
 const setup = () => render(<MemoryRouter initialEntries={["/schedule"]}><Routes><Route path="/schedule" element={<Schedule />} /><Route path="/route-result" element={<Result />} /></Routes></MemoryRouter>);
@@ -45,15 +45,40 @@ test("upcoming dashboard highlights the nearest trip, separates past and links t
   expect(screen.getByRole("button", { name: /지난 여행 보기/ })).toBeInTheDocument();
 });
 
-test("list delete only hides the trip locally and restore brings the card back", async () => {
-  getTripsApi.mockResolvedValue([trip]); setup();
+test("confirmed delete permanently removes a trip through API, not browser localStorage", async () => {
+  getTripsApi.mockResolvedValue([trip]);
+  deleteTripApi.mockResolvedValue({});
+  setup();
   const confirm = jest.spyOn(window, "confirm").mockReturnValue(true);
   try {
-    fireEvent.click(await screen.findByRole("button", { name: "서버 여행 목록에서 삭제" }));
-    expect(screen.queryByRole("button", { name: "서버 여행 일정 보기" })).not.toBeInTheDocument();
-    expect(getTripsApi).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole("button", { name: /숨긴 일정 관리/ }));
-    fireEvent.click(screen.getByRole("button", { name: "서버 여행 다시 표시" }));
+    fireEvent.click(await screen.findByRole("button", { name: "서버 여행 영구 삭제" }));
+    await waitFor(() => expect(deleteTripApi).toHaveBeenCalledWith(51));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "서버 여행 일정 보기" })).not.toBeInTheDocument());
+    expect(confirm.mock.calls[0][0]).toMatch(/영구 삭제/);
+    expect(screen.queryByRole("button", { name: /숨긴 일정 관리/ })).not.toBeInTheDocument();
+    expect(Object.keys(localStorage).some(key => key.startsWith("nomango:v15:hidden-trip-ids:"))).toBe(false);
+  } finally { confirm.mockRestore(); }
+});
+
+test("cancelled delete leaves the trip available without an API request", async () => {
+  getTripsApi.mockResolvedValue([trip]); setup();
+  const confirm = jest.spyOn(window, "confirm").mockReturnValue(false);
+  try {
+    fireEvent.click(await screen.findByRole("button", { name: "서버 여행 영구 삭제" }));
+    expect(deleteTripApi).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "서버 여행 일정 보기" })).toBeInTheDocument();
+  } finally { confirm.mockRestore(); }
+});
+
+test("failed deletion keeps the card without automatically resending DELETE", async () => {
+  getTripsApi.mockResolvedValue([trip]);
+  deleteTripApi.mockRejectedValue({ response: { status: 403 } });
+  setup();
+  const confirm = jest.spyOn(window, "confirm").mockReturnValue(true);
+  try {
+    fireEvent.click(await screen.findByRole("button", { name: "서버 여행 영구 삭제" }));
+    expect(await screen.findByText("여행 일정을 삭제하지 못했어요. 다시 확인해 주세요.")).toBeInTheDocument();
+    expect(deleteTripApi).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: "서버 여행 일정 보기" })).toBeInTheDocument();
   } finally { confirm.mockRestore(); }
 });

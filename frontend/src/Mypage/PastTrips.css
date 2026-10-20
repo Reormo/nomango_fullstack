@@ -18,9 +18,15 @@
 .v15-past-empty button{min-height:42px;border:0;border-radius:10px;background:var(--color-primary);color:var(--color-on-primary);padding:9px 14px;font:inherit;font-weight:700;cursor:pointer}
 .v15-past-info{margin:0 0 14px;padding:11px 12px;border:1px solid var(--color-border);border-radius:10px;color:var(--color-text-muted);font-size:13px}
 .v15-past-info button{border:0;background:none;color:var(--color-accent-text);font:inherit;font-weight:800;cursor:pointer}
-.v15-past-page .v15-hidden-section{margin-top:24px}
-.v15-past-page .v15-hidden-toggle{width:100%;display:flex;justify-content:space-between;border:0;border-bottom:1px solid var(--color-border);padding:12px 2px;background:none;color:var(--color-text-muted);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
-.v15-past-page .v15-hidden-list{list-style:none;padding:6px 0;margin:0}
-.v15-past-page .v15-hidden-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 2px;font-size:12px}
-.v15-past-page .v15-hidden-list button{border:0;background:var(--color-accent-soft);padding:9px 11px;border-radius:8px;color:var(--color-accent-text);font:inherit;font-size:11px;font-weight:700;cursor:pointer}
 .v15-past-back-nav button:focus-visible,.v15-past-page button:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
+
+/* Past stays in the global fixed header/footer shell. Single torn ticket, no stub. */
+.v15-past-page{max-width:520px;padding:24px 20px calc(116px + env(safe-area-inset-bottom,0px))}
+.v15-past-header{margin-bottom:21px}
+.v15-past-header h1{font-size:25px;letter-spacing:-.5px}
+.v15-past-header>p:last-child{font-size:12px}
+.v15-past-back-nav{margin-bottom:26px}
+.v15-past-back-nav button{min-height:51px;border-radius:14px;background:var(--color-surface-muted)}
+.v15-past-year{margin-bottom:25px}
+.v15-past-cards{gap:11px}
+@media(max-width:360px){.v15-past-page{padding-left:15px;padding-right:15px}}

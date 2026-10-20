@@ -164,3 +164,24 @@
 
 **Supersedes**
 - None
+
+### 2026-10-20 — V15.1 ticket layout and actual itinerary removal
+
+**Status:** APPROVED
+
+**Decision**
+- Implement the user-approved two-screen travel ticket wireframe, retain shared global fixed navigation/header, visually unify nearby/upcoming passes, and use clipped take-off animation only for upcoming tickets (obey reduced-motion).
+- On past tickets, remove the right-hand detachable stub and draw a torn single-ticket edge; keep the open action and an unobtrusive delete button.
+- Supersede previous V15 browser-local hide: the user explicitly requested *permanent* trip deletion rather than hiding. Invoke the existing authenticated owned-trip DELETE API only after irreversible deletion confirmation; never auto-retry ambiguous deletion errors. Display errors and retain the card if the request did not confirm success.
+
+**Reason**
+- Compact ticket-based information hierarchy matches the approved wireframe; explicit irreversible deletion better matches the user's desired semantics.
+
+**Impact**
+- This changes UI behavior but not server API/DB schema. Actual deleted trip/linked records cannot be restored. Existing local hide records are no longer read by either page.
+
+**Approved By / Evidence**
+- User's approved wireframe and follow-up motion/torn-ticket request; user explicitly rejected hidden-only removal.
+
+**Supersedes**
+- 2026-10-20 V15 client-local list hiding decision, only its deletion behavior.

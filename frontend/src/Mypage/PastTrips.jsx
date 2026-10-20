@@ -1,8 +1,8 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import useReadQuery from "../utils/useReadQuery";
 import useSessionKey from "../utils/useSessionKey";
-import useHiddenTripList from "../utils/useHiddenTripList";
+import useTripDeletion from "../utils/useTripDeletion";
 import { getAuthSnapshot } from "../utils/authState";
 import { getTripsApi } from "../api/tripApi";
 import TripListCard from "../components/TripListCard";
@@ -21,15 +21,17 @@ const formatDate = value => /^\d{4}-\d{2}-\d{2}$/.test(String(value || ""))
 export default function PastTrips() {
   const navigate = useNavigate();
   const account = useSessionKey();
-  const hidden = useHiddenTripList(account);
-  const [notice, setNotice] = useState("");
-  const [showHidden, setShowHidden] = useState(false);
+  const [deletedIds, setDeletedIds] = useState([]);
   const query = useReadQuery(account + ":past-trips",
     signal => getTripsApi({ signal }), account !== "anonymous",
     () => getAuthSnapshot().accountKey === account);
+  const { deleteTrip, pendingId, notice } = useTripDeletion(account, id => {
+    setDeletedIds(previous => [...new Set([...previous, id])]);
+    void query.retry();
+  });
+  useEffect(() => { setDeletedIds([]); }, [account]);
   const allPastTrips = useMemo(() => query.data ? getPastTrips(query.data) : [], [query.data]);
-  const visibleTrips = allPastTrips.filter(trip => !hidden.hiddenIds.includes(String(trip.id)));
-  const hiddenTrips = allPastTrips.filter(trip => hidden.hiddenIds.includes(String(trip.id)));
+  const visibleTrips = allPastTrips.filter(trip => !deletedIds.includes(String(trip.id)));
   const byYear = visibleTrips.reduce((groups, trip) => {
     const year = String(trip.endDate).slice(0,4);
     if (!groups.has(year)) groups.set(year, []);
@@ -37,15 +39,6 @@ export default function PastTrips() {
     return groups;
   }, new Map());
 
-  const hideTrip = trip => {
-    if (!window.confirm("'" + (trip.title || "여행 일정") + "' 일정을 목록에서 삭제할까요?\n실제 여행 데이터는 삭제되지 않으며, 이 브라우저의 목록에서만 숨겨집니다.")) return;
-    setNotice(hidden.hide(trip.id) ? "목록에서 숨겼어요. 아래에서 다시 표시할 수 있어요."
-      : "목록을 변경하지 못했어요. 브라우저 저장 공간을 확인해 주세요.");
-  };
-  const restoreTrip = trip => {
-    setNotice(hidden.restore(trip.id) ? "일정을 목록에 다시 표시했어요."
-      : "일정을 다시 표시하지 못했어요.");
-  };
   const openTrip = trip => {
     navigate("/route-result?id=" + encodeURIComponent(trip.id), {
       state: { routeId: trip.id, tripId: trip.id, scheduleId: trip.id },
@@ -83,20 +76,11 @@ export default function PastTrips() {
           <TripListCard key={trip.id} past
             trip={{ ...trip, location: trip.destination || "여행지 미정",
               dday: "지난 일정", dateText: formatDate(trip.startDate) + " ~ " + formatDate(trip.endDate) }}
-            onOpen={openTrip} onHide={hideTrip} />)}
+            onOpen={openTrip} onDelete={deleteTrip} deleting={pendingId === String(trip.id)} />)}
         </div>
       </section>)}
     </section>}
 
-    {hiddenTrips.length > 0 && <section className="v15-hidden-section">
-      <button type="button" className="v15-hidden-toggle" aria-expanded={showHidden}
-        onClick={() => setShowHidden(value => !value)}>
-        {"숨긴 일정 관리 (" + hiddenTrips.length + "개)"} <span aria-hidden="true">{showHidden ? "⌃" : "⌄"}</span>
-      </button>
-      {showHidden && <ul className="v15-hidden-list">{hiddenTrips.map(trip =>
-        <li key={trip.id}><span>{trip.title || "여행 일정"}</span>
-          <button type="button" onClick={() => restoreTrip(trip)}>{(trip.title || "여행 일정") + " 다시 표시"}</button>
-        </li>)}</ul>}
-    </section>}
+
   </main>;
 }

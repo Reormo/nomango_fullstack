@@ -10,11 +10,11 @@ test("past trips are based on completed dates, sorted newest first", () => {
 });
 
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import PastTrips from "./PastTrips";
-import { getTripsApi } from "../api/tripApi";
-jest.mock("../api/tripApi", () => ({ getTripsApi: jest.fn() }));
+import { getTripsApi, deleteTripApi } from "../api/tripApi";
+jest.mock("../api/tripApi", () => ({ getTripsApi: jest.fn(), deleteTripApi: jest.fn() }));
 jest.mock("../utils/useSessionKey", () => ({ __esModule: true, default: () => "account:test" }));
 jest.mock("../utils/authState", () => ({ getAuthSnapshot: () => ({ accountKey: "account:test" }) }));
 const setupPage = () => render(<MemoryRouter initialEntries={["/mypage/past-trips"]}>
@@ -40,17 +40,21 @@ test("past trips group by completion year and link back to upcoming", async () =
   fireEvent.click(screen.getByRole("button", { name: "내 여행 일정으로 돌아가기" }));
   expect(screen.getByText("일정 화면 도착")).toBeInTheDocument();
 });
-test("hiding an old itinerary preserves it on the server and offers restore", async () => {
+test("old ticket calls permanent DELETE only after confirmation", async () => {
   getTripsApi.mockResolvedValue([
     { id: 41, title: "부산 지난 여행", destination: "부산", startDate: "2025-03-01", endDate: "2025-03-03" },
   ]);
+  deleteTripApi.mockResolvedValue({});
   setupPage();
   const confirm = jest.spyOn(window, "confirm").mockReturnValue(true);
   try {
-    fireEvent.click(await screen.findByRole("button", { name: "부산 지난 여행 목록에서 삭제" }));
-    expect(screen.queryByRole("button", { name: "부산 지난 여행 일정 보기" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /숨긴 일정 관리/ }));
-    fireEvent.click(screen.getByRole("button", { name: "부산 지난 여행 다시 표시" }));
-    expect(screen.getByRole("button", { name: "부산 지난 여행 일정 보기" })).toBeInTheDocument();
+    const button = await screen.findByRole("button", { name: "부산 지난 여행 영구 삭제" });
+    const card = button.closest(".v15-trip-card");
+    expect(card).toHaveClass("is-past");
+    expect(card.querySelector(".v15-ticket-flight-zone")).toBeNull();
+    fireEvent.click(button);
+    await waitFor(() => expect(deleteTripApi).toHaveBeenCalledWith(41));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "부산 지난 여행 일정 보기" })).not.toBeInTheDocument());
+    expect(screen.queryByRole("button", { name: /숨긴 일정 관리/ })).not.toBeInTheDocument();
   } finally { confirm.mockRestore(); }
 });

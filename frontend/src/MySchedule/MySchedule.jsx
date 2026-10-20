@@ -6,7 +6,7 @@ import "./MySchedule.css";
 import { getTripsApi } from "../api/tripApi";
 import useSessionKey from "../utils/useSessionKey";
 import { getAuthSnapshot } from "../utils/authState";
-import useHiddenTripList from "../utils/useHiddenTripList";
+import useTripDeletion from "../utils/useTripDeletion";
 import TripListCard from "../components/TripListCard";
 
 const isValidDate = (date) =>
@@ -284,13 +284,13 @@ function MySchedule() {
   const navigate = useNavigate();
   const account = useSessionKey();
   const currentAccount = useRef(account); currentAccount.current = account;
-  const hidden = useHiddenTripList(account);
 
   const [scheduleList, setScheduleList] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
-  const [notice, setNotice] = useState("");
-  const [showHidden, setShowHidden] = useState(false);
+  const { deleteTrip, pendingId, notice } = useTripDeletion(account, id => {
+    setScheduleList(previous => previous.filter(trip => String(trip.id) !== id));
+  });
   const requestRef = useRef(null);
   const mountedRef = useRef(false);
 
@@ -330,7 +330,7 @@ function MySchedule() {
   }, [account]);
 
   useEffect(() => {
-    setScheduleList([]); setErrorMessage(""); setNotice("");
+    setScheduleList([]); setErrorMessage("");
     mountedRef.current = true;
     void loadSchedules();
     return () => {
@@ -346,22 +346,18 @@ function MySchedule() {
     return () => window.removeEventListener("focus", handleFocus);
   }, [loadSchedules]);
 
-  const { currentTrips, futureTrips, undatedTrips, hiddenCurrentTrips } = useMemo(() => {
+  const { currentTrips, futureTrips, undatedTrips } = useMemo(() => {
     const today = normalizeDateOnly(new Date())?.getTime() || 0;
-    const active = [], future = [], undated = [], concealed = [];
+    const active = [], future = [], undated = [];
     scheduleList.forEach(trip => {
       if (trip.endTime && trip.endTime < today) return;
-      if (hidden.hiddenIds.includes(String(trip.id))) { concealed.push(trip); return; }
       if (!trip.startTime || !trip.endTime) { undated.push(trip); return; }
-      if (trip.startTime <= today) active.push(trip);
-      else future.push(trip);
+      if (trip.startTime <= today) active.push(trip); else future.push(trip);
     });
     active.sort((a,b) => a.endTime - b.endTime || a.id.localeCompare(b.id));
     future.sort((a,b) => a.startTime - b.startTime || a.id.localeCompare(b.id));
-    concealed.sort((a,b) => a.startTime - b.startTime);
-    return { currentTrips: active, futureTrips: future, undatedTrips: undated,
-      hiddenCurrentTrips: concealed };
-  }, [scheduleList, hidden.hiddenIds]);
+    return { currentTrips: active, futureTrips: future, undatedTrips: undated };
+  }, [scheduleList]);
 
   const featured = currentTrips[0] || futureTrips[0] || null;
   const rest = [...currentTrips, ...futureTrips].filter(trip => trip.id !== featured?.id);
@@ -371,16 +367,6 @@ function MySchedule() {
       state: { routeId, tripId: routeId, scheduleId: trip.id, savedRoute: trip.route },
     });
   };
-  const hideTrip = trip => {
-    if (!window.confirm("'" + trip.title + "' 일정을 목록에서 삭제할까요?\n실제 여행 데이터는 삭제되지 않으며, 이 브라우저의 목록에서만 숨겨집니다.")) return;
-    setNotice(hidden.hide(trip.id) ? "목록에서 숨겼어요. 아래에서 다시 표시할 수 있어요."
-      : "목록을 변경하지 못했어요. 브라우저 저장 공간을 확인해 주세요.");
-  };
-  const restoreTrip = trip => {
-    setNotice(hidden.restore(trip.id) ? "일정을 목록에 다시 표시했어요."
-      : "일정을 다시 표시하지 못했어요.");
-  };
-
   return <main className="my-schedule-page">
     <header className="v15-schedule-heading">
       <div><p className="v15-schedule-eyebrow">MY TRIPS</p>
@@ -402,13 +388,13 @@ function MySchedule() {
 
     {featured && <section className="v15-schedule-featured" aria-label="가장 가까운 여행">
       <div className="v15-schedule-section-title"><h2>가장 가까운 여행</h2></div>
-      <TripListCard trip={featured} featured onOpen={openTrip} onHide={hideTrip} />
+      <TripListCard trip={featured} featured onOpen={openTrip} onDelete={deleteTrip} deleting={pendingId === String(featured.id)} />
     </section>}
 
     {rest.length > 0 && <section className="v15-schedule-other" aria-label="다른 여행 목록">
       <div className="v15-schedule-section-title"><h2>다가오는 여행</h2><span>{rest.length}개</span></div>
       <div className="v15-schedule-cards">{rest.map(trip =>
-        <TripListCard key={trip.id} trip={trip} onOpen={openTrip} onHide={hideTrip} />)}
+        <TripListCard key={trip.id} trip={trip} onOpen={openTrip} onDelete={deleteTrip} deleting={pendingId === String(trip.id)} />)}
       </div>
     </section>}
 
@@ -416,7 +402,7 @@ function MySchedule() {
       <div className="v15-schedule-section-title"><h2>날짜 확인 필요</h2><span>{undatedTrips.length}개</span></div>
       <p className="v15-schedule-substatus">저장된 날짜가 확인되지 않은 일정을 표시합니다.</p>
       <div className="v15-schedule-cards">{undatedTrips.map(trip =>
-        <TripListCard key={trip.id} trip={trip} onOpen={openTrip} onHide={hideTrip} />)}
+        <TripListCard key={trip.id} trip={trip} onOpen={openTrip} onDelete={deleteTrip} deleting={pendingId === String(trip.id)} />)}
       </div>
     </section>}
 
@@ -427,17 +413,6 @@ function MySchedule() {
         <p>저장된 일정이 없습니다.</p>
         <button type="button" onClick={() => navigate("/route-create")}>새 여행 계획하기</button>
       </section>}
-
-    {hiddenCurrentTrips.length > 0 && <section className="v15-hidden-section">
-      <button type="button" className="v15-hidden-toggle" aria-expanded={showHidden}
-        onClick={() => setShowHidden(value => !value)}>
-        {"숨긴 일정 관리 (" + hiddenCurrentTrips.length + "개)"} <span aria-hidden="true">{showHidden ? "⌃" : "⌄"}</span>
-      </button>
-      {showHidden && <ul className="v15-hidden-list">{hiddenCurrentTrips.map(trip =>
-        <li key={trip.id}><span>{trip.title}</span>
-          <button type="button" onClick={() => restoreTrip(trip)}>{trip.title + " 다시 표시"}</button>
-        </li>)}</ul>}
-    </section>}
 
     <nav className="v15-schedule-past-nav" aria-label="지난 여행 바로가기">
       <button type="button" onClick={() => navigate("/mypage/past-trips")}>
