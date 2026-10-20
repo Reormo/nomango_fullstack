@@ -22,6 +22,7 @@ const data = (trip = shortTrip, entries = places, timelines = {}) => ({
 const Locator = () => { const location = useLocation(); return <output>{location.pathname + location.search}</output>; };
 const mount = () => render(<MemoryRouter initialEntries={["/route-result?id=12"]}><Routes>
   <Route path="/route-result" element={<><TripDetailPage/><Locator/></>}/>
+  <Route path="/route-optimize" element={<Locator/>}/>
 </Routes></MemoryRouter>);
 beforeEach(() => {
   jest.clearAllMocks();
@@ -64,46 +65,19 @@ test("long trip defaults to horizontal day button navigation, and user can switc
   fireEvent.click(screen.getByRole("button", { name: "목록형" }));
   expect(screen.getAllByRole("heading", { name: /일차/ })).toHaveLength(15);
 });
-test("new empty trip does not invent map/place data, but keeps CTA visible", () => {
+test("new empty trip keeps CTA and moves to optimization screen without writing", () => {
   useTripResult.mockImplementation(() => data(shortTrip, []));
   mount();
   expect(screen.getAllByText("아직 추가된 장소가 없어요.")).toHaveLength(4);
-  expect(screen.queryByRole("img", { name: /지도/ })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "경로 최적화" }));
-  expect(screen.getByText(/장소를 두 곳 이상 추가하고/)).toBeInTheDocument();
+  expect(screen.getByText("/route-optimize?id=12&day=1")).toBeInTheDocument();
   expect(optimizeTripDayApi).not.toHaveBeenCalled();
 });
-test("optimization requires a confirmation and validates saved server place order", async () => {
-  const trip = { ...shortTrip, latitude: 34.7, longitude: 135.5 };
-  useTripResult.mockImplementation(() => data(trip));
-  optimizeTripDayApi.mockResolvedValue(places);
-  getTripPlacesApi.mockResolvedValue(places);
-  const confirm = jest.spyOn(window, "confirm").mockReturnValue(true);
-  try {
-    mount();
-    fireEvent.click(screen.getByRole("button", { name: "경로 최적화" }));
-    fireEvent.click(screen.getByRole("button", { name: "선택한 일차 최적화" }));
-    await waitFor(() => expect(optimizeTripDayApi).toHaveBeenCalledTimes(1));
-    expect(optimizeTripDayApi).toHaveBeenCalledWith({ tripId: "12", day: 1 });
-    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
-    expect(screen.getByText("1일차 경로를 최적화했어요.")).toBeInTheDocument();
-  } finally { confirm.mockRestore(); }
-});
-test("uncertain optimization never retries the POST automatically", async () => {
-  const trip = { ...shortTrip, latitude: 34.7, longitude: 135.5 };
-  useTripResult.mockImplementation(() => data(trip));
-  optimizeTripDayApi.mockRejectedValueOnce({ response: { status: 500 } });
-  const confirm = jest.spyOn(window, "confirm").mockReturnValue(true);
-  try {
-    mount();
-    fireEvent.click(screen.getByRole("button", { name: "경로 최적화" }));
-    fireEvent.click(screen.getByRole("button", { name: "선택한 일차 최적화" }));
-    expect(await screen.findByText(/최적화 적용 여부를 확인하지 못했어요/)).toBeInTheDocument();
-    expect(optimizeTripDayApi).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole("button", { name: "일정 다시 조회" }));
-    expect(reload).toHaveBeenCalledTimes(1);
-    expect(optimizeTripDayApi).toHaveBeenCalledTimes(1);
-  } finally { confirm.mockRestore(); }
+test("optimization opens dedicated route without calling mutating backend optimize endpoint", () => {
+  mount();
+  fireEvent.click(screen.getByRole("button", { name: "경로 최적화" }));
+  expect(screen.getByText("/route-optimize?id=12&day=1")).toBeInTheDocument();
+  expect(optimizeTripDayApi).not.toHaveBeenCalled();
 });
 test("missing trip id does not reveal fake content", () => {
   useTripResult.mockImplementation(() => ({ status:"invalid", error:"유효한 일정 ID가 필요합니다.", places: [], trip:null, timelines:{} }));
@@ -112,6 +86,26 @@ test("missing trip id does not reveal fake content", () => {
   expect(screen.queryByRole("button",{name:"경로 최적화"})).not.toBeInTheDocument();
 });
 
+test("optimized preview stays separate from server itinerary and enables adjacent compact switches", () => {
+  window.localStorage.clear();
+  const { saveOptimizedDay } = require("./tripOptimizationVersionStore");
+  const stored = saveOptimizedDay(12, "account:test", places, 1, {
+    order: ["2","1"],
+    rows: [{ type: "place", id: "2", name: "도톤보리", time: 660 },
+      { type: "place", id: "1", name: "오사카성", time: 720 }],
+    warnings: [],
+  });
+  expect(stored).toBe(true);
+  try {
+    mount();
+    expect(screen.getByRole("group", { name: "일정 버전 전환" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "목록형" })).toHaveAttribute("aria-pressed", "true");
+    const day = screen.getByRole("region", { name: "1일차 일정" });
+    expect(within(day).getAllByText(/도톤보리|오사카성/)[0]).toHaveTextContent("도톤보리");
+    fireEvent.click(screen.getByRole("button", { name: "직접 만든 일정" }));
+    expect(within(day).getAllByText(/도톤보리|오사카성/)[0]).toHaveTextContent("오사카성");
+  } finally { window.localStorage.clear(); }
+});
 test("day card adds a per-day plus and displays the count beside the date", () => {
   mount();
   const day = screen.getByRole("region", { name: "1일차 일정" });
