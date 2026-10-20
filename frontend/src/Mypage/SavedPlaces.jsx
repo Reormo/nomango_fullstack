@@ -12,6 +12,7 @@ import usePlaceSaving from "../utils/usePlaceSaving";
 import PlaceSavingFeedback, { PlaceSaveModal } from "../components/PlaceSavingFeedback";
 import PlaceExploreCard from "../components/PlaceExploreCard";
 import PlacePhoto from "../components/PlacePhoto";
+import { getPlacePhoto } from "../data/placePhotos";
 import { getPlaceEngagementApi } from "../api/placeEngagementApi";
 import { getPlaceCategoryLabel } from "../utils/placeCategory";
 
@@ -442,7 +443,7 @@ function SavedPlacesContent() {
                   checked={selectedIds.includes(place.placeId)}
                   onChange={()=>toggleSelected(place.placeId)} />
                 <span className="v14-saved-select-photo">
-                  <PlacePhoto place={place} src={place.image} alt="" />
+                  <PlacePhoto place={place} src={place.imageUrl || place.thumbnailUrl || place.image || place.imgUrl || place.photo || getPlacePhoto(place.name).image} alt="" />
                 </span>
                 <span className="v14-saved-select-copy">
                   <small>{place.region || "지역 미제공"} · {place.placeCategoryLabel}</small>
