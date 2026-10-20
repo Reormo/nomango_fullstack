@@ -41,7 +41,7 @@ describe("V12 personalized home and real rankings", () => {
     expect(screen.getByRole("button", { name: /여행 계획 시작하기/ })).toBeInTheDocument();
     expect(getTripsApi).not.toHaveBeenCalled();
     expect(await screen.findByRole("link", { name: "1위 오사카 여행지" })).toHaveAttribute("href", "/destinations/osaka");
-    expect(screen.getByText("지금 뜨는 핫한 장소")).toBeInTheDocument();
+    expect(screen.getByText("지금 가볼 만한 장소")).toBeInTheDocument();
     expect(screen.getByText("PLAN YOUR TRIP")).toBeInTheDocument();
     expect(screen.getByText("MY NEXT TRIP")).toBeInTheDocument();
     expect(screen.queryByText("여행지 둘러보기")).not.toBeInTheDocument();
@@ -115,17 +115,18 @@ describe("V12 personalized home and real rankings", () => {
     expect(rail).not.toHaveClass("is-dragging");
   });
 
-  it("keeps sample ranks distinguishable and provides draggable scrollbar controls", async () => {
+  it("shows all ten city numbers and clean recommendation rails without demo overlays", async () => {
     getHomeRankingsApi.mockResolvedValue({ windowDays: 30, cities: [], hotPlaces: [] });
     mount();
-    expect((await screen.findAllByText("샘플")).length).toBeGreaterThanOrEqual(8);
-    expect(screen.getAllByText("샘플 포함")).toHaveLength(2);
-    expect(screen.getByRole("link", { name: "샘플 오사카 여행지" })).toHaveAttribute("href", "/destinations/osaka");
+    expect(await screen.findByRole("link", { name: "1위 오사카 여행지" })).toHaveAttribute("href", "/destinations/osaka");
+    expect(screen.getAllByText(/^\\d+위$/)).toHaveLength(10);
+    expect(screen.queryByText("샘플")).not.toBeInTheDocument();
+    expect(screen.queryByText("샘플 포함")).not.toBeInTheDocument();
     expect(screen.getByLabelText("인기 도시 순위 가로 스크롤").children).toHaveLength(10);
     expect(screen.getByLabelText("최근 인기 장소 자동 순환 가로 스크롤").querySelectorAll(".home-hot-card")).toHaveLength(21);
     expect(screen.queryByRole("button", { name: /상세 보기/ })).not.toBeInTheDocument();
     expect(screen.getByRole("slider", { name: "인기 도시 가로 이동" })).toBeInTheDocument();
-    expect(screen.queryByText("1위")).not.toBeInTheDocument();
+    expect(screen.getByText("1위")).toBeInTheDocument();
     expect(screen.getByRole("slider", { name: "지금 뜨는 장소 가로 이동" })).toBeInTheDocument();
     expect(screen.queryByText("디자인 미리보기 · 예시 순서")).not.toBeInTheDocument();
   });
@@ -137,24 +138,24 @@ describe("V12 personalized home and real rankings", () => {
     expect(within(rail).getAllByRole("button", { name: "2위 도톤보리 상세 보기" })).toHaveLength(1);
     expect(rail.querySelectorAll(".home-hot-card")).toHaveLength(21);
     expect(rail.querySelectorAll(".home-hot-demo-card")).toHaveLength(15);
-    expect(within(rail).getAllByText("샘플 · 실제 순위 아님").length).toBe(15);
+    expect(within(rail).queryByText("샘플 · 실제 순위 아님")).not.toBeInTheDocument();
     expect(rail.querySelector(".home-hot-rank")).toBeNull();
     expect(rail).toHaveAttribute("aria-label", "최근 인기 장소 자동 순환 가로 스크롤");
   });
 
-  it("preserves real rankings while showing separately labelled missing sample cards", async () => {
+  it("preserves real ranked destinations while filling spare city slots with editorial suggestions", async () => {
     mount();
     const cityRail = await screen.findByLabelText("인기 도시 순위 가로 스크롤");
     expect(cityRail.children).toHaveLength(10);
     expect(within(cityRail).getByRole("link", { name: "1위 오사카 여행지" })).toBeInTheDocument();
     expect(cityRail.querySelectorAll(".home-city-demo-tile")).toHaveLength(8);
-    expect(screen.getAllByText("샘플 포함")).toHaveLength(2);
+    expect(screen.queryByText("샘플 포함")).not.toBeInTheDocument();
   });
 
-  it("keeps the sample rails while allowing retry after network failure", async () => {
+  it("keeps the fallback rails while allowing retry after network failure", async () => {
     getHomeRankingsApi.mockRejectedValueOnce(new Error("unavailable"));
     mount();
-    expect((await screen.findAllByText("샘플")).length).toBeGreaterThanOrEqual(8);
+    expect(await screen.findByRole("link", { name: "1위 오사카 여행지" })).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "다시 조회" })).toHaveLength(2);
     fireEvent.click(screen.getAllByRole("button", { name: "다시 조회" })[0]);
     await waitFor(() => expect(getHomeRankingsApi).toHaveBeenCalledTimes(2));
@@ -206,7 +207,10 @@ test("ticket perforations use a real two-sided alpha mask instead of fake colore
   expect(css).toContain("filter:drop-shadow(2px 5px 5px");
   expect(css).toContain(".home-boarding-pass-shape::before");
   // Notch outline now matches the one-pixel ticket border and dragging never selects text.
-  expect(css).toContain("#cadce7 11.9px 12.65px");
+  expect(css).toContain("#cadce7 12px 13px");
+  expect(css).toContain("--home-notch-center: calc(100% - 49px)");
+  expect(css).toContain("scroll-snap-align:center");
+  expect(css).toContain("margin-inline:auto");
   expect(css).toContain("-webkit-user-select:none;user-select:none");
   expect(css).toContain(".home-trip-rail.home-single-rail { justify-content:center; }");
   expect(css).toContain("box-shadow:none; filter:none");

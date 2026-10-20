@@ -122,13 +122,11 @@ function CityTile({ city, rank }) {
   const photo = getDestinationHero(city.code) || city.previewPhoto;
   return <article className={`home-city-tile ${city.isPreview ? "home-city-demo-tile" : ""}`}>
     <Link to={`/destinations/${encodeURIComponent(city.code)}`} className="home-city-link"
-      aria-label={city.isPreview ? `샘플 ${city.name} 여행지` : `${rank}위 ${city.name} 여행지` }>
+      aria-label={`${rank}위 ${city.name} 여행지`}>
       <div className="home-city-photo">
         {photo?.src && !photoFailed ? <img src={photo.src} alt="" loading="lazy" decoding="async"
           onError={() => setPhotoFailed(true)} /> : <span aria-hidden="true">{city.name.slice(0, 1)}</span>}
-        <span className={`home-rank-badge ${city.isPreview ? "home-rank-badge--sample" : ""}`}>
-          {city.isPreview ? "샘플" : `${rank}위`}
-        </span>
+        <span className="home-rank-badge">{rank}위</span>
       </div>
       <strong>{city.name}</strong>
       <small>{city.countryName}</small>
@@ -139,8 +137,8 @@ function CityTile({ city, rank }) {
 }
 
 function CityRanking({ cities = [], status, retry, forceDemo = false }) {
-  // Show real ranks first; fill any missing cards with clearly labelled visual samples.
-  // Samples are never counted as genuine trip activity or inserted into the database.
+  // Preserve genuine API ordering. Fill spare visual slots with editorial city suggestions,
+  // never add their example counts to API rankings or claim the suggestions are measured popularity.
   const samples = forceDemo || status !== "loading"
     ? previewCities.filter(sample => !cities.some(city => city.code === sample.code))
         .slice(0, forceDemo ? 10 : Math.max(0, 10 - cities.length)) : [];
@@ -149,7 +147,7 @@ function CityRanking({ cities = [], status, retry, forceDemo = false }) {
   const carousel = useHomeCarousel(visibleCities.length);
   return <section className="home-rank-section" aria-labelledby="home-city-ranking-title">
     <div className="home-v12-heading"><div><p className="home-v12-eyebrow">CITY RANKING</p>
-      <h2 id="home-city-ranking-title">인기 여행 도시 TOP 10 {hasSamples && <span className="home-sample-tag">샘플 포함</span>}</h2></div>
+      <h2 id="home-city-ranking-title">{hasSamples ? "여행 도시 TOP 10" : "인기 여행 도시 TOP 10"}</h2></div>
       {status === "error" && <button type="button" className="home-text-action" onClick={retry}>다시 조회</button>}</div>
     {status === "loading" && <p className="home-rank-empty" role="status">도시 순위를 불러오는 중...</p>}
     {visibleCities.length > 0 && <div className="home-rail-wrap">
@@ -168,7 +166,7 @@ function HotPlaceTile({ item, rank, duplicate = false }) {
     <PlacePhoto place={place} src={place.imageUrl} alt={item.name} className="home-hot-photo" />
     <div className="home-hot-shade" aria-hidden="true" />
     <div className="home-hot-caption"><span>{item.region || "여행 장소"}</span><strong>{item.name}</strong>
-      {isPreview ? <small className="home-hot-count">샘플 · 실제 순위 아님</small> : Number.isSafeInteger(item.engagementCount) &&
+      {!isPreview && Number.isSafeInteger(item.engagementCount) &&
         <small className="home-hot-count" aria-label={`최근 30일 좋아요 ${item.likeCount}개, 리뷰 ${item.reviewCount}개`}>
           30일 활동 {item.engagementCount} · 좋아요 {item.likeCount} / 리뷰 {item.reviewCount}
         </small>}
@@ -193,7 +191,7 @@ function HotPlaceRanking({ places = [], status, retry, forceDemo = false }) {
   const repeated = isLoop ? [...visiblePlaces, ...visiblePlaces, ...visiblePlaces] : visiblePlaces;
   return <section className="home-rank-section home-hot-section" aria-labelledby="home-hot-ranking-title">
     <div className="home-v12-heading"><div><p className="home-v12-eyebrow">TRENDING NOW</p>
-      <h2 id="home-hot-ranking-title">지금 뜨는 핫한 장소 {hasSamples && <span className="home-sample-tag">샘플 포함</span>}</h2></div>
+      <h2 id="home-hot-ranking-title">{hasSamples ? "지금 가볼 만한 장소" : "지금 뜨는 핫한 장소"}</h2></div>
       {status === "error" && <button type="button" className="home-text-action" onClick={retry}>다시 조회</button>}</div>
     {status === "loading" && <p className="home-rank-empty" role="status">인기 장소를 불러오는 중...</p>}
     {visiblePlaces.length > 0 && <div className="home-rail-wrap">

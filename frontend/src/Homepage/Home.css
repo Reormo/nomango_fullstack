@@ -426,10 +426,6 @@ html[data-theme="dark"] .travel-list {
 .home-rail-slider input[type="range"]:focus-visible::-moz-range-thumb,
 .home-rail-slider input[type="range"]:active::-moz-range-thumb { opacity:.9; }
 .home-rail-slider input[type="range"]:focus-visible { outline:2px solid var(--color-focus); outline-offset:2px; border-radius:999px; }
-.home-sample-tag { display:inline-flex; align-items:center; vertical-align:middle; margin-left:5px;
-  padding:3px 5px; font-size:9px; font-weight:600; border-radius:5px; border:1px solid var(--color-border);
-  color:var(--color-text-muted); background:var(--color-surface); letter-spacing:0;
-}
 .home-v12-rail > * { scroll-snap-align:start; }
 .home-trip-card { min-height:140px; flex:0 0 88%; padding:16px; display:flex; flex-direction:column; justify-content:space-between; background:var(--color-surface); border:1px solid var(--color-border); border-radius:19px; box-shadow:0 3px 12px var(--color-shadow); }
 .home-single-rail > * { flex-basis:100%; }
@@ -512,10 +508,12 @@ html[data-theme="dark"] .travel-list {
   filter:drop-shadow(2px 5px 5px rgba(24,52,76,.14));
 }
 .home-trip-rail.home-single-rail { justify-content:center; }
-.home-trip-rail.home-single-rail > .home-boarding-pass-shadow { flex:0 0 min(88%, 440px); max-width:100%; }
+.home-trip-rail.home-single-rail > .home-boarding-pass-shadow {
+  flex:0 0 100%; width:100%; max-width:440px; margin-inline:auto;
+}
 .home-pass-main { flex:1; padding-bottom:14px; }
 .home-pass-main .home-trip-destination { display:block; margin-top:8px; }
-.home-pass-bottom { min-height:47px; display:flex; justify-content:space-between; gap:8px; align-items:center; padding:12px 16px; }
+.home-pass-bottom { height:48px; min-height:48px; flex:0 0 48px; display:flex; justify-content:space-between; gap:8px; align-items:center; padding:9px 16px; }
 .home-pass-bottom .home-trip-continue { min-height:24px; align-self:center; display:flex; align-items:center; }
 .home-v12 .home-quick-section .home-section-heading .home-v12-eyebrow { margin:0 0 4px; color:var(--color-accent-text); font-size:10px; font-weight:800; letter-spacing:1.2px; }
 .home-preview-note { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 9px; margin:0 0 14px; font-size:11px; color:var(--color-text-muted); line-height:1.5; }
@@ -526,14 +524,15 @@ html[data-theme="dark"] .travel-list {
 .home-hot-demo-credit:focus-visible { outline:2px solid white; outline-offset:2px; }
 @media(max-width:390px) { .home-ticket-bottom-label { font-size:9px; letter-spacing:.4px; } .home-ticket-bottom .home-primary-action { font-size:11px; } }
 
-/* True transparent cutouts: mask the ticket itself instead of painting fake circles. */
+/* Both cutouts and their outlines share the same centre, radius and footer baseline. */
 .home-boarding-pass-shape {
+  --home-notch-center: calc(100% - 49px);
   -webkit-mask-image:
-    radial-gradient(circle 12px at 0 calc(100% - 48px), transparent 0 11.5px, #000 12.5px),
-    radial-gradient(circle 12px at 100% calc(100% - 48px), transparent 0 11.5px, #000 12.5px);
+    radial-gradient(circle at 0 var(--home-notch-center), transparent 0 11.45px, #000 12px),
+    radial-gradient(circle at 100% var(--home-notch-center), transparent 0 11.45px, #000 12px);
   mask-image:
-    radial-gradient(circle 12px at 0 calc(100% - 48px), transparent 0 11.5px, #000 12.5px),
-    radial-gradient(circle 12px at 100% calc(100% - 48px), transparent 0 11.5px, #000 12.5px);
+    radial-gradient(circle at 0 var(--home-notch-center), transparent 0 11.45px, #000 12px),
+    radial-gradient(circle at 100% var(--home-notch-center), transparent 0 11.45px, #000 12px);
   -webkit-mask-composite: source-in;
   mask-composite: intersect;
 }
@@ -552,14 +551,16 @@ html[data-theme="dark"] .travel-list {
   z-index: 4;
   pointer-events: none;
   background:
-    radial-gradient(circle at 0 calc(100% - 48px),
-      transparent 0 11.65px, #cadce7 11.9px 12.65px, transparent 12.85px),
-    radial-gradient(circle at 100% calc(100% - 48px),
-      transparent 0 11.5px, #9fbcca 12.05px 12.95px, transparent 13.1px);
+    radial-gradient(circle at 0 var(--home-notch-center),
+      transparent 0 11.85px, #cadce7 12px 13px, transparent 13.15px),
+    radial-gradient(circle at 100% var(--home-notch-center),
+      transparent 0 11.85px, #cadce7 12px 13px, transparent 13.15px);
 }
 
-/* Reserve vertical breathing room so the whole-ticket shadow is not cropped by the rail. */
-.home-trip-rail { padding:7px 2px 10px; }
+/* Symmetric gutters plus center snapping make the current pass visually centered. */
+.home-trip-rail { padding:7px 6% 10px; scroll-padding-inline:6%; }
+.home-trip-rail > .home-boarding-pass-shadow { scroll-snap-align:center; }
+.home-trip-rail.home-single-rail { scroll-snap-type:none; }
 
 
 /* Rails are swipe surfaces. Never select/drag their text or native photos when panning. */
@@ -567,7 +568,6 @@ html[data-theme="dark"] .travel-list {
 .home-v12-rail img{-webkit-user-drag:none}
 .home-v12-rail.is-dragging{scroll-snap-type:none !important;cursor:grabbing}
 .home-v12-rail.is-dragging *{cursor:grabbing}
-.home-city-demo-tile .home-rank-badge--sample{color:#fff;font-size:10px;font-weight:750;background:rgba(24,52,76,.78)}
 
 /* Pointer dragging complements keyboard-scrollable range sliders on desktop. */
 @media(hover:hover) and (pointer:fine){

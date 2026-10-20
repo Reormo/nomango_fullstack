@@ -221,8 +221,11 @@ function SavedPlacesContent() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [saving.favoriteStatus]);
   // Hook and dependencies are initialized before rendering any sort control.
+  // Keep the confirmed counts and cards mounted during the post-like refresh.
+  // Only the first load, without any previous counts, may block a sorted list.
+  const hasEngagement = Array.isArray(engagementQuery.data);
   const sortingUnavailable = activeSort !== "기본순" &&
-    placeIds.length > 0 && engagementQuery.status !== "success";
+    placeIds.length > 0 && !hasEngagement;
   const countsById = useMemo(() => {
     const counts = new Map();
     (engagementQuery.data || []).forEach(row => counts.set(String(row.placeId), row));
@@ -234,12 +237,12 @@ function SavedPlacesContent() {
       (category === "ALL" || place.placeCategory === category) &&
       (!q || [place.name, place.address, place.region].some(value =>
         String(value || "").toLocaleLowerCase("ko").includes(q))));
-    if (activeSort === "기본순" || engagementQuery.status !== "success") return rows;
+    if (activeSort === "기본순" || !hasEngagement) return rows;
     const field = activeSort === "좋아요순" ? "likeCount" : "reviewCount";
     return [...rows].sort((a,b) =>
       (countsById.get(String(b.placeId))?.[field] ?? -1) -
       (countsById.get(String(a.placeId))?.[field] ?? -1));
-  }, [openedFolderPlaces, category, term, activeSort, engagementQuery.status, countsById]);
+  }, [openedFolderPlaces, category, term, activeSort, hasEngagement, countsById]);
   const resetFolderView = () => {
     setActiveSort("기본순"); setTerm(""); setCategory("ALL");
     setSelectionMode(false); setSelectedIds([]);
@@ -484,7 +487,7 @@ function SavedPlacesContent() {
                 <PlaceExploreCard place={place} saving={saving}
                   confirmFavoriteRemoval={openedFolder.systemType === "FAVORITES"}
                   onDetail={handlePlaceClick} onSchedule={handleAddToSchedule}
-                  likeCount={engagementQuery.status==="success"
+                  likeCount={hasEngagement
                     ? countsById.get(String(place.placeId))?.likeCount : undefined} />
               </div>
               <label className="v14-saved-select-card" inert={!selectionMode}
@@ -533,6 +536,11 @@ function SavedPlacesContent() {
                 onChange={()=>toggleFolderSelected(folder.id)} />
             </label>
             <div className="v14-saved-folder">
+              <button type="button" className="v14-saved-folder-hit-area"
+                aria-label={`${folder.name} 폴더 카드 열기`}
+                onClick={()=>folderSelectionMode
+                  ? folder.systemType!=="FAVORITES" && !deleteFolderTask.blocked && toggleFolderSelected(folder.id)
+                  : openFolder(folder)} />
               <button type="button" className="v14-saved-folder-open"
                 aria-label={`${folder.name} 폴더 열기`}
                 onClick={()=>folderSelectionMode

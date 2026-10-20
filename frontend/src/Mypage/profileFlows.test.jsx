@@ -241,6 +241,15 @@ test("folder favorite state changes do not render expanding success banners", as
   expect(screen.getByText("좋아요를 변경하지 못했어요.")).toBeInTheDocument();
 });
 
+test("folder body opens from outside the narrow rename title", async () => {
+  api.get.mockImplementation(async url => ({ data: url === "/api/folders"
+    ? [{ id: 3, name: "일본 여행", count: 0 }] : [] }));
+  setup(<SavedPlaces />, "/saved-places");
+  fireEvent.click(await screen.findByRole("button", { name: "일본 여행 폴더 카드 열기" }));
+  expect(screen.getByTestId("location")).toHaveTextContent("/saved-places?folderId=3");
+  expect(screen.queryByRole("textbox", { name: "일본 여행 새 폴더 이름" })).not.toBeInTheDocument();
+});
+
 test("ordinary folders can be renamed, but favorites cannot", async () => {
   let folderName = "오사카 여행";
   api.get.mockImplementation(async url => ({data: url==="/api/folders"
