@@ -322,3 +322,12 @@
 - Frontend `npm run build`: **SUCCESS WITH WARNINGS** (ESLint React hook dependencies in App/DestinationExplore/useHomeCarousel/Detail/Search, old Browserslist db, Node fs.F_OK deprecation). Console error and React act warnings in otherwise passing Jest tests remain triage items, not additional failed tests.
 - Repaired the selector to locate the folder title and its containing folder-open button, with an assertion for the expected class; test title clarified. Source-only GitHub commit `ac30ed2`. The test suite has **NOT been rerun after this fix**; do not label 708/708 green until the user verifies.
 - Backend tests were **not included** in these logs, and the new `created_at` database migration is **NOT applied**. Backend `bootRun`/JPA schema updates and real 30-day scoring need separate preflight and verified backup.
+
+
+### V14 follow-up: user-verified frontend regression suite green (2026-10-20, 18:06 KST)
+- The user performed a fast-forward pull `50286d5..e83d570` on `feat/destination-place-model`. Only the targeted test selector and state document changed.
+- The focused `src/Mypage/profileFlows.test.jsx` Jest run finished **1/1 suite PASS, 27/27 tests PASS**. Folder entry now tests the exact folder-open button next to the separate rename pencil.
+- The user's subsequent full `npm test -- --watchAll=false --runInBand` completed **101/101 suites PASS and 708/708 tests PASS** in 37.089s. No Jest test failures remain at this revision.
+- Console contains `Request failed` logs from error-path tests and `act(...)` warnings (SavedPlacesContent, Search, ReviewWrite and suspended effects). These are quality-warning follow-ups, not failed tests.
+- The user's previous `npm run build` at `50286d5` succeeded with lint, Browserslist and Node deprecation warnings; it was not rerun for this docs/test-only change. No application runtime code changed in `ac30ed2` or `e83d570`.
+- **Latest backend Gradle suite, local DB migration and real 30-day ranking/booking/photo/browser verification are still pending**. No DB migration performed or approved. Preserve the last production-unverified state until authenticated browser and data checks complete.
