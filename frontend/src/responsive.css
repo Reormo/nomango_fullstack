@@ -216,8 +216,8 @@ button {
 /* 앱보다 큰 데스크톱 영역도 한 가지 캔버스 색으로 유지한다. */
 @media (min-width: 768px) {
   :root {
-    /* Reference capture keeps the vertical app at roughly 27% of the screen. */
-    --app-width: clamp(390px, 27.25vw, 560px);
+    /* The app and fixed bottom tabs expand together on tablet/desktop. */
+    --app-width: clamp(390px, 42vw, 720px);
     --page-max-width: var(--app-width);
     --page-gutter: clamp(16px, 1.118vw, 23px);
   }
