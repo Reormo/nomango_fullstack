@@ -30,6 +30,7 @@ import AdminAccessGuard from "./Admin/AdminAccessGuard";
 import useKeyboardRouteFocus from "./utils/useKeyboardRouteFocus";
 import getRouteBoundaryKey from "./utils/routeBoundaryKey";
 import getMainTabTransition from "./utils/mainTabTransition";
+import getSubpageTransition from "./utils/subpageTransition";
 
 // 관리자 전용 푸터
 import AdminFooter from "./Admin/AdminFooter/AdminFooter";
@@ -113,6 +114,7 @@ function Layout() {
   const navigationType = useNavigationType();
   useKeyboardRouteFocus(location.pathname, navigationType);
   const previousPathRef = useRef(null);
+  const previousSearchRef = useRef("");
   useLayoutEffect(() => { syncOnboardingTransitionRoute(location.pathname); }, [location.pathname, location.key]);
   useEffect(() => () => cancelOnboardingTransition(), []);
 
@@ -140,7 +142,8 @@ function Layout() {
 
   useEffect(() => {
     previousPathRef.current = pathname;
-  }, [pathname]);
+    previousSearchRef.current = location.search;
+  }, [pathname, location.search]);
 
   const hideFooterPaths = [
     "/",
@@ -163,16 +166,23 @@ function Layout() {
   const isDetailRoute = pathname === "/detail";
   // Hold the transition direction for the lifetime of a history entry.
   // Async reads, tab state or closing a popup must not cancel the slide mid-flight.
-  const { mainTabTransition, detailTransition } = useMemo(() => {
+  const { mainTabTransition, detailTransition, subpageTransition } = useMemo(() => {
     const previousRoute = previousPathRef.current;
+    const tab = getMainTabTransition(previousRoute, pathname);
     return {
-      mainTabTransition: getMainTabTransition(previousRoute, pathname),
+      mainTabTransition: tab,
+      subpageTransition: tab ? "" : getSubpageTransition(
+        previousRoute, pathname, previousSearchRef.current, location.search),
       detailTransition: isDetailRoute && previousRoute && previousRoute !== "/detail"
         ? "route-transition--detail-forward"
         : !isDetailRoute && previousRoute === "/detail"
           ? "route-transition--detail-backward" : "",
     };
-  }, [location.key, pathname, isDetailRoute]);
+  }, [location.key, pathname, location.search, isDetailRoute]);
+  // Only folderId identifies another full saved-places view. Search/filters do not.
+  const transitionKey = pathname === "/saved-places"
+    ? `${pathname}:${new URLSearchParams(location.search).get("folderId") || "list"}`
+    : pathname;
   const shouldShowAdminFooter = isAdminPage && hasAccessToken;
 
   // 로그인, 관리자 화면에서만 Header 숨김
@@ -192,8 +202,8 @@ function Layout() {
         }`}
       >
         <PageTransition
-          key={location.pathname}
-          className={`route-transition ${detailTransition} ${mainTabTransition} ${
+          key={transitionKey}
+          className={`route-transition ${detailTransition} ${mainTabTransition} ${subpageTransition} ${
             pathname === "/" || pathname.startsWith("/onboarding")
               ? `onboarding-route onboarding-route--${onboardingDirection}`
               : ""
