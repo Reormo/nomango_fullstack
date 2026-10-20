@@ -41,11 +41,11 @@ test("quick and careful modes do not call the mutating POST API", () => {
 test("stay time edit and travel input lead to detailed After and simple Before switch", () => {
   mount();
   fireEvent.click(screen.getByRole("button", { name: /꼼꼼한 최적화/ }));
-  fireEvent.click(screen.getByRole("button", { name: "수정" }));
+  fireEvent.click(screen.getAllByRole("button", { name: "수정" })[0]);
   expect(screen.getByText(/기본 60분/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "90분" }));
   expect(screen.getByText("예상 체류 90분")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "이동 시간 수정" }));
+  fireEvent.click(screen.getAllByRole("button", { name: "이동 시간 수정" })[0]);
   expect(screen.getByText(/현재 방문 순서에 해당하는 이동 시간/)).toBeInTheDocument();
   const input = screen.getAllByRole("spinbutton").find(e => /이동 시간/.test(e.getAttribute("aria-label")));
   fireEvent.change(input, { target: { value: "34" } }); fireEvent.blur(input);
