@@ -68,6 +68,7 @@ const TripDatePage = lazy(() => import("./RouteCreate/TripDatePage"));
 const TripRegionSelect = lazy(() => import("./RouteCreate/TripRegionSelect"));
 // V16.4 read-only itinerary detail; preserve legacy RouteResult source for later map migration.
 const TripDetailPage = lazy(() => import("./RouteResult/TripDetailPage"));
+const TripOptimizationPage = lazy(() => import("./RouteResult/TripOptimizationPage"));
 const Schedule = lazy(() => import("./Schedule/Schedule"));
 
 const Inquiry = lazy(() => import("./Mypage/Inquiry"));
@@ -253,6 +254,7 @@ function Layout() {
               <Route path="/detail" element={<Detail />} />
               <Route path="/detail/review" element={<ReviewWrite />} />
               <Route path="/route-result" element={<RequireAuth><TripDetailPage /></RequireAuth>} />
+              <Route path="/route-optimize" element={<RequireAuth><TripOptimizationPage /></RequireAuth>} />
               <Route path="/schedule" element={<RequireAuth><Schedule /></RequireAuth>} />
               <Route path="/popular-all" element={<PopularAll />} />
               <Route path="/my-schedule" element={<RequireAuth><MySchedule /></RequireAuth>} />
