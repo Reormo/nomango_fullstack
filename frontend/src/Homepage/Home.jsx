@@ -160,7 +160,12 @@ function HotPlaceTile({ item, rank, duplicate = false }) {
   return <article className={`home-hot-card ${isPreview ? "home-hot-demo-card" : ""}`} aria-hidden={duplicate ? true : undefined} inert={duplicate ? true : undefined}>
     <PlacePhoto place={place} src={place.imageUrl} alt={item.name} className="home-hot-photo" />
     <div className="home-hot-shade" aria-hidden="true" />
-    <div className="home-hot-caption"><span>{item.region || "여행 장소"}</span><strong>{item.name}</strong></div>
+    <div className="home-hot-caption"><span>{item.region || "여행 장소"}</span><strong>{item.name}</strong>
+      {Number.isSafeInteger(item.engagementCount) &&
+        <small className="home-hot-count" aria-label={`최근 30일 좋아요 ${item.likeCount}개, 리뷰 ${item.reviewCount}개`}>
+          30일 활동 {item.engagementCount} · 좋아요 {item.likeCount} / 리뷰 {item.reviewCount}
+        </small>}
+    </div>
     {!isPreview && <button className="home-hot-open" type="button" tabIndex={duplicate ? -1 : 0}
       aria-label={`${rank}위 ${item.name} 상세 보기`}
       onClick={() => navigate(`/detail?id=${encodeURIComponent(item.placeId)}&source=home`)} />}
@@ -232,7 +237,7 @@ export default function Home() {
         </button>
       </div>
     </section>
-    <CityRanking cities={rankData.cities} status={rankingsQuery.status} retry={rankingsQuery.retry} />
-    <HotPlaceRanking places={rankData.hotPlaces} status={rankingsQuery.status} retry={rankingsQuery.retry} />
+    <CityRanking cities={rankData.cities} status={rankingStatus} retry={rankingsQuery.retry} forceDemo={rankingsDemo} />
+    <HotPlaceRanking places={rankData.hotPlaces} status={rankingStatus} retry={rankingsQuery.retry} forceDemo={rankingsDemo} />
   </div>;
 }
