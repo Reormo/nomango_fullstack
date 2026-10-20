@@ -1,30 +1,34 @@
 import { useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import useReadQuery from "../utils/useReadQuery"; import useSessionKey from "../utils/useSessionKey"; import { getAuthSnapshot } from "../utils/authState"; import usePlaceSaving from "../utils/usePlaceSaving"; import PlaceSavingFeedback, { PlaceSaveModal } from "../components/PlaceSavingFeedback"; import PlacePhoto from "../components/PlacePhoto";
+import useReadQuery from "../utils/useReadQuery";
+import useSessionKey from "../utils/useSessionKey";
+import { getAuthSnapshot } from "../utils/authState";
+import usePlaceSaving from "../utils/usePlaceSaving";
+import PlaceSavingFeedback, { PlaceSaveModal } from "../components/PlaceSavingFeedback";
+import PlaceExploreCard from "../components/PlaceExploreCard";
 import { getRecentPlacesApi } from "../api/placeApi";
 import "./RecentPlacesPage.css";
 
-function RecentPlacesPage() {
+export default function RecentPlacesPage() {
   const navigate = useNavigate();
-
   const account = useSessionKey();
-  const query = useReadQuery(account + ":recent-places", signal => getRecentPlacesApi({ signal }), account !== "anonymous", () => getAuthSnapshot().accountKey === account);
+  const query = useReadQuery(account + ":recent-places",
+    signal => getRecentPlacesApi({ signal }), account !== "anonymous",
+    () => getAuthSnapshot().accountKey === account);
   const saving = usePlaceSaving();
-  const recentPlaces = useMemo(() => (query.data || []).filter(place => place && typeof place === "object" && (place.id ?? place.placeId) != null).map(place => ({
-    ...place, id: place.id ?? place.placeId,
-    name: place.name || place.title || place.placeName || "이름 없는 장소",
-    title: place.title || place.name || place.placeName || "이름 없는 장소",
-    desc: place.desc || place.address || "주소 정보 없음", address: place.address || place.desc || "주소 정보 없음",
-    image: place.image || place.imageUrl || place.thumbnailUrl || place.thumbnail || place.thumb || place.photoUrl || "",
-    placeCategory: place.placeCategory || "",
-    placeCategoryLabel: place.placeCategoryLabel || "장소",
-    viewedAt: place.viewedAt && Number.isFinite(Date.parse(place.viewedAt)) ? place.viewedAt : null,
-  })), [query.data]);
-  const groupedPlaces = useMemo(() => groupPlacesByDate(recentPlaces), [recentPlaces]);
-  const handlePlaceClick = place => { if (place?.id) navigate('/detail?id=' + encodeURIComponent(place.id)); };
-
-  const handleAddRoute = (e, place) => {
-    e.stopPropagation();
+  // The server supplies most-recent-first; do not invent view dates or re-sort it.
+  const recentPlaces = useMemo(() => (query.data || [])
+    .filter(place => place && typeof place === "object" && (place.id ?? place.placeId) != null)
+    .slice(0, 20)
+    .map(place => ({
+      ...place, id: place.id ?? place.placeId,
+      name: place.name || place.title || place.placeName || "이름 없는 장소",
+      image: place.image || place.imageUrl || place.thumbnailUrl || place.thumbnail || place.thumb || place.photoUrl || "",
+      placeCategory: place.placeCategory || "",
+      placeCategoryLabel: place.placeCategoryLabel || "장소",
+    })), [query.data]);
+  const handlePlaceClick = place => navigate("/detail?id=" + encodeURIComponent(place.id));
+  const handleAddRoute = place => {
 
     const routePlace = {
       id: place.id,
@@ -57,150 +61,30 @@ function RecentPlacesPage() {
     });
   };
 
-  return (
-    <main className="v14-recent-page recent-places-page">
-      <PlaceSavingFeedback saving={saving} suppressFolderLoading />
-      <PlaceSaveModal saving={saving} />
-      <header className="v14-recent-heading">
-        <span>나의 여행 기록</span>
-        <h1>최근 본 장소</h1>
-        <p>최근 둘러본 장소를 다시 찾아볼 수 있어요.</p>
-      </header>
-      {query.status === "loading" && !query.data &&
-        <p role="status" className="v14-recent-status">최근 본 장소를 불러오는 중...</p>}
-      {query.status === "error" && <div role="alert" className="v14-recent-status">
-        <p>최근 본 장소를 불러오지 못했어요.</p>
-        <button type="button" onClick={query.retry}>다시 불러오기</button>
+  return <main className="v14-recent-page">
+    <PlaceSavingFeedback saving={saving} suppressFolderLoading />
+    <PlaceSaveModal saving={saving} />
+    <header className="v14-recent-heading">
+      <h1>최근 본 장소</h1>
+      <p>최근 조회한 장소 최대 20개</p>
+    </header>
+    {query.status === "loading" && !query.data &&
+      <p role="status" className="v14-recent-status">최근 본 장소를 불러오는 중...</p>}
+    {query.status === "error" && <div role="alert" className="v14-recent-status">
+      <p>최근 본 장소를 불러오지 못했어요.</p>
+      <button type="button" onClick={query.retry}>다시 불러오기</button>
+    </div>}
+    {query.status === "success" && recentPlaces.length === 0 &&
+      <div className="v14-recent-empty">
+        <h2>최근 본 장소가 없어요.</h2>
+        <p>관심 있는 여행지를 둘러보면 여기에 표시돼요.</p>
+        <Link to="/search">장소 찾아보기</Link>
       </div>}
-      {query.status === "success" && groupedPlaces.length === 0 &&
-        <div className="v14-recent-empty">
-          <h2>최근 본 장소가 없어요.</h2>
-          <p>관심 있는 여행지를 살펴보면 여기에 기록이 쌓여요.</p>
-          <Link to="/search">장소 찾아보기</Link>
-        </div>}
-      {groupedPlaces.map(group => <section className="v14-recent-section" key={group.label}>
-        <h2>{group.label}</h2>
-        <ul className="v14-recent-list">
-          {group.items.map(place => {
-            const isBookmarked = saving.isSaved(place.id);
-            return <li key={place.id}>
-              <article className="recent-place-item">
-                <span className="place-photo-frame recent-place-thumb">
-                  <PlacePhoto place={place} src={place.image} alt={place.name}
-                    className="place-photo-frame-image" />
-                </span>
-                <div className="recent-place-info">
-                  <h3 className="recent-place-name">
-                    <Link to={`/detail?id=${encodeURIComponent(place.id)}`}>{place.name}</Link>
-                  </h3>
-                  <p className="recent-place-category">{place.placeCategoryLabel}</p>
-                  <div className="recent-place-actions">
-                    <button type="button" className="recent-route-button"
-                      onClick={event => handleAddRoute(event,place)}>
-                      <RouteIcon /> <span>일정에 추가</span>
-                    </button>
-                    <button type="button"
-                      className={`recent-bookmark-button ${isBookmarked ? "active" : ""}`}
-                      onClick={event => saving.toggle(event,place)}
-                      aria-label={`${place.name} ${isBookmarked ? "저장 해제" : "저장"}`}
-                      aria-pressed={isBookmarked}
-                      disabled={saving.blocked || saving.folders.status === "loading"}>
-                      <BookmarkIcon active={isBookmarked} />
-                    </button>
-                  </div>
-                </div>
-              </article>
-            </li>;
-          })}
-        </ul>
-      </section>)}
-    </main>
-  );
+    <ul className="v14-recent-cards">
+      {recentPlaces.map((place, index) => <li key={`${place.id}-${index}`}>
+        <PlaceExploreCard place={place} saving={saving}
+          onDetail={handlePlaceClick} onSchedule={handleAddRoute} />
+      </li>)}
+    </ul>
+  </main>;
 }
-
-function groupPlacesByDate(places) {
-  const today = new Date();
-
-  const yesterday = new Date();
-  yesterday.setDate(today.getDate() - 1);
-
-  const groups = {};
-
-  places.forEach((place) => {
-    const viewedDate = new Date(place.viewedAt);
-    const label = place.viewedAt ? getDateLabel(viewedDate, today, yesterday) : "조회 시각 미제공";
-
-    if (!groups[label]) {
-      groups[label] = [];
-    }
-
-    groups[label].push(place);
-  });
-
-  return Object.entries(groups).map(([label, items]) => ({
-    label,
-    items,
-  }));
-}
-
-function getDateLabel(date, today, yesterday) {
-  if (isSameDate(date, today)) {
-    return "오늘";
-  }
-
-  if (isSameDate(date, yesterday)) {
-    return "어제";
-  }
-
-  return `${date.getMonth() + 1}월 ${date.getDate()}일`;
-}
-
-function isSameDate(a, b) {
-  return (
-    a.getFullYear() === b.getFullYear() &&
-    a.getMonth() === b.getMonth() &&
-    a.getDate() === b.getDate()
-  );
-}
-
-function RouteIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-      <path
-        d="M6.8 2.1C4.7 2.4 3.2 4.2 3.2 6.3C3.2 8.8 5.2 10.8 7.7 10.8H8.5C10.3 10.8 11.8 12.3 11.8 14.1"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-      <path
-        d="M11.2 1.9V6.1"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-      <path
-        d="M9.1 4H13.3"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-      <circle cx="7.7" cy="10.8" r="1.3" fill="currentColor" />
-    </svg>
-  );
-}
-
-function BookmarkIcon({ active }) {
-  return (
-    <svg width="18" height="22" viewBox="0 0 18 22" fill="none">
-      <path
-        d="M3.2 2.2H14.8C15.5 2.2 16.1 2.8 16.1 3.5V19.1L9 15.1L1.9 19.1V3.5C1.9 2.8 2.5 2.2 3.2 2.2Z"
-        fill={active ? "currentColor" : "transparent"}
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-export default RecentPlacesPage;

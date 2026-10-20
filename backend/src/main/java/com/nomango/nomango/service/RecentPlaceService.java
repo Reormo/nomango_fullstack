@@ -26,7 +26,7 @@ public class RecentPlaceService {
 
     @Transactional(readOnly = true)
     public List<PlaceResponseDto> getRecentPlaces(String email) {
-        return recentPlaceRepository.findByUserEmailOrderByViewedAtDesc(email, PageRequest.of(0, 10))
+        return recentPlaceRepository.findByUserEmailOrderByViewedAtDesc(email, PageRequest.of(0, 20))
                 .stream()
                 .map(rp -> PlaceResponseDto.fromEntity(rp.getPlace()))
                 .collect(Collectors.toList());

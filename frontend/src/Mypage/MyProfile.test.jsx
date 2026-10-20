@@ -28,7 +28,9 @@ test("local account can edit nickname and use real verified password-reset flow"
 test("social accounts never receive email-password change controls", async () => {
   getMyProfileApi.mockResolvedValue({ nickname: "카카오사용자", email: null, emailAvailable: false, provider: "KAKAO" });
   view();
-  expect(await screen.findByText("카카오 로그인")).toBeInTheDocument();
+  expect(await screen.findByLabelText("닉네임")).toBeInTheDocument();
   expect(screen.queryByText("비밀번호 재설정")).not.toBeInTheDocument();
   expect(screen.queryByText(/nomango.local/)).not.toBeInTheDocument();
+  expect(screen.queryByText("로그인 방식")).not.toBeInTheDocument();
+  expect(screen.queryByText("이메일")).not.toBeInTheDocument();
 });

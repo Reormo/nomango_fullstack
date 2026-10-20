@@ -223,3 +223,11 @@
 - MyPage menu icons and avatar now use a matching, decorative inline outline SVG set (luggage, bookmark, history, review, support, account, logout, admin, chevron). No dependencies, routes, data flows, or API contracts changed.
 - Added focused rendering/mapping regression test source.
 - GitHub source updated; Jest/build/local DB/API and browser verification: NOT_RUN. User browser approval pending.
+  
+### V14-B next UX pass: hub, recent 20, inquiry action (2026-10-20)
+- MyPage: four compact horizontal icon shortcuts without the awkward '나의 여행 기록' heading; account navigation now precedes support; authenticated LOCAL account sees existing email-verified reset route as '비밀번호 변경', social accounts get no LOCAL password action. Main page hides provider/email strings.
+- MyProfile: retains nickname edit and LOCAL-only verified reset link, temporarily omits provider/email display pending user policy on editable login identifiers.
+- RecentPlaces: reuse the exact shared PlaceExploreCard; show up to 20 server-provided most-recent records without invented view timestamps; backend RecentPlaceService page size now 20 (API response DTO still lacks viewedAt).
+- Inquiry: requested write action is now near top of existing inquiry list, modest outlined styling, no pictogram; existing inquiry data/actions untouched.
+- Next: saved-folder filters, selection deletion, safe owned-folder delete; review visibility requires live authentication and API response diagnostics. No signup/OAuth schema or policy changes.
+- Source-only GitHub implementation; Jest/Gradle/build/runtime/browser NOT_RUN.

@@ -6,8 +6,6 @@ import { getAuthSnapshot } from "../utils/authState";
 import { getMyProfileApi, updateMyNicknameApi } from "../api/profileApi";
 import "./MyPage.css";
 
-const PROVIDERS = { LOCAL: "이메일", KAKAO: "카카오", GOOGLE: "구글" };
-
 export default function MyProfile() {
   const account = useSessionKey();
   const version = getAuthSnapshot().credentialVersion;
@@ -51,8 +49,6 @@ export default function MyProfile() {
         <label htmlFor="mypage-nickname">닉네임</label>
         <input id="mypage-nickname" value={nickname} maxLength={20}
           onChange={e => { setNickname(e.target.value); setMessage(""); setSaved(false); }} disabled={isSaving} />
-        <label>로그인 방식</label><p>{PROVIDERS[profile.provider]}</p>
-        <label>이메일</label><p>{profile.emailAvailable ? profile.email : "연결된 로그인 계정에서 관리해 주세요."}</p>
         {message && <p role={saved ? "status" : "alert"}>{message}</p>}
         <button type="submit" disabled={isSaving || nickname.trim() === profile.nickname}>
           {isSaving ? "저장하는 중..." : "닉네임 저장"}

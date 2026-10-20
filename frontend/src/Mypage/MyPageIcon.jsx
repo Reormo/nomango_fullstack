@@ -25,6 +25,10 @@ const shapes = {
     <path d="M3.5 20v-1a6 6 0 0 1 9.5-4.9" />
     <path d="m15 18 4-4 2 2-4 4-3 1 1-3Z" />
   </>,
+  lock: <>
+    <rect x="5" y="10" width="14" height="11" rx="2" />
+    <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" />
+  </>,
   logout: <>
     <path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" />
     <path d="M13 8l4 4-4 4M8 12h9" />
