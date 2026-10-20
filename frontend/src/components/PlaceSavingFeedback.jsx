@@ -9,7 +9,8 @@ export default function PlaceSavingFeedback({ saving, suppressFavoriteSuccess = 
     {!suppressFolderLoading && folders.account !== "anonymous" && folders.status === "loading" && !folders.data && <p role="status">저장 상태를 확인하는 중...</p>}
     {(folders.status === "error" || folders.data?.complete === false) && <div role="alert"><p>일부 저장 상태를 확인하지 못했어요. 확인된 정보는 유지됩니다.</p><button type="button" onClick={folders.retry}>저장 상태 다시 조회</button></div>}
     {saving.message && <p role="status">{saving.message}</p>}
-    {saving.favoriteMessage && !(suppressFavoriteSuccess && saving.favoriteStatus === "success") && !["idle", "running"].includes(saving.favoriteStatus) &&
+    {/* Like/unlike success must never insert a banner and shift a place grid. */}
+    {saving.favoriteMessage && ["error", "unknown", "refreshError"].includes(saving.favoriteStatus) &&
       <p role="status">{saving.favoriteMessage}</p>}
     {["unknown", "refreshError"].includes(saving.favoriteStatus) &&
       <button type="button" onClick={saving.retryFavoriteRead}>좋아요 상태 다시 확인</button>}
