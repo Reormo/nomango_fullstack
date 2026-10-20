@@ -471,12 +471,7 @@ function SavedPlacesContent() {
             </div>
           </li>)}
         </ul>}
-        {selectionMode && selectedIds.length > 0 && <div className="v14-saved-floating-delete" role="region" aria-label="선택한 장소 삭제">
-          <button type="button" disabled={bulkTask.blocked} onClick={handleBulkRemove}
-            aria-label={`선택한 장소 ${selectedIds.length}개 삭제하기`}>
-            <TrashIcon /><span>삭제하기</span><strong>{selectedIds.length}</strong>
-          </button>
-        </div>}
+
       </> : <>
         <div className="v14-saved-folder-actions">
           <button type="button" className="v14-saved-add" onClick={handleAddFolderClick}
@@ -518,16 +513,26 @@ function SavedPlacesContent() {
             </button>
           </li>)}
         </ul>
-        {folderSelectionMode && folderSelectedIds.length > 0 && <div className="v14-saved-floating-delete" role="region" aria-label="선택한 폴더 삭제">
-          <button type="button" disabled={deleteFolderTask.blocked} onClick={handleDeleteFolders}
-            aria-label={`선택한 폴더 ${folderSelectedIds.length}개 삭제하기`}>
-            <TrashIcon /><span>삭제하기</span><strong>{folderSelectedIds.length}</strong>
-          </button>
-        </div>}
+
         {foldersQuery.status==="success" && sortedFolders.length===0 &&
           <p className="v14-saved-empty">아직 생성된 폴더가 없습니다.</p>}
       </>}
       </div>
+      {/* Outside the animated view so position:fixed is anchored to the viewport. */}
+      {openedFolder && selectionMode && selectedIds.length > 0 && <div className="v14-saved-floating-delete"
+        role="region" aria-label="선택한 장소 삭제">
+        <button type="button" disabled={bulkTask.blocked} onClick={handleBulkRemove}
+          aria-label={`선택한 장소 ${selectedIds.length}개 삭제하기`}>
+          <TrashIcon /><span>삭제하기</span><strong>{selectedIds.length}</strong>
+        </button>
+      </div>}
+      {!openedFolder && folderSelectionMode && folderSelectedIds.length > 0 && <div className="v14-saved-floating-delete"
+        role="region" aria-label="선택한 폴더 삭제">
+        <button type="button" disabled={deleteFolderTask.blocked} onClick={handleDeleteFolders}
+          aria-label={`선택한 폴더 ${folderSelectedIds.length}개 삭제하기`}>
+          <TrashIcon /><span>삭제하기</span><strong>{folderSelectedIds.length}</strong>
+        </button>
+      </div>}
     </main>
   );
 }
