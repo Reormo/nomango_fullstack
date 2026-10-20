@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import useTripResult from "./useTripResult";
 import useSessionKey from "../utils/useSessionKey";
 import { getAuthSnapshot } from "../utils/authState";
-import { getTripPlacesApi, optimizeTripDayApi } from "../api/tripApi";
+import { getTripByIdApi, getTripPlacesApi, optimizeTripDayApi, renameTripTitleApi } from "../api/tripApi";
 import { uncertainMutation } from "../utils/useMutationTask";
 import { defaultDetailView, formatTripDate, hasTripStart, mayOptimizeDay, tripDays, tripStayLabel } from "./tripDetailModel";
 import "./TripDetailPage.css";
@@ -15,6 +15,7 @@ function Icon({ name }) {
   if (name === "grid") return <svg {...shared}><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>;
   if (name === "route") return <svg {...shared}><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a4 4 0 0 0 0-8h-4a4 4 0 0 1 0-8h5"/></svg>;
   if (name === "map") return <svg {...shared}><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3Z"/><path d="M9 3v15M15 6v15"/></svg>;
+  if (name === "plus") return <svg {...shared}><path d="M12 5v14M5 12h14"/></svg>;
   return <svg {...shared}><path d="M12 20h9M16.5 3.5l4 4L9 19H5v-4Z"/></svg>;
 }
 
@@ -49,11 +50,17 @@ function PlaceTimeline({ day, onEdit }) {
 function DaySection({ value, onEdit }) {
   return <section className="v16-detail-day-card" aria-label={value.label + " 일정"}>
     <header className="v16-detail-day-heading">
-      <div><h3>{value.label}</h3><span>{value.dateLabel}</span></div>
-      <span>{value.places.length}곳</span>
+      <div>
+        <h3>{value.label}</h3>
+        <div className="v16-detail-day-meta">
+          <span>{value.dateLabel}</span><span aria-hidden="true">·</span><span>{value.places.length}곳</span>
+        </div>
+      </div>
+      <button type="button" className="v16-detail-day-add" aria-label={value.label + "에 장소 추가"}
+        title={value.label + "에 장소 추가"} onClick={() => onEdit(value.day)}><Icon name="plus"/></button>
     </header>
     {value.timeline?.status === "error" && <p className="v16-detail-timeline-warning">방문 시간은 확인되지 않았어요. 저장된 장소 순서는 그대로 표시합니다.</p>}
-    <PlaceTimeline day={value} onEdit={onEdit}/>
+    <PlaceTimeline day={value} onEdit={() => onEdit(value.day)}/>
   </section>;
 }
 
@@ -71,6 +78,12 @@ export default function TripDetailPage() {
   const [working, setWorking] = useState(false);
   const [unknown, setUnknown] = useState(false);
   const [notice, setNotice] = useState("");
+  const [titleEditing, setTitleEditing] = useState(false);
+  const [titleDraft, setTitleDraft] = useState("");
+  const [titleSaving, setTitleSaving] = useState(false);
+  const [titleUnknown, setTitleUnknown] = useState(false);
+  const [titleNotice, setTitleNotice] = useState("");
+  const titleLock = useRef(false);
   const lock = useRef(false);
   const mounted = useRef(true);
   const latest = useRef({ id, account });
@@ -88,13 +101,75 @@ export default function TripDetailPage() {
     setUnknown(false);
     setWorking(false);
     setNotice("");
+    setTitleEditing(false);
+    setTitleDraft("");
+    setTitleSaving(false);
+    setTitleUnknown(false);
+    setTitleNotice("");
     return () => { mounted.current = false; };
   }, [id, account]);
 
-  const goNextStage = kind => {
+  const goNextStage = (kind, day) => {
     setNotice(kind === "map"
       ? "지도 전용 화면은 다음 단계에서 연결할 예정이에요."
-      : "일정 편집 페이지는 상세 화면 개편 후 연결할 예정이에요.");
+      : day ? day + "일차 장소 추가는 일정 편집 페이지에서 연결할 예정이에요."
+        : "일정 편집 페이지는 다음 단계에서 연결할 예정이에요.");
+  };
+  const startTitleEdit = () => {
+    if (titleSaving || result.status !== "success") return;
+    setTitleDraft(result.trip.title);
+    setTitleEditing(true);
+    if (!titleUnknown) setTitleNotice("");
+  };
+  const saveTitle = async event => {
+    event.preventDefault();
+    if (titleLock.current || titleUnknown || result.status !== "success") return;
+    const title = titleDraft.trim();
+    if (!title || title.length > 100) {
+      setTitleNotice("일정명은 1~100자로 입력해 주세요.");
+      return;
+    }
+    if (title === result.trip.title) {
+      setTitleEditing(false);
+      setTitleNotice("");
+      return;
+    }
+    const tripId = id, owner = account;
+    const alive = () => mounted.current && latest.current.id === tripId &&
+      latest.current.account === owner && getAuthSnapshot().accountKey === owner;
+    titleLock.current = true;
+    setTitleSaving(true);
+    setTitleNotice("");
+    let updated = false;
+    try {
+      const saved = await renameTripTitleApi({ tripId, title });
+      updated = true;
+      if (!alive()) return;
+      if (saved.title !== title) throw new Error("일정명 수정 응답을 확인할 수 없습니다.");
+      const verified = await getTripByIdApi(tripId);
+      if (!alive()) return;
+      if (verified.title !== title) throw new Error("저장된 일정명을 확인할 수 없습니다.");
+      setTitleEditing(false);
+      setTitleNotice("일정명을 변경했어요.");
+      void result.retry();
+    } catch (error) {
+      if (!alive()) return;
+      const uncertain = updated || uncertainMutation(error);
+      if (uncertain) setTitleUnknown(true);
+      setTitleNotice(uncertain
+        ? "일정명 변경 여부를 확인하지 못했어요. 다시 조회해 주세요."
+        : "일정명을 저장하지 못했어요. 다시 시도해 주세요.");
+    } finally {
+      titleLock.current = false;
+      if (alive()) setTitleSaving(false);
+    }
+  };
+  const checkTitle = () => {
+    if (titleSaving) return;
+    setTitleEditing(false);
+    setTitleUnknown(false);
+    setTitleNotice("");
+    void result.retry();
   };
   const performOptimization = async dayNumber => {
     if (lock.current || unknown || result.status !== "success") return;
@@ -155,7 +230,26 @@ export default function TripDetailPage() {
   return <main className="v16-detail-page">
     <section className="v16-detail-summary">
       <p className="v16-detail-eyebrow">MY TRIP</p>
-      <h1>{result.trip.title}</h1>
+      {titleEditing ? <form className="v16-detail-title-form" onSubmit={saveTitle}>
+        <input autoFocus aria-label="일정명" value={titleDraft} maxLength={100} disabled={titleSaving || titleUnknown}
+          onChange={event => setTitleDraft(event.target.value)}
+          onKeyDown={event => { if (event.key === "Escape" && !titleSaving) {
+            setTitleEditing(false); if (!titleUnknown) setTitleNotice("");
+          } }}/>
+        <div className="v16-detail-title-form-actions">
+          <button type="submit" disabled={titleSaving || titleUnknown}>{titleSaving ? "저장 중..." : "저장"}</button>
+          <button type="button" disabled={titleSaving} onClick={() => {
+            setTitleEditing(false); if (!titleUnknown) setTitleNotice("");
+          }}>취소</button>
+        </div>
+      </form> : <h1 aria-labelledby="v16-trip-detail-title"><button type="button" className="v16-detail-title-action"
+        onClick={startTitleEdit} aria-label="일정명 수정" title="일정명 수정">
+        <span id="v16-trip-detail-title">{result.trip.title}</span><Icon name="edit"/>
+      </button></h1>}
+      {titleNotice && <p className="v16-detail-title-notice" role={titleUnknown ? "alert" : "status"}>
+        {titleNotice}
+        {titleUnknown && <button type="button" onClick={checkTitle}>일정 다시 조회</button>}
+      </p>}
       <div className="v16-detail-meta">
         <span>{result.trip.destination || "여행지 미정"}</span>
         <span>{formatTripDate(result.trip.startDate)} ~ {formatTripDate(result.trip.endDate)}</span>
@@ -212,7 +306,7 @@ export default function TripDetailPage() {
       </div>}
       <div className="v16-detail-day-list">
         {(view === "list" ? days : [days[activeIndex] || days[0]]).map(day =>
-          <DaySection key={day.day} value={day} onEdit={() => goNextStage("edit")}/>)}
+          <DaySection key={day.day} value={day} onEdit={selectedDay => goNextStage("edit", selectedDay)}/>)}
       </div>
     </section>
   </main>;

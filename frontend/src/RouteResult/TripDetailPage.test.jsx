@@ -3,11 +3,11 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import TripDetailPage from "./TripDetailPage";
 import useTripResult from "./useTripResult";
-import { getTripPlacesApi, optimizeTripDayApi } from "../api/tripApi";
+import { getTripByIdApi, getTripPlacesApi, optimizeTripDayApi, renameTripTitleApi } from "../api/tripApi";
 jest.mock("./useTripResult", () => ({ __esModule: true, default: jest.fn() }));
 jest.mock("../utils/useSessionKey", () => ({ __esModule: true, default: () => "account:test" }));
 jest.mock("../utils/authState", () => ({ getAuthSnapshot: () => ({ accountKey: "account:test" }) }));
-jest.mock("../api/tripApi", () => ({ getTripPlacesApi: jest.fn(), optimizeTripDayApi: jest.fn() }));
+jest.mock("../api/tripApi", () => ({ getTripByIdApi: jest.fn(), getTripPlacesApi: jest.fn(), optimizeTripDayApi: jest.fn(), renameTripTitleApi: jest.fn() }));
 
 const shortTrip = { id: 12, title: "오사카 여행", destination: "오사카",
   startDate: "2026-11-12", endDate: "2026-11-15", latitude: null, longitude: null };
@@ -26,6 +26,7 @@ const mount = () => render(<MemoryRouter initialEntries={["/route-result?id=12"]
 beforeEach(() => {
   jest.clearAllMocks();
   reload = jest.fn();
+  getTripByIdApi.mockResolvedValue(shortTrip);
   useTripResult.mockImplementation(() => data());
 });
 
@@ -109,4 +110,55 @@ test("missing trip id does not reveal fake content", () => {
   mount();
   expect(screen.getByRole("heading", { name:"일정을 확인할 수 없어요" })).toBeInTheDocument();
   expect(screen.queryByRole("button",{name:"경로 최적화"})).not.toBeInTheDocument();
+});
+
+test("day card adds a per-day plus and displays the count beside the date", () => {
+  mount();
+  const day = screen.getByRole("region", { name: "1일차 일정" });
+  expect(within(day).getByText("2곳")).toBeInTheDocument();
+  fireEvent.click(within(day).getByRole("button", { name: "1일차에 장소 추가" }));
+  expect(screen.getByText(/1일차 장소 추가는 일정 편집 페이지/)).toBeInTheDocument();
+});
+test("empty day also retains its own accessible plus", () => {
+  useTripResult.mockImplementation(() => data(shortTrip, []));
+  mount();
+  const day = screen.getByRole("region", { name: "3일차 일정" });
+  expect(within(day).getByText("0곳")).toBeInTheDocument();
+  fireEvent.click(within(day).getByRole("button", { name: "3일차에 장소 추가" }));
+  expect(screen.getByText(/3일차 장소 추가는 일정 편집 페이지/)).toBeInTheDocument();
+});
+test("tap the title to rename only it and confirm the persisted title via GET", async () => {
+  const title = "가을 오사카 여행";
+  renameTripTitleApi.mockResolvedValue({ ...shortTrip, title });
+  getTripByIdApi.mockResolvedValue({ ...shortTrip, title });
+  mount();
+  fireEvent.click(screen.getByRole("button", { name: "일정명 수정" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "일정명" }), { target: { value: "  " + title + "  " } });
+  fireEvent.click(screen.getByRole("button", { name: "저장" }));
+  await waitFor(() => expect(renameTripTitleApi).toHaveBeenCalledWith({ tripId: "12", title }));
+  expect(renameTripTitleApi).toHaveBeenCalledTimes(1);
+  await waitFor(() => expect(getTripByIdApi).toHaveBeenCalledWith("12"));
+  await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+});
+test("blank or cancelled edits never write", () => {
+  mount();
+  fireEvent.click(screen.getByRole("button", { name: "일정명 수정" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "일정명" }), { target: { value: " " } });
+  fireEvent.click(screen.getByRole("button", { name: "저장" }));
+  expect(screen.getByText("일정명은 1~100자로 입력해 주세요.")).toBeInTheDocument();
+  expect(renameTripTitleApi).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "취소" }));
+  expect(screen.getByRole("heading", { name: "오사카 여행" })).toBeInTheDocument();
+});
+test("ambiguous rename never writes twice and requires read-only refresh", async () => {
+  renameTripTitleApi.mockRejectedValueOnce({ response: { status: 500 } });
+  mount();
+  fireEvent.click(screen.getByRole("button", { name: "일정명 수정" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "일정명" }), { target: { value: "새 제목" } });
+  fireEvent.click(screen.getByRole("button", { name: "저장" }));
+  expect(await screen.findByText(/일정명 변경 여부를 확인하지 못했어요/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "저장" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "일정 다시 조회" }));
+  expect(reload).toHaveBeenCalledTimes(1);
+  expect(renameTripTitleApi).toHaveBeenCalledTimes(1);
 });

@@ -285,3 +285,18 @@
 
 **Evidence**
 - User approved interactive plan and explicit two-item typography/icon feedback.
+
+### 2026-10-21 — V16.4 day add affordance and inline title rename
+**Status:** APPROVED
+**Decision**
+- Preserve the previously approved detail UI while putting a '+' at each day card top-right and its place count beside the date.
+- Make the trip title tappable for inline rename, with explicit save/cancel through an authenticated title-only endpoint. All other trip fields remain unchanged.
+- The day add entry should retain which day is targeted once V16.5 is implemented; do not link to an unimplemented page.
+**Reason**
+- Day-level entry improves discovery of place editing; title can be renamed in context.
+**Impact**
+- Scoped UI and PATCH endpoint/tests only, no schema or map/editor redesign.
+**Approved By / Evidence**
+- User's explicit two requested V16.4 changes on 2026-10-21.
+**Supersedes**
+- V16.4 day-count placement and read-only trip title only.

@@ -4,6 +4,18 @@
 .v16-detail-summary{background:var(--color-surface);border:1px solid var(--color-border);border-radius:18px;padding:18px;box-shadow:0 5px 18px var(--color-shadow)}
 .v16-detail-eyebrow{margin:0 0 8px;font-size:10px;letter-spacing:1.2px;font-weight:850;color:var(--color-accent-text)}
 .v16-detail-summary h1{margin:0;font-size:23px;line-height:1.3;font-weight:850;overflow-wrap:anywhere;color:var(--color-text-strong)}
+.v16-detail-title-action{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left;font:inherit;line-height:inherit;cursor:pointer}
+.v16-detail-title-action span{min-width:0;overflow-wrap:anywhere}
+.v16-detail-title-action svg{flex:0 0 18px;color:var(--color-text-muted)}
+.v16-detail-title-action:focus-visible,.v16-detail-day-add:focus-visible,.v16-detail-title-form button:focus-visible,.v16-detail-title-form input:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
+.v16-detail-title-form{display:grid;gap:9px}
+.v16-detail-title-form input{min-width:0;width:100%;padding:10px 12px;border:1px solid var(--color-border);border-radius:10px;background:var(--color-surface);color:var(--color-text-strong);font:inherit;font-size:18px;font-weight:800}
+.v16-detail-title-form-actions{display:flex;gap:8px}
+.v16-detail-title-form-actions button{min-height:36px;padding:0 16px;border:1px solid var(--color-border);border-radius:9px;background:var(--color-surface);color:var(--color-text);font:inherit;font-size:12px;font-weight:750;cursor:pointer}
+.v16-detail-title-form-actions button[type=submit]{background:#347fe8;border-color:#347fe8;color:#fff}
+.v16-detail-title-form-actions button:disabled{opacity:.55;cursor:not-allowed}
+.v16-detail-title-notice{margin:8px 0 0;color:var(--color-text-muted);font-size:11px;line-height:1.5}
+.v16-detail-title-notice button{margin-left:8px;padding:4px 7px;border:1px solid var(--color-border);border-radius:7px;background:var(--color-surface);color:var(--color-accent-text);font:inherit;cursor:pointer}
 .v16-detail-meta{display:flex;flex-wrap:wrap;align-items:center;gap:5px 12px;margin:9px 0 0;color:var(--color-text-muted);font-size:12px}
 .v16-detail-meta strong{color:var(--color-text);font-size:12px}
 .v16-detail-actions{margin-top:19px;display:grid;gap:9px}
@@ -25,7 +37,10 @@
 .v16-detail-day-list{display:grid;gap:13px;margin-top:13px}
 .v16-detail-day-card{min-width:0;padding:16px;border:1px solid var(--color-border);border-radius:17px;background:var(--color-surface);box-shadow:0 4px 15px var(--color-shadow)}
 .v16-detail-day-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:15px}
-.v16-detail-day-heading>div{display:flex;flex-direction:column;gap:3px}
+.v16-detail-day-heading>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.v16-detail-day-meta{display:flex;align-items:center;gap:6px}
+.v16-detail-day-heading .v16-detail-day-add{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border:1px solid #bdd9f5;border-radius:11px;background:#edf6ff;color:#1b72c9;cursor:pointer}
+.v16-detail-day-add:hover{background:#dceeff}
 .v16-detail-day-heading h3{margin:0;font-size:17px;font-weight:850;color:var(--color-text-strong)}
 .v16-detail-day-heading span{color:var(--color-text-muted);font-size:11px}
 .v16-detail-timeline{display:grid;gap:14px}

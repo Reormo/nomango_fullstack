@@ -323,6 +323,16 @@ export const createTripApi = async (tripRequest) => {
   return normalizeTrip(unwrapData(response.data));
 };
 
+// Change only the owned trip's title; never resubmit destination, dates or coordinates.
+export const renameTripTitleApi = async ({ tripId, title }) => {
+  const safeId = assertPositiveInteger(tripId, "여행 id가 필요합니다.");
+  if (typeof title !== "string" || !title.trim() || title.trim().length > 100) {
+    throw new Error("일정명은 1~100자로 입력해 주세요.");
+  }
+  const response = await api.patch(`${TRIP_BASE_URL}/${safeId}/title`, { title: title.trim() });
+  return normalizeTrip(requireTrip(response.data, safeId));
+};
+
 export const updateTripApi = async (id, tripRequest) => {
   const tripId = assertPositiveInteger(id, "수정할 여행 id가 필요합니다.");
 

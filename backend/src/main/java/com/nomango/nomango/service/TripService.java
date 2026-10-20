@@ -86,6 +86,18 @@ public class TripService {
         return new TripResponseDto(trip);
     }
 
+    @Transactional
+    public TripResponseDto renameTripTitle(Long id, String title, String email) {
+        Trip trip = tripRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("해당 일정이 존재하지 않습니다."));
+        validateTripOwner(trip, email);
+        if (title == null || title.trim().isEmpty() || title.trim().length() > 100) {
+            throw new IllegalArgumentException("일정명은 1~100자로 입력해주세요.");
+        }
+        trip.rename(title.trim());
+        return new TripResponseDto(trip);
+    }
+
     // 5. 여행 삭제 (Delete)
     @Transactional
     public void deleteTrip(Long id, String email) { // 👈 email 추가

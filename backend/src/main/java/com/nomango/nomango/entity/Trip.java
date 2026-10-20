@@ -39,6 +39,10 @@ public class Trip {
         this.longitude = longitude;
     }
 
+    public void rename(String title) {
+        this.title = title;
+    }
+
     // [Update] 여행 정보를 수정하는 메서드
     public void update(String title, String destination, LocalDate startDate, LocalDate endDate, Double latitude, Double longitude) {
         this.title = title;

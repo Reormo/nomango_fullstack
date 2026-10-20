@@ -1,6 +1,7 @@
 package com.nomango.nomango.controller;
 
 import com.nomango.nomango.dto.TripRequestDto;
+import com.nomango.nomango.dto.TripTitleRequestDto;
 import com.nomango.nomango.dto.TripResponseDto;
 import com.nomango.nomango.service.TripService;
 import org.springframework.http.ResponseEntity;
@@ -55,6 +56,16 @@ public class TripController {
     ) {
         // 서비스로 id, request, email을 함께 넘겨줍니다.
         return ResponseEntity.ok(tripService.updateTrip(id, request, email));
+    }
+
+    // Title-only update keeps destination, dates, and unknown coordinates intact.
+    @PatchMapping("/{id}/title")
+    public ResponseEntity<TripResponseDto> renameTripTitle(
+            @PathVariable Long id,
+            @RequestBody TripTitleRequestDto request,
+            @AuthenticationPrincipal String email
+    ) {
+        return ResponseEntity.ok(tripService.renameTripTitle(id, request.title(), email));
     }
 
     // 여행 삭제 (Delete)
