@@ -6,6 +6,8 @@ export default function useHomeCarousel(count, { loop = false, auto = false } = 
   const pauseUntil = useRef(0);
   const changing = useRef(false);
   const scrub = useRef(false);
+  const drag = useRef(null);
+  const suppressNextClick = useRef(false);
   const [progress, updateProgress] = useState(0);
 
   const stepSize = el => {
@@ -108,9 +110,48 @@ export default function useHomeCarousel(count, { loop = false, auto = false } = 
       scrub.current = false;
     }
   };
+  const onPointerDown = event => {
+    if (event.pointerType !== "mouse" || event.button !== 0) return;
+    const el = ref.current;
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+    pauseAutoplay();
+    drag.current = { x: event.clientX, left: el.scrollLeft,
+      snap: el.style.scrollSnapType, moved: false, id: event.pointerId };
+    suppressNextClick.current = false;
+    el.setPointerCapture?.(event.pointerId);
+  };
+  const onPointerMove = event => {
+    const dragState = drag.current, el = ref.current;
+    if (!dragState || !el || event.pointerId !== dragState.id) return;
+    const delta = event.clientX - dragState.x;
+    if (Math.abs(delta) > 5) dragState.moved = true;
+    if (!dragState.moved) return;
+    el.style.scrollSnapType = "none";
+    el.scrollLeft = dragState.left - delta;
+    suppressNextClick.current = true;
+    event.preventDefault();
+    sync();
+  };
+  const finishDrag = event => {
+    const state = drag.current, el = ref.current;
+    if (!state || !el || event.pointerId !== state.id) return;
+    el.style.scrollSnapType = state.snap;
+    if (el.hasPointerCapture?.(state.id)) el.releasePointerCapture(state.id);
+    drag.current = null;
+    // A click from the pointer-up must never open a card after a swipe.
+    if (state.moved) window.setTimeout(() => { suppressNextClick.current = false; }, 100);
+    sync();
+  };
+  const onClickCapture = event => {
+    if (!suppressNextClick.current) return;
+    suppressNextClick.current = false;
+    event.preventDefault();
+    event.stopPropagation();
+  };
   return {
     railProps: {
-      ref, onScroll,
+      ref, onScroll, onPointerDown, onPointerMove, onPointerUp: finishDrag,
+      onPointerCancel: finishDrag, onClickCapture,
       onKeyDown: pauseAutoplay, onTouchStart: pauseAutoplay,
       onMouseEnter: pauseAutoplay,
     },
