@@ -206,3 +206,26 @@
 
 **Supersedes**
 - V15.1 layout and inline-delete affordance, not the approved permanent deletion semantics.
+
+### 2026-10-21 — V16 recommendation panorama and separate trip region selection
+
+**Status:** APPROVED
+
+**Decision**
+- Recommendation /recommend is a discovery experience with edge-to-edge destination photographs and a bottom-left white city name plus compact editorial one-line appeal.
+- Trip region selection /route-create/region reuses the *interaction* of the old recommendation city chooser: two-column catalog, domestic/overseas and geographic filters; exactly one selected city, visual selection only, and one floating Next action. No selection-count headline, confirmation, or check badge.
+- /route-create is a date range page. Date draft is per-account session state; the trip is persisted only after Next in the region step using destination name from the API. Optional route optimization remains user-initiated in the later edit page; do not pretend a route was optimized just because a trip record was created.
+- Preserve /route-result?id=ID; /route-edit?id=ID is reserved for the follow-up edit design.
+- Coordinates are **unknown** until places provide verified coordinates; store explicit null-null for initial empty trips, never a fake map point.
+
+**Reason**
+- Discovery and creation are distinct tasks, while both need a shared verified destination catalog. Minimal controls avoid redundant status microcopy and accidental commits of unfinished trips.
+
+**Impact**
+- Direct feature-branch UI plus tests, nullable coordinate handling in the front-end; no backend schema/migration or auth weakening. Existing legacy RouteCreate logic kept temporarily for regression tests, not routed.
+
+**Approved By / Evidence**
+- User's explicit acceptance/rejection notes on recommendation design, region chooser copy, flow, and request to commit.
+
+**Supersedes**
+- Previous /route-create one-page generator UI as a routed default, pending complete result/edit redesign.

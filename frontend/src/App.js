@@ -64,7 +64,8 @@ const RecentPlacesPage = lazy(() =>
 );
 const MySchedule = lazy(() => import("./MySchedule/MySchedule"));
 
-const RouteCreate = lazy(() => import("./RouteCreate/RouteCreate"));
+const TripDatePage = lazy(() => import("./RouteCreate/TripDatePage"));
+const TripRegionSelect = lazy(() => import("./RouteCreate/TripRegionSelect"));
 const RouteResult = lazy(() => import("./RouteResult/RouteResult"));
 const Schedule = lazy(() => import("./Schedule/Schedule"));
 
@@ -246,7 +247,8 @@ function Layout() {
                 path="/mypage/recent-places"
                 element={<RequireAuth><RecentPlacesPage /></RequireAuth>}
               />
-              <Route path="/route-create" element={<RouteCreate />} />
+              <Route path="/route-create" element={<RequireAuth><TripDatePage /></RequireAuth>} />
+              <Route path="/route-create/region" element={<RequireAuth><TripRegionSelect /></RequireAuth>} />
               <Route path="/detail" element={<Detail />} />
               <Route path="/detail/review" element={<ReviewWrite />} />
               <Route path="/route-result" element={<RouteResult />} />

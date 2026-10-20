@@ -4,26 +4,8 @@ import { getDestinationsApi } from "../api/destinationApi";
 import { requireSearchDestinations } from "../Search/destinationSearch";
 import { getDestinationHero } from "../Destinations/destinationHeroPhotos";
 import useReadQuery from "../utils/useReadQuery";
+import { filterDestinationCatalog, getDestinationTagline } from "../data/destinationPresentation";
 import "./Recommend.css";
-
-const GROUPS = [
-  { key: "all", label: "전체" },
-  { key: "japan", label: "일본" },
-  { key: "southeast-asia", label: "동남아시아" },
-  { key: "americas", label: "아메리카" },
-  { key: "greater-china", label: "중화" },
-  { key: "other", label: "기타" },
-];
-const REGION_CODES = {
-  japan: ["jp"],
-  "southeast-asia": ["th", "vn", "ph", "sg", "my", "id", "kh", "la", "mm", "bn", "tl"],
-  americas: ["us", "ca", "mx", "br", "ar", "cl", "pe", "co"],
-  "greater-china": ["cn", "hk", "tw", "mo"],
-};
-const getDestinationGroup = item => {
-  const code = String(item.countryCode || "").trim().toLowerCase();
-  return Object.keys(REGION_CODES).find(key => REGION_CODES[key].includes(code)) || "other";
-};
 
 function DestinationCard({ destination }) {
   const [imageFailed, setImageFailed] = useState(false);
@@ -37,15 +19,12 @@ function DestinationCard({ destination }) {
         {showPhoto
           ? <img src={hero.src} alt="" loading="lazy" decoding="async"
               onError={() => setImageFailed(true)} />
-          : <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
-              strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 21s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12Z" />
-              <circle cx="12" cy="9" r="2.5" />
-            </svg>}
+          : <span className="recommend-destination-photo-fallback" aria-hidden="true" />}
       </div>
       <div className="recommend-destination-info">
-        <small>{destination.countryName}</small>
         <strong>{destination.name}</strong>
+        <small>{getDestinationTagline(destination)}</small>
+        <span className="recommend-destination-arrow" aria-hidden="true">↗</span>
       </div>
     </Link>
     {showPhoto && <a className="recommend-destination-credit" href={hero.source}
@@ -60,11 +39,7 @@ export default function Recommend() {
   const destinations = catalog.data || [];
   const [scope, setScope] = useState("OVERSEAS");
   const [group, setGroup] = useState("all");
-  const inScope = destinations.filter(item => item.scope === scope);
-  const visible = group === "all" || scope === "DOMESTIC" ? inScope :
-    inScope.filter(item => getDestinationGroup(item) === group);
-  const groups = scope === "OVERSEAS" ? GROUPS.filter(item => item.key !== "other" ||
-    inScope.some(destination => getDestinationGroup(destination) === "other")) : [{ key: "all", label: "전체" }];
+  const { visible, groups } = filterDestinationCatalog(destinations, scope, group);
   const chooseScope = value => { setScope(value); setGroup("all"); };
 
   return <div className="recommend-page recommend-destination-page">

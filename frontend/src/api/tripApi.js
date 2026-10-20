@@ -216,8 +216,11 @@ const normalizeTripRequest = (tripRequest = {}) => {
     destination: String(tripRequest.destination || "서울").trim(),
     startDate: typeof tripRequest.startDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(tripRequest.startDate) ? tripRequest.startDate : startDate,
     endDate: typeof tripRequest.endDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(tripRequest.endDate) ? tripRequest.endDate : endDate,
-    latitude: Number(tripRequest.latitude ?? tripRequest.lat ?? DEFAULT_COORDS.latitude),
-    longitude: Number(tripRequest.longitude ?? tripRequest.lng ?? tripRequest.lon ?? DEFAULT_COORDS.longitude),
+    // V16 explicit null pair records unknown location; never invent Seoul map coordinates.
+    latitude: Object.prototype.hasOwnProperty.call(tripRequest, "latitude") && tripRequest.latitude === null
+      ? null : Number(tripRequest.latitude ?? tripRequest.lat ?? DEFAULT_COORDS.latitude),
+    longitude: Object.prototype.hasOwnProperty.call(tripRequest, "longitude") && tripRequest.longitude === null
+      ? null : Number(tripRequest.longitude ?? tripRequest.lng ?? tripRequest.lon ?? DEFAULT_COORDS.longitude),
   };
   return validateTripRequest(request);
 };
