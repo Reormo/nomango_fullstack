@@ -64,3 +64,15 @@ test("year list moves in twelve-year groups for distant trip dates",()=>{
   fireEvent.click(screen.getByRole("button",{name:"다음 연도 목록"}));
   expect(screen.getByRole("group",{name:"연도 목록"}).textContent).not.toBe(previous);
 });
+
+test("reopening the date step starts blank instead of restoring the previous selection",()=>{
+  saveDateDraft("account:test:session:1",{startDate:"2026-11-12",endDate:"2026-11-15"});
+  mount();
+  expect(screen.getAllByText("—",{selector:".v16-date-period-pair strong"})).toHaveLength(2);
+  expect(screen.getByRole("button",{name:"다음"})).toBeDisabled();
+  expect(readDateDraft("account:test:session:1")).toBeNull();
+});
+test("the date step has no arrow decoration on Next",()=>{
+  mount();
+  expect(screen.getByRole("button",{name:"다음"}).textContent).toBe("다음");
+});

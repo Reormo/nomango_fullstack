@@ -1,8 +1,8 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import useSessionKey from "../utils/useSessionKey";
-import { dateKey, inclusiveDays, readDateDraft, saveDateDraft } from "./tripCreationDraft";
+import { clearDateDraft, dateKey, inclusiveDays, saveDateDraft } from "./tripCreationDraft";
 import "./TripDatePage.css";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -19,13 +19,15 @@ export function makeMonthCells(year, month) {
 export default function TripDatePage() {
   const navigate = useNavigate();
   const account = useSessionKey();
-  const [saved] = useState(() => readDateDraft(account));
-  const [startDate, setStartDate] = useState(saved?.startDate || "");
-  const [endDate, setEndDate] = useState(saved?.endDate || "");
-  const [month, setMonth] = useState(() => {
-    const reference = saved?.startDate ? new Date(saved.startDate + "T00:00:00") : new Date();
-    return new Date(reference.getFullYear(), reference.getMonth(), 1);
-  });
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  // A fresh visit is a new creation, not a resume of an abandoned draft.
+  useEffect(() => {
+    clearDateDraft(account);
+    setStartDate("");
+    setEndDate("");
+  }, [account]);
   const [picker, setPicker] = useState("days");
   const [firstYear, setFirstYear] = useState(() => yearBlock(new Date().getFullYear()));
   const [error, setError] = useState("");
@@ -113,7 +115,7 @@ export default function TripDatePage() {
       {error && <p className="v16-date-error" role="alert">{error}</p>}
     </main>
     {createPortal(<div className="v16-date-actions">
-      <button type="button" disabled={!days} onClick={next}>다음 <span aria-hidden="true">→</span></button>
+      <button type="button" disabled={!days} onClick={next}>다음</button>
     </div>, document.body)}
   </>;
 }

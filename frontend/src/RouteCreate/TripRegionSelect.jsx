@@ -2,7 +2,7 @@ import React, { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Navigate, useNavigate } from "react-router-dom";
 import { getDestinationsApi } from "../api/destinationApi";
-import { createTripApi } from "../api/tripApi";
+import { createTripApi, getTripsApi } from "../api/tripApi";
 import { getDestinationHero } from "../Destinations/destinationHeroPhotos";
 import { requireSearchDestinations } from "../Search/destinationSearch";
 import { filterDestinationCatalog } from "../data/destinationPresentation";
@@ -11,6 +11,7 @@ import useSessionKey from "../utils/useSessionKey";
 import { getAuthSnapshot } from "../utils/authState";
 import { uncertainMutation } from "../utils/useMutationTask";
 import { readDateDraft,clearDateDraft } from "./tripCreationDraft";
+import { findConfirmedCreatedTrip } from "./tripCreationReconcile";
 import "../Recommend/Recommend.css";
 import "./TripRegionSelect.css";
 
@@ -63,40 +64,79 @@ export default function TripRegionSelect() {
     if (getAuthSnapshot().accountKey !== account) return;
     const currentDraft = readDateDraft(account);
     if (!currentDraft) { navigate("/route-create",{replace:true});return; }
+    const request = {
+      title: selected.name + " 여행", destination: selected.name,
+      startDate: currentDraft.startDate, endDate: currentDraft.endDate,
+      latitude: null, longitude: null,
+    };
     running.current = true;
-    setBusy(true);setError("");
-    try {
-      // City coordinates are unknown at this stage. Null means unknown, never Seoul.
-      const trip = await createTripApi({
-        title:selected.name+" 여행", destination:selected.name,
-        startDate:currentDraft.startDate,endDate:currentDraft.endDate,
-        latitude:null,longitude:null,
-      });
-      if (getAuthSnapshot().accountKey !== account) return;
-      const id = Number(trip.id);
-      if (!Number.isSafeInteger(id) || id<=0) {
-        setBlocked(true);
-        setError("저장된 일정의 ID를 확인하지 못했어요. 일정 목록에서 확인해 주세요.");
-        return;
-      }
+    setBusy(true);
+    setError("");
+
+    const ownerStillActive = () => getAuthSnapshot().accountKey === account;
+    const enterSavedTrip = id => {
+      if (!ownerStillActive()) return;
       completedForAccount.current = account;
       clearDateDraft(account);
-      navigate("/route-result?id="+encodeURIComponent(id),{replace:true});
-    } catch (err) {
-      if (getAuthSnapshot().accountKey !== account) return;
-      if (uncertainMutation(err)) {
+      navigate("/route-result?id=" + encodeURIComponent(id), { replace:true });
+    };
+    try {
+      // Snapshot known IDs BEFORE writing. Never reuse an existing matching trip
+      // when an uncertain POST may or may not have committed.
+      let before;
+      try {
+        before = await getTripsApi();
+      } catch {
+        if (ownerStillActive()) setError("일정 목록을 확인하지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.");
+        return;
+      }
+      if (!ownerStillActive()) return;
+      let created;
+      let writeError = null;
+      try {
+        created = await createTripApi(request);
+      } catch (error) {
+        writeError = error;
+      }
+      if (!ownerStillActive()) return;
+      const id = Number(created?.id);
+      if (!writeError && Number.isSafeInteger(id) && id > 0) {
+        enterSavedTrip(id);
+        return;
+      }
+
+      // Read-only recovery only; this NEVER posts again. A unique NEW matching
+      // server record is sufficient to navigate even if its POST response was lost.
+      if (!writeError || uncertainMutation(writeError)) {
+        try {
+          const after = await getTripsApi();
+          if (!ownerStillActive()) return;
+          const recovered = findConfirmedCreatedTrip(before, after, request);
+          if (recovered) {
+            enterSavedTrip(recovered.id);
+            return;
+          }
+        } catch { /* Can't confirm; leave the write blocked. */ }
+        if (!ownerStillActive()) return;
         setBlocked(true);
-        setError("저장 결과를 확인할 수 없어요. 중복 생성을 막기 위해 다시 전송하지 않습니다.");
+        const status = Number(writeError?.response?.status);
+        setError("저장 결과를 확인하지 못했어요" +
+          (Number.isInteger(status) && status >= 100 && status <= 599 ? " (HTTP " + status + ")" : "") +
+          ". 중복 생성을 막기 위해 다시 요청하지 않습니다. 일정 목록을 확인해 주세요.");
       } else {
-        const status = Number(err?.response?.status);
+        const status = Number(writeError?.response?.status);
         setError(status === 401 || status === 403
           ? "로그인 정보를 확인한 뒤 다시 시도해 주세요."
           : status === 400 || status === 422
             ? "선택한 날짜와 여행지를 저장할 수 없어요. 입력을 확인해 주세요."
             : "서버에서 일정을 만들지 못했어요. 잠시 후 다시 시도해 주세요.");
       }
-    } finally { running.current=false;setBusy(false); }
+    } finally {
+      running.current = false;
+      if (ownerStillActive()) setBusy(false);
+    }
   };
+
   return <>
   <main className="v16-create-region">
     <header className="v16-create-region-heading"><h1>어디로 떠날까요?</h1></header>
@@ -121,9 +161,9 @@ export default function TripRegionSelect() {
   {createPortal(<div className={"v16-region-next"+(selected||blocked?" is-visible":"")}
     aria-hidden={!selected&&!blocked} inert={!selected&&!blocked}>
     {error && <div className="v16-region-error" role="alert">{error}</div>}
-    {blocked ? <button type="button" onClick={()=>navigate("/schedule")}>일정 목록 확인 <span aria-hidden="true">→</span></button>
+    {blocked ? <button type="button" onClick={()=>navigate("/schedule")}>일정 목록 확인</button>
       : <button type="button" onClick={next} disabled={busy} aria-label="다음">
-        {busy?"일정 생성 중...":"다음"} {!busy && <span aria-hidden="true">→</span>}
+        {busy?"일정 생성 중...":"다음"}
       </button>}
   </div>, document.body)}
   </>;

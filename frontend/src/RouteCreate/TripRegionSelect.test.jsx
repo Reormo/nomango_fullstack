@@ -3,12 +3,12 @@ import { fireEvent,render,screen,waitFor } from "@testing-library/react";
 import { MemoryRouter,Routes,Route,useLocation } from "react-router-dom";
 import TripRegionSelect from "./TripRegionSelect";
 import { getDestinationsApi } from "../api/destinationApi";
-import { createTripApi } from "../api/tripApi";
+import { createTripApi, getTripsApi } from "../api/tripApi";
 import { saveDateDraft,readDateDraft } from "./tripCreationDraft";
 jest.mock("../utils/useSessionKey",()=>({__esModule:true,default:()=>"account:test"}));
 jest.mock("../utils/authState",()=>({getAuthSnapshot:()=>({accountKey:"account:test"})}));
 jest.mock("../api/destinationApi",()=>({getDestinationsApi:jest.fn()}));
-jest.mock("../api/tripApi",()=>({createTripApi:jest.fn()}));
+jest.mock("../api/tripApi",()=>({createTripApi:jest.fn(),getTripsApi:jest.fn()}));
 const sample=[
 {code:"osaka",name:"오사카",countryName:"일본",countryCode:"jp",scope:"OVERSEAS"},
 {code:"tokyo",name:"도쿄",countryName:"일본",countryCode:"jp",scope:"OVERSEAS"},
@@ -25,6 +25,7 @@ beforeEach(()=>{
   jest.clearAllMocks();sessionStorage.clear();
   getDestinationsApi.mockResolvedValue(sample);
   createTripApi.mockResolvedValue({id:123});
+  getTripsApi.mockResolvedValue([]);
 });
 test("direct region visit without dates returns to date selection",async()=>{
   mount();
@@ -76,8 +77,62 @@ test("server failure is visible next to the fixed next action, without claiming 
   fireEvent.click(await screen.findByRole("button",{name:"오사카"}));
   fireEvent.click(screen.getByRole("button",{name:"다음"}));
   const alert=await screen.findByRole("alert");
-  expect(alert).toHaveTextContent("서버에서 일정을 만들지 못했어요");
+  expect(alert).toHaveTextContent("저장 결과를 확인하지 못했어요 (HTTP 500)");
   expect(alert.closest(".v16-region-next")).not.toBeNull();
   expect(createTripApi).toHaveBeenCalledTimes(1);
   expect(screen.queryByText("도착: /route-result?id=123")).not.toBeInTheDocument();
+});
+
+test("successful create reads the baseline but still posts only once",async()=>{
+  saveDateDraft("account:test",{startDate:"2026-11-12",endDate:"2026-11-15"});
+  mount();
+  fireEvent.click(await screen.findByRole("button",{name:"오사카"}));
+  fireEvent.click(screen.getByRole("button",{name:"다음"}));
+  await waitFor(()=>expect(screen.getByText("도착: /route-result?id=123")).toBeInTheDocument());
+  expect(getTripsApi).toHaveBeenCalledTimes(1);
+  expect(createTripApi).toHaveBeenCalledTimes(1);
+});
+test("lost POST response can recover a uniquely confirmed new server trip by read-only GET",async()=>{
+  saveDateDraft("account:test",{startDate:"2026-11-12",endDate:"2026-11-15"});
+  const newTrip={id:197,title:"오사카 여행",destination:"오사카",startDate:"2026-11-12",endDate:"2026-11-15"};
+  getTripsApi.mockResolvedValueOnce([]).mockResolvedValueOnce([newTrip]);
+  createTripApi.mockRejectedValueOnce({response:{status:500}});
+  mount();
+  fireEvent.click(await screen.findByRole("button",{name:"오사카"}));
+  fireEvent.click(screen.getByRole("button",{name:"다음"}));
+  expect(await screen.findByText("도착: /route-result?id=197")).toBeInTheDocument();
+  expect(getTripsApi).toHaveBeenCalledTimes(2);
+  expect(createTripApi).toHaveBeenCalledTimes(1);
+  expect(readDateDraft("account:test")).toBeNull();
+});
+test("an existing identical trip is never mistaken for the newly created trip",async()=>{
+  saveDateDraft("account:test",{startDate:"2026-11-12",endDate:"2026-11-15"});
+  const existing={id:41,title:"오사카 여행",destination:"오사카",startDate:"2026-11-12",endDate:"2026-11-15"};
+  getTripsApi.mockResolvedValue([existing]);
+  createTripApi.mockRejectedValueOnce({response:{status:500}});
+  mount();
+  fireEvent.click(await screen.findByRole("button",{name:"오사카"}));
+  fireEvent.click(screen.getByRole("button",{name:"다음"}));
+  expect(await screen.findByRole("button",{name:"일정 목록 확인"})).toBeInTheDocument();
+  expect(createTripApi).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText("도착: /route-result?id=41")).not.toBeInTheDocument();
+});
+test("failed baseline GET prevents creating an untraceable duplicate trip",async()=>{
+  saveDateDraft("account:test",{startDate:"2026-11-12",endDate:"2026-11-15"});
+  getTripsApi.mockRejectedValueOnce(new Error("Offline"));
+  mount();
+  fireEvent.click(await screen.findByRole("button",{name:"오사카"}));
+  fireEvent.click(screen.getByRole("button",{name:"다음"}));
+  expect(await screen.findByRole("alert")).toHaveTextContent("일정 목록을 확인하지 못했어요");
+  expect(createTripApi).not.toHaveBeenCalled();
+});
+test("confirmed validation failure remains retryable and does not post automatically again",async()=>{
+  saveDateDraft("account:test",{startDate:"2026-11-12",endDate:"2026-11-15"});
+  createTripApi.mockRejectedValueOnce({response:{status:400}});
+  mount();
+  fireEvent.click(await screen.findByRole("button",{name:"오사카"}));
+  fireEvent.click(screen.getByRole("button",{name:"다음"}));
+  expect(await screen.findByRole("alert")).toHaveTextContent("선택한 날짜와 여행지를 저장할 수 없어요");
+  expect(screen.getByRole("button",{name:"다음"})).not.toBeDisabled();
+  expect(createTripApi).toHaveBeenCalledTimes(1);
 });

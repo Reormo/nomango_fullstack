@@ -288,7 +288,7 @@ const Header = () => {
       );
     }
 
-    if (path === "/route-create") {
+    if (path === "/route-create" || path === "/route-create/region") {
       return (
         <>
           <div className="header-side">
@@ -298,7 +298,7 @@ const Header = () => {
           </div>
 
           <div className="header-center">
-            <h2 className="header-title">경로 만들기</h2>
+            <h2 className="header-title">일정 만들기</h2>
           </div>
 
           <div className="header-side" />

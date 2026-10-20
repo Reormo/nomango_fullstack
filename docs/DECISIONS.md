@@ -240,3 +240,17 @@
 - Frontend only. No server DB/schema changes, route URL change, force push or migration.
 **Approved By / Evidence**
 - User V16 browser review and explicit month/year, visual layout and navigation feedback.
+
+### 2026-10-21 — V16.2 fresh creation and safe duplicate-free navigation
+**Status:** APPROVED
+
+**Decision**
+- Use the shared fixed header title **일정 만들기** on both /route-create and /route-create/region; preserve existing route URLs. A newly opened date step starts blank and discards previous abandoned session dates. Draft lives only between the current Date -> Region steps; date Next has no arrow.
+- Region Next returns to compact white style with subtle blue border/glow and gradual light-blue hover; no selection-count/help/check microcopy.
+- Never automatically retry trip-creation POST after HTTP 5xx, network loss or invalid response. Recover only by a **read-only before-vs-after trip list** unique new-ID match and proceed to confirmed saved itinerary. If uncertain, block duplicate POST and surface status and schedule-list path.
+**Reason**
+- Consistency and clarity, plus real-world unsafe ambiguities from creation POST and the previous V16.1 failed Jest status expectation.
+**Impact**
+- Frontend UI, independent creation logic and regression tests only. No backend/schema modification or existing user trip mutation.
+**Evidence**
+- User screenshots and V16.1 local full-Jest log, plus explicit change instructions.
