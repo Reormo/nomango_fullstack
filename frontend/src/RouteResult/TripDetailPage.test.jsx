@@ -23,6 +23,7 @@ const Locator = () => { const location = useLocation(); return <output>{location
 const mount = () => render(<MemoryRouter initialEntries={["/route-result?id=12"]}><Routes>
   <Route path="/route-result" element={<><TripDetailPage/><Locator/></>}/>
   <Route path="/route-optimize" element={<Locator/>}/>
+  <Route path="/route-edit" element={<Locator/>}/>
 </Routes></MemoryRouter>);
 beforeEach(() => {
   jest.clearAllMocks();
@@ -111,7 +112,7 @@ test("day card adds a per-day plus and displays the count beside the date", () =
   const day = screen.getByRole("region", { name: "1일차 일정" });
   expect(within(day).getByText("2곳")).toBeInTheDocument();
   fireEvent.click(within(day).getByRole("button", { name: "1일차에 장소 추가" }));
-  expect(screen.getByText(/1일차 장소 추가는 일정 편집 페이지/)).toBeInTheDocument();
+  expect(screen.getByText("/route-edit?id=12&day=1")).toBeInTheDocument();
 });
 test("empty day also retains its own accessible plus", () => {
   useTripResult.mockImplementation(() => data(shortTrip, []));
@@ -119,7 +120,7 @@ test("empty day also retains its own accessible plus", () => {
   const day = screen.getByRole("region", { name: "3일차 일정" });
   expect(within(day).getByText("0곳")).toBeInTheDocument();
   fireEvent.click(within(day).getByRole("button", { name: "3일차에 장소 추가" }));
-  expect(screen.getByText(/3일차 장소 추가는 일정 편집 페이지/)).toBeInTheDocument();
+  expect(screen.getByText("/route-edit?id=12&day=3")).toBeInTheDocument();
 });
 test("tap the title to rename only it and confirm the persisted title via GET", async () => {
   const title = "가을 오사카 여행";
