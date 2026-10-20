@@ -33,6 +33,15 @@ public class FolderController {
         return ResponseEntity.ok(folderService.getMyFolders(email));
     }
 
+    @PatchMapping("/{folderId}")
+    public ResponseEntity<String> rename(
+            @AuthenticationPrincipal String email,
+            @PathVariable Long folderId,
+            @RequestBody FolderRequestDto dto) {
+        folderService.renameFolder(email, folderId, dto == null ? null : dto.getName());
+        return ResponseEntity.ok("폴더 이름 변경 완료");
+    }
+
     @PostMapping("/{folderId}/places/{placeId}")
     public ResponseEntity<String> savePlace(
             @AuthenticationPrincipal String email,
