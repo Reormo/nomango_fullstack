@@ -16,8 +16,8 @@ public interface SavedPlaceRepository extends JpaRepository<SavedPlace, Long> {
 
     @Modifying
     @Query(value = """
-            INSERT INTO saved_place (folder_id, place_id)
-            VALUES (:folderId, :placeId)
+            INSERT INTO saved_place (folder_id, place_id, created_at)
+            VALUES (:folderId, :placeId, UTC_TIMESTAMP(6))
             ON DUPLICATE KEY UPDATE id = id
             """, nativeQuery = true)
     int insertIfAbsent(@Param("folderId") Long folderId, @Param("placeId") Long placeId);
