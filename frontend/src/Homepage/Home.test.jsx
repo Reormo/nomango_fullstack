@@ -20,8 +20,8 @@ const rankingFixture = {
     { code: "tokyo", name: "도쿄", countryName: "일본", tripCount: 3 },
   ],
   hotPlaces: [
-    { placeId: 61, name: "오사카성", region: "오사카", visitorCount: 4 },
-    { placeId: 62, name: "도톤보리", region: "오사카", visitorCount: 2 },
+    { placeId: 61, name: "오사카성", region: "오사카", engagementCount: 4, likeCount: 3, reviewCount: 1 },
+    { placeId: 62, name: "도톤보리", region: "오사카", engagementCount: 2, likeCount: 2, reviewCount: 0 },
   ],
 };
 const mount = () => render(<MemoryRouter><Home /></MemoryRouter>);
