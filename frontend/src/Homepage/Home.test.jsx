@@ -145,7 +145,7 @@ test("ticket perforations use a real two-sided alpha mask instead of fake colore
   // not the masked cutout; no artificial CSS circles may reappear.
   expect(css).toContain(".home-v12-rail .home-trip-card.home-boarding-pass-shadow");
   expect(css).toContain("/* Shadow belongs to the whole clipped ticket silhouette, not its notches. */");
-  expect(css).toContain("filter:drop-shadow(0 3px 6px");
+  expect(css).toContain("filter:drop-shadow(2px 5px 5px");
   expect(css).toContain(".home-boarding-pass-shape::before");
   expect(css).toContain("box-shadow:none; filter:none");
   expect(css).toContain(".home-trip-card.home-boarding-pass-shadow");
