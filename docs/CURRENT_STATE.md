@@ -314,3 +314,11 @@
 - Labeled local development-only 10-city and 7-hotspot synthetic fixtures with deterministic counts, enabled with REACT_APP_RANKINGS_DEMO=true only when NODE_ENV=development. Not inserted into actual review/favorite/user/trip tables or mixed with production rankings.
 - Tests: added/adjusted backend folder renaming tests, UI rating selector, search sort, past-trip filtering, media-load failure, ranking API contract and demo fixture integrity; other responsive/card test expectations updated. **No post-change Gradle/Jest/build, live DB, R2 or browser verification**. Prior 136 backend / 701 frontend passing tests are the BASELINE, not evidence for this follow-up. Feature branch only; main untouched.
 - The ranking requirement is not fully deployed until manual DB schema review/migration and browser/API verification. Review image absence cannot be resolved from frontend alone when no valid photos exist in R2.
+
+
+### V14 follow-up first local verification and targeted Jest repair (2026-10-20, evening)
+- User pulled commit `50286d5` on the correct feature branch with a clean working tree and ff-only update.
+- Post-follow-up frontend test run: **100/101 suites PASS, 707/708 tests PASS, 1 FAIL**. The sole failing assertion in `frontend/src/Mypage/profileFlows.test.jsx` used ambiguous `findByRole('button',{name:/도쿄 모음/})`: new separate folder rename button made two matches. This is a **test-selector regression**, not evidence that the actual folder navigation failed.
+- Frontend `npm run build`: **SUCCESS WITH WARNINGS** (ESLint React hook dependencies in App/DestinationExplore/useHomeCarousel/Detail/Search, old Browserslist db, Node fs.F_OK deprecation). Console error and React act warnings in otherwise passing Jest tests remain triage items, not additional failed tests.
+- Repaired the selector to locate the folder title and its containing folder-open button, with an assertion for the expected class; test title clarified. Source-only GitHub commit `ac30ed2`. The test suite has **NOT been rerun after this fix**; do not label 708/708 green until the user verifies.
+- Backend tests were **not included** in these logs, and the new `created_at` database migration is **NOT applied**. Backend `bootRun`/JPA schema updates and real 30-day scoring need separate preflight and verified backup.
