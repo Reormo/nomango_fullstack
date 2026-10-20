@@ -122,12 +122,13 @@ function CityTile({ city, rank }) {
   const photo = getDestinationHero(city.code) || city.previewPhoto;
   return <article className={`home-city-tile ${city.isPreview ? "home-city-demo-tile" : ""}`}>
     <Link to={`/destinations/${encodeURIComponent(city.code)}`} className="home-city-link"
-      aria-label={`${rank}위 ${city.name} 여행지` }>
+      aria-label={city.isPreview ? `샘플 ${city.name} 여행지` : `${rank}위 ${city.name} 여행지` }>
       <div className="home-city-photo">
         {photo?.src && !photoFailed ? <img src={photo.src} alt="" loading="lazy" decoding="async"
           onError={() => setPhotoFailed(true)} /> : <span aria-hidden="true">{city.name.slice(0, 1)}</span>}
-        <span className="home-rank-badge">{rank}위</span>
-        {city.isPreview && <span className="home-city-demo-tag">샘플</span>}
+        <span className={`home-rank-badge ${city.isPreview ? "home-rank-badge--sample" : ""}`}>
+          {city.isPreview ? "샘플" : `${rank}위`}
+        </span>
       </div>
       <strong>{city.name}</strong>
       <small>{city.countryName}</small>
