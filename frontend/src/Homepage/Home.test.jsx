@@ -119,7 +119,7 @@ describe("V12 personalized home and real rankings", () => {
     getHomeRankingsApi.mockResolvedValue({ windowDays: 30, cities: [], hotPlaces: [] });
     mount();
     expect(await screen.findByRole("link", { name: "1위 오사카 여행지" })).toHaveAttribute("href", "/destinations/osaka");
-    expect(screen.getAllByText(/^\\d+위$/)).toHaveLength(10);
+    expect(screen.getAllByText(/^\d+위$/)).toHaveLength(10);
     expect(screen.queryByText("샘플")).not.toBeInTheDocument();
     expect(screen.queryByText("샘플 포함")).not.toBeInTheDocument();
     expect(screen.getByLabelText("인기 도시 순위 가로 스크롤").children).toHaveLength(10);
