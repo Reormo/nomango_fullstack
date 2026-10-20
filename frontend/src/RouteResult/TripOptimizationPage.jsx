@@ -1,0 +1,254 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
+import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import useTripResult from "./useTripResult";
+import { tripDays } from "./tripDetailModel";
+import { clockLabel, defaultStay, edgeKey, estimatedMinutes, evaluatePlan, initializeOptimization, minutesOf,
+  placeKey, quickOrder, reorderSegmentPlace, sourceSignature, travelTime } from "./tripOptimizationModel";
+import { saveOptimizedDay } from "./tripOptimizationVersionStore";
+import "./TripOptimizationPage.css";
+
+const num = (raw, max) => {
+  const n = Number(raw);
+  return raw !== "" && Number.isInteger(n) && n >= 1 && n <= max ? n : null;
+};
+function MinuteInput({ value, onCommit, label, max = 1440 }) {
+  const [draft, setDraft] = useState(String(value));
+  useEffect(() => setDraft(String(value)), [value]);
+  const save = () => {
+    const next = num(draft, max);
+    if (next == null) setDraft(String(value));
+    else onCommit(next);
+  };
+  return <label className="v165-minute">
+    <span className="v165-sr-only">{label}</span>
+    <input type="number" min="1" max={max} aria-label={label} value={draft}
+      onChange={e => setDraft(e.target.value)}
+      onBlur={save} onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }}/>
+    <span>분</span>
+  </label>;
+}
+function SortablePlace({ place, number, stay, editing, onToggle, onStayChange }) {
+  const id = placeKey(place);
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: "spot:" + id });
+  return <div ref={setNodeRef} className={"v165-place" + (isDragging ? " is-dragging" : "")}
+    style={{ transform: CSS.Transform.toString(transform), transition }}>
+    <div className="v165-place-line">
+      <button type="button" className="v165-grip" {...attributes} {...listeners}
+        aria-label={place.placeName + " 드래그하여 순서 또는 구간 이동"} title="순서·구간 이동">☰</button>
+      <span className="v165-position">{number}</span>
+      <div className="v165-place-name"><strong>{place.placeName}</strong><small>예상 체류 {stay}분</small></div>
+      <button className="v165-small" type="button" aria-expanded={editing} onClick={() => onToggle(editing ? null : id)}>
+        {editing ? "닫기" : "수정"}</button>
+    </div>
+    {editing && <div className="v165-place-editor">
+      <div className="v165-label">예상 체류 시간 <span>기본 60분</span></div>
+      <div className="v165-chips">
+        {[30, 60, 90, 120].map(value => <button key={value} type="button"
+          aria-pressed={stay === value} onClick={() => onStayChange(id, value)}>{value}분</button>)}
+      </div>
+      <div className="v165-editline"><span>직접 입력</span>
+        <MinuteInput key={id} value={stay} label={place.placeName + " 체류 시간"} onCommit={v => onStayChange(id, v)}/>
+      </div>
+      <p>이 장소에 머무는 시간을 수정하면 다음 예약까지의 예상 여유를 다시 계산해요.</p>
+    </div>}
+  </div>;
+}
+function Segment({ segment, index, byId, stays, overrides, evaluation, expanded, onExpand,
+  editingPlace, onEditingPlace, onStayChange, onTravelChange, movedIndex }) {
+  const { setNodeRef, isOver } = useDroppable({ id: "zone:" + index });
+  const ids = [segment.from, ...segment.items, segment.to];
+  const from = byId[segment.from], to = byId[segment.to];
+  const destinationRow = evaluation.rows.find(r => r.id === segment.to && r.type !== "start");
+  const targetTime = to?.isFixed ? minutesOf(to.arrivalTime) : null;
+  const margin = destinationRow && targetTime != null ? targetTime - destinationRow.time : null;
+  const warning = margin !== null && margin < 0;
+  return <section ref={setNodeRef}
+    className={"v165-segment" + (warning ? " is-warning" : "") + (isOver ? " is-drop-target" : "")}
+    aria-label={"구간 " + (index + 1)}>
+    <h3>구간 {String.fromCharCode(65 + index)}</h3>
+    <div className="v165-pinpoints"><span>{from?.placeName}</span><span aria-hidden="true">→</span><span>{to?.placeName}</span></div>
+    <SortableContext items={segment.items.map(id => "spot:" + id)} strategy={verticalListSortingStrategy}>
+      {segment.items.length ? segment.items.map((id, i) => <SortablePlace
+        key={id} place={byId[id]} number={i + 1}
+        stay={stays[id] ?? defaultStay(byId[id])} editing={editingPlace === id}
+        onToggle={onEditingPlace} onStayChange={onStayChange}/>)
+        : <p className="v165-empty">배치된 일반 장소가 없어요. 이곳에 장소를 드래그할 수 있어요.</p>}
+    </SortableContext>
+    <div className="v165-segment-summary">
+      {margin === null ? <span>순서와 이동 시간을 계산했어요.</span> :
+        <span>{warning ? `예약 시각보다 예상 ${-margin}분 지연` : `예약 전 예상 ${margin}분 여유`}</span>}
+      <button className="v165-link" type="button" aria-expanded={expanded} onClick={() => onExpand(expanded ? null : index)}>
+        이동 시간 {expanded ? "접기" : "수정"}
+      </button>
+    </div>
+    {expanded && <div className="v165-segment-travel">
+      <p>현재 방문 순서에 해당하는 이동 시간을 변경할 수 있어요. 장소 순서가 바뀌면 연결되는 구간도 달라져요.</p>
+      {ids.slice(1).map((id, i) => {
+        const source = byId[ids[i]], dest = byId[id], key = edgeKey(source, dest);
+        return <div className="v165-editline" key={key}>
+          <span>{source.placeName} → {dest.placeName}</span>
+          <MinuteInput key={key} max={720} value={travelTime(source, dest, overrides) ?? 0}
+            label={source.placeName + "에서 " + dest.placeName + " 이동 시간"}
+            onCommit={v => onTravelChange(key, v)}/>
+        </div>;
+      })}
+    </div>}
+    {warning && <p className="v165-warning" role="status"><strong>예약 시간에 늦을 수 있어요.</strong> 현재 추정으로는 {Math.abs(margin)}분 부족해요. 시간 설정이나 배치를 조정해 보세요. 미리보기는 계속 확인할 수 있어요.</p>}
+    {movedIndex === index && <p className="v165-moved">ⓘ 다른 구간에서 옮긴 장소가 있어요. 이동 시간이 더 늘어날 수 있어요.</p>}
+  </section>;
+}
+function PreviewRow({ row }) {
+  return <div className={"v165-time-row type-" + row.type}>
+    <span className="v165-clock">{clockLabel(row.time)}</span>
+    <div><strong>{row.type === "travel" ? row.from + " → " + row.to :
+      row.type === "wait" ? row.name + " 예약 전 대기" : row.name}</strong>
+      <small>{row.type === "travel" ? `이동 ${row.minutes}분 · ${clockLabel(row.end)} 도착` :
+        row.type === "wait" ? `대기 ${row.minutes}분` :
+          row.type === "fixed" ? `예약 시간 · 체류 ${row.minutes}분` :
+            row.type === "place" ? `체류 ${row.minutes}분 · ${clockLabel(row.end)} 출발` :
+              row.type === "end" ? "마지막 장소 도착" : "여행 시작"}</small>
+    </div>
+  </div>;
+}
+export default function TripOptimizationPage() {
+  const [params] = useSearchParams();
+  const id = params.get("id");
+  const navigate = useNavigate();
+  const result = useTripResult(id);
+  const days = useMemo(() => tripDays(result.trip, result.places, {}), [result.trip, result.places]);
+  const [day, setDay] = useState(() => Math.max(1, Number(params.get("day")) || 1));
+  const [mode, setMode] = useState("quick");
+  const [stage, setStage] = useState("setup");
+  const [previewMode, setPreviewMode] = useState("after");
+  const [startTime, setStartTime] = useState("09:00");
+  const [endTime, setEndTime] = useState("");
+  const [segments, setSegments] = useState([]);
+  const [stays, setStays] = useState({});
+  const [overrides, setOverrides] = useState({});
+  const [editing, setEditing] = useState(null);
+  const [travelZone, setTravelZone] = useState(null);
+  const [movedIndex, setMovedIndex] = useState(null);
+  const [notice, setNotice] = useState("");
+  const places = useMemo(() => result.places.filter(p => Number(p.day) === day)
+    .sort((a, b) => a.visitOrder - b.visitOrder), [result.places, day]);
+  const signature = useMemo(() => sourceSignature(places), [places]);
+  const byId = useMemo(() => Object.fromEntries(places.map(p => [placeKey(p), p])), [places]);
+  useEffect(() => {
+    if (result.status !== "success") return;
+    setSegments(initializeOptimization(places, { startTime, endTime }).segments);
+    setStays({}); setOverrides({}); setEditing(null); setTravelZone(null); setMovedIndex(null);
+    setStage("setup"); setNotice("");
+    // Only reset on a different day or actual server source revision, not local edits.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [day, signature, result.status, id]);
+  const initial = useMemo(() => initializeOptimization(places, { startTime, endTime }), [places, startTime, endTime]);
+  const order = mode === "quick" ? quickOrder(places) :
+    segments.length ? [segments[0].from, ...segments.flatMap(s => [...s.items, s.to])] : null;
+  const plan = useMemo(() => order ? evaluatePlan({
+    places, segments, order, stays, travelOverrides: overrides, startTime, endTime,
+  }) : null, [places, segments, order?.join("|"), stays, overrides, startTime, endTime]);
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor));
+  const handleDragEnd = ({ active, over }) => {
+    if (!over || !active.id.startsWith("spot:")) return;
+    const moving = active.id.slice(5);
+    let targetZone = -1, beforeId = null;
+    if (over.id.startsWith("zone:")) targetZone = Number(over.id.slice(5));
+    else if (over.id.startsWith("spot:")) {
+      beforeId = over.id.slice(5);
+      targetZone = segments.findIndex(s => s.items.includes(beforeId));
+    }
+    const from = segments.findIndex(s => s.items.includes(moving));
+    if (targetZone < 0 || from < 0 || (beforeId === moving)) return;
+    setSegments(current => reorderSegmentPlace(current, moving, targetZone, beforeId));
+    setMovedIndex(from === targetZone ? null : targetZone);
+  };
+  const detailHref = "/route-result?id=" + encodeURIComponent(id || "");
+  if (result.status === "loading") return <main className="v165-page"><p role="status">여행을 불러오는 중...</p></main>;
+  if (result.status !== "success" || !days.length) return <main className="v165-page">
+    <p role="alert">{result.error || "일정을 확인할 수 없어요."}</p>
+    <button type="button" onClick={() => navigate("/schedule")}>일정 목록으로</button>
+  </main>;
+  const selected = days.find(d => d.day === day);
+  const canPlan = places.length >= 2 && initial.error === "";
+  const before = [...places].sort((a, b) => a.visitOrder - b.visitOrder);
+  const save = () => {
+    if (!plan || !order || !canPlan) return;
+    if (!saveOptimizedDay(id, result.account || "anonymous", result.places, day,
+      { order, rows: plan.rows, warnings: plan.warnings })) {
+      setNotice("최적화안을 이 브라우저에 보관하지 못했어요. 저장 공간을 확인해 주세요.");
+      return;
+    }
+    navigate(detailHref);
+  };
+  return <main className="v165-page">
+    <header className="v165-page-head"><button type="button" className="v165-back"
+      onClick={() => stage === "preview" ? setStage("setup") : navigate(detailHref)}>←</button>
+      <h1>{stage === "preview" ? "상세 일정 미리보기" : "경로 최적화"}</h1></header>
+    <div className="v165-journey"><strong>{result.trip.title}</strong>
+      <p>최적화할 날짜를 선택해 주세요.</p>
+      <div className="v165-day-tabs" role="group" aria-label="최적화 날짜 선택">
+        {days.map(d => <button key={d.day} type="button" aria-pressed={day === d.day}
+          onClick={() => setDay(d.day)}>{d.label}<small>{d.dateLabel}</small></button>)}
+      </div>
+    </div>
+    {stage === "setup" ? <>
+      <div className="v165-mode-tabs" role="group" aria-label="최적화 방식">
+        <button type="button" aria-pressed={mode === "quick"} onClick={() => setMode("quick")}>
+          <strong>⚡ 빠르게 정렬</strong><small>출발·도착만 고정하고 거리 기준 정렬</small></button>
+        <button type="button" aria-pressed={mode === "careful"} onClick={() => setMode("careful")}>
+          <strong>◷ 꼼꼼한 최적화</strong><small>예약 기준점과 시간까지 고려</small></button>
+      </div>
+      <div className="v165-time-fields">
+        <label>출발 시간<input type="time" value={startTime} onChange={e => setStartTime(e.target.value)}/></label>
+        <label>마지막 도착 희망 시각 <small>선택</small>
+          <input type="time" value={endTime} onChange={e => setEndTime(e.target.value)}/></label>
+      </div>
+      {!canPlan ? <div className="v165-error" role="status">{initial.error || "일정에 장소를 추가해 주세요."}</div> :
+        mode === "careful" ? <>
+          <div className="v165-caption"><h2>시간 기준 구간</h2>
+            <p>구간 설정만 끝나면, 여행 동선은 NomanGo가 완성해 드려요!</p>
+            <small>방문 순서를 자동 계산했어요. ☰ 아이콘을 끌어 같은 구간에서 순서를 바꾸거나 다른 구간으로 옮길 수 있어요.</small>
+          </div>
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+            {segments.map((s, i) => <Segment key={s.id} segment={s} index={i} byId={byId}
+              stays={stays} overrides={overrides} evaluation={plan} editingPlace={editing}
+              onEditingPlace={setEditing} onStayChange={(id, v) => setStays(prev => ({ ...prev, [id]: v }))}
+              expanded={travelZone === i} onExpand={setTravelZone} movedIndex={movedIndex}
+              onTravelChange={(key, v) => setOverrides(prev => ({ ...prev, [key]: v }))}/>)}
+          </DndContext>
+        </> : <div className="v165-card"><h2>빠르게 정렬</h2>
+          <p>시작 장소와 마지막 장소를 고정하고 나머지를 이동 거리 위주로 정렬해요.</p>
+          {places.some(p => p.isFixed) && <p className="v165-warning">예약 시각은 고려하지 않아요. 예약이 있다면 꼼꼼한 최적화를 선택해 주세요.</p>}
+        </div>}
+      <button className="v165-primary" type="button" disabled={!canPlan || !plan}
+        onClick={() => { setStage("preview"); setPreviewMode("after"); setNotice(""); }}>상세 일정 미리보기 →</button>
+    </> : <>
+      <div className="v165-switch" role="group" aria-label="일정 버전 미리보기">
+        <button type="button" aria-pressed={previewMode === "before"} onClick={() => setPreviewMode("before")}>Before · 직접 만든 일정</button>
+        <button type="button" aria-pressed={previewMode === "after"} onClick={() => setPreviewMode("after")}>After · 최적화한 일정</button>
+      </div>
+      {previewMode === "before" ? <div className="v165-card">
+        <h2>직접 만든 일정</h2>
+        <p>사용자가 저장한 장소 순서와 방문 시각만 표시해요.</p>
+        {before.map((place, i) => <div className="v165-before-row" key={placeKey(place)}>
+          <span>{i + 1}</span><strong>{place.placeName}</strong>
+          <time>{place.arrivalTime ? String(place.arrivalTime).slice(0, 5) : "—"}</time>
+        </div>)}
+      </div> : <div className="v165-card">
+        <h2>최적화한 상세 시간표</h2>
+        <p>시스템 추정 이동 시간과 설정한 체류 시간 기준이야. 실제 교통 상황과 다를 수 있어요.</p>
+        {plan?.warnings.map((item, i) => <p key={i} className="v165-warning">⚠ {item}</p>)}
+        {plan?.rows.map((row, i) => <PreviewRow key={i} row={row}/>)}
+        <p className="v165-note">시간을 바꾸려면 이전 화면의 장소 수정 또는 이동 시간 수정에서 입력해 주세요.</p>
+      </div>}
+      {notice && <p className="v165-error" role="alert">{notice}</p>}
+      <p className="v165-note">원본은 유지되고 최적화안은 현재 브라우저에 별도로 보관돼요. 다른 기기와 동기화되지는 않아요.</p>
+      <button className="v165-primary" type="button" onClick={save} disabled={!canPlan}>최적화안 적용</button>
+      <button className="v165-secondary" type="button" onClick={() => setStage("setup")}>조건 다시 수정</button>
+    </>}
+  </main>;
+}
