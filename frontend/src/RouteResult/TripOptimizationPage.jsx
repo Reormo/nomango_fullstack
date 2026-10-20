@@ -7,7 +7,7 @@ import useTripResult from "./useTripResult";
 import useSessionKey from "../utils/useSessionKey";
 import { readDayTimes, saveDayTimes } from "./tripDayTimePreferences";
 import { tripDays } from "./tripDetailModel";
-import { clockLabel, defaultStay, edgeKey, estimatedMinutes, evaluatePlan, initializeOptimization, minutesOf,
+import { clockLabel, defaultStay, edgeKey, evaluatePlan, initializeOptimization, minutesOf,
   placeKey, quickOrder, reorderSegmentPlace, sourceSignature, travelTime } from "./tripOptimizationModel";
 import { saveOptimizedDay } from "./tripOptimizationVersionStore";
 import "./TripOptimizationPage.css";
@@ -178,7 +178,6 @@ export default function TripOptimizationPage() {
     <p role="alert">{result.error || "일정을 확인할 수 없어요."}</p>
     <button type="button" onClick={() => navigate("/schedule")}>일정 목록으로</button>
   </main>;
-  const selected = days.find(d => d.day === day);
   const canPlan = places.length >= 2 && initial.error === "";
   const before = [...places].sort((a, b) => a.visitOrder - b.visitOrder);
   const save = () => {
