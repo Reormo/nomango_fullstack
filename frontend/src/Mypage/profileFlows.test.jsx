@@ -19,7 +19,7 @@ jest.mock("../utils/useSessionKey", () => ({ __esModule: true, default: () => "a
 jest.mock("../utils/authState", () => ({ getAuthSnapshot: () => ({ accountKey: "account:test" }) }));
 jest.mock("../config/mockConfig", () => ({ USE_MOCK: true }));
 jest.mock("../mocks/authMock", () => ({ getMockUser: jest.fn(() => ({ name: "테스트", role: "USER" })), saveMockUser: jest.fn() }));
-jest.mock("../api/api", () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn(), delete: jest.fn() }, getAccessToken: () => "test-session", getApiErrorMessage: (_, fallback) => fallback }));
+jest.mock("../api/api", () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn(), patch: jest.fn(), delete: jest.fn() }, getAccessToken: () => "test-session", getApiErrorMessage: (_, fallback) => fallback }));
 const pending = (id = 2) => ({ id, title: "대기 문의 " + id, content: "전체 문의 내용 " + id, answer: "", answered: false, status: "waiting" });
 const answered = () => ({ id: 1, title: "완료 문의", content: "문의 본문", answer: "실제 서버 답변", answered: true, status: "answered" });
 const deferred = () => { let resolve, reject; const promise = new Promise((a,b) => { resolve=a; reject=b; }); return { promise, resolve, reject }; };
@@ -234,6 +234,29 @@ test("folder favorite state changes do not render expanding success banners", as
   rerender(<PlaceSavingFeedback saving={{...fake,favoriteStatus:"error",favoriteMessage:"좋아요를 변경하지 못했어요."}}
     suppressFavoriteSuccess suppressFolderLoading />);
   expect(screen.getByText("좋아요를 변경하지 못했어요.")).toBeInTheDocument();
+});
+
+test("ordinary folders can be renamed, but favorites cannot", async () => {
+  let folderName = "오사카 여행";
+  api.get.mockImplementation(async url => ({data: url==="/api/folders"
+    ? [{id:1,name:"좋아하는 장소",systemType:"FAVORITES",count:0},
+       {id:3,name:folderName,systemType:null,count:0}]
+    : []}));
+  api.patch.mockImplementation(async (url,body) => {
+    if(url==="/api/folders/3") folderName=body.name;
+    return {data:"폴더 이름 변경 완료"};
+  });
+  setup(<SavedPlaces />, "/saved-places");
+  await screen.findByText("오사카 여행");
+  expect(screen.queryByRole("button", {name:"좋아하는 장소 폴더 이름 변경"})).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button",{name:"오사카 여행 폴더 이름 변경"}));
+  const input = screen.getByRole("dialog").querySelector("input");
+  fireEvent.change(input,{target:{value:"일본 여행"}});
+  fireEvent.click(screen.getByRole("button",{name:"이름 변경"}));
+  await waitFor(() => expect(api.patch).toHaveBeenCalledWith("/api/folders/3",{name:"일본 여행"}));
+  expect(await screen.findByText("폴더 이름을 변경했어요.")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button",{name:"닫기"}));
+  expect(await screen.findByText("일본 여행")).toBeInTheDocument();
 });
 
 test("folder details cycle the same default, likes and reviews sort controls as DestinationExplore", async () => {
