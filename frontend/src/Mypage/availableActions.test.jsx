@@ -31,7 +31,8 @@ test("unsupported folder menu is absent; folder creation and place removal still
   expect(screen.getByRole("button", { name: "장소 삭제 선택" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "장소 삭제 선택" }));
   fireEvent.click(screen.getByRole("checkbox", { name: "저장 장소 선택" }));
-  fireEvent.click(screen.getByRole("button", { name: "선택한 장소 삭제 (1)" }));
+  expect(screen.getByRole("button", { name: "장소 선택 완료" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "선택한 장소 1개 삭제하기" }));
   await waitFor(() => expect(api.delete).toHaveBeenCalledWith("/api/folders/3/places/71"));
   confirm.mockRestore();
 });
