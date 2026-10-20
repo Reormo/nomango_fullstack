@@ -293,3 +293,11 @@
 - User executed frontend `npm run build`: **compiled with warnings, build succeeded**. ESLint dependency notices and browserslist/deprecation notices are not build failures, but remain to triage.
 - Frontend test output also reported an empty `img src=""` warning in authored-review cards. Fixed the actual UI by adopting the shared `PlacePhoto` placeholder component and added a regression test that no empty `img src` is emitted.
 - **After corrective commits, Gradle/Jest/build have not been re-run** by the user or assistant. The 136/136, 700/700 and warning-free status are NOT claimed. Next step is a local rerun then browser/API verification; do not merge to main.
+
+
+### V14 post-fix local verification — automated tests green (2026-10-20)
+- User confirmed clean working tree, successful `git pull --ff-only origin feat/destination-place-model`, and `HEAD bd7f119` before tests.
+- Backend: Windows PowerShell `backend/.\\gradlew.bat test` finished `BUILD SUCCESSFUL in 12s`. This run did not emit a test total; previous run covered 136 tests, but do not claim the exact same count from this abbreviated Gradle output.
+- Frontend: `npm test -- --watchAll=false --runInBand` finished **100/100 test suites and 701/701 tests PASS** (37.115s). Previously failed Recommend, DestinationExplore, profileFlows and Home tests now pass. MyReviews and MyPasswordChange tests pass.
+- Frontend: `npm run build` produced a deployable optimized build with **warnings**, not an error. Remaining warnings: Node DEP0176 `fs.F_OK` deprecated; outdated Browserslist `caniuse-lite`; ESLint `react-hooks/exhaustive-deps` in App, DestinationExplore, useHomeCarousel, Detail and Search. Test console still contains expected request-failure logs and React `act` warnings. These should be triaged later without claiming warning-free builds.
+- Browser flow with real authenticated backend and DB, folder/review deletion, R2 cleanup, social sign-in, password-change JWT invalidation, and mobile UX are **NOT YET VERIFIED**. No user data deletion or deployment was performed during these tests. Feature branch only; `main` unaffected. The status is `automated tests/build PASS, integration/browser pending`, not final signoff.
