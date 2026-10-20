@@ -24,6 +24,8 @@
         @OneToMany(mappedBy = "folder", cascade = CascadeType.ALL)
         private List<SavedPlace> savedPlaces = new ArrayList<>();
 
+        public void rename(String nextName) { this.name = nextName; }
+
         public Folder(String name, User user) {
             this(name, user, null);
         }
