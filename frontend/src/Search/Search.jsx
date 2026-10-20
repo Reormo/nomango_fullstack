@@ -316,6 +316,7 @@ function Search() {
       {canShowCards && results.length > 0 && <>
         <div className="search-results-toolbar">
           <p className="search-page-summary" role="status">총 {results.length}개 · {currentPage}/{totalPages} 페이지</p>
+          <span className="search-sort-current" aria-live="polite">{SEARCH_SORT_NAMES[sort]}</span>
           <button type="button" className="search-sort-icon-button"
             aria-label={`${SEARCH_SORT_NAMES[sort]} 정렬, 누르면 ${SEARCH_SORT_NAMES[nextSort]}`}
             title={`${SEARCH_SORT_NAMES[sort]} · 다음: ${SEARCH_SORT_NAMES[nextSort]}`}
