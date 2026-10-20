@@ -3,8 +3,8 @@ import { sourceSignature } from "./tripOptimizationModel";
 // Browser-local cache until the separate server-side optimized-version storage is approved.
 // Never alters saved TripPlace order/times; never interprets browser data as authenticated.
 const base = (tripId, account) => {
-  if (!/^\\d+$/.test(String(tripId || "")) || !account || account === "anonymous") return null;
-  const principal = String(account).replace(/:session:\\d+$/, "");
+  if (!/^\d+$/.test(String(tripId || "")) || !account || account === "anonymous") return null;
+  const principal = String(account).replace(/:session:\d+$/, "");
   let hash = 2166136261;
   for (const char of principal) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
   return `nomango:optimized:v1:${tripId}:${(hash >>> 0).toString(16)}`;
