@@ -86,3 +86,24 @@
 .v165-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 @media(max-width:370px){.v165-page{padding-left:11px;padding-right:11px}.v165-journey,.v165-card,.v165-segment{padding:11px}.v165-switch button{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.v165-segment{transition:none}}
+
+/* V16.5 editor: keep routine time controls hidden, expose only booking/time/memo edits. */
+.v165-editor-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:14px 0 11px}
+.v165-editor-heading h2{margin:0;font-size:15px}
+.v165-edit-tip strong{font-size:12px}
+.v165-edit-tip p{margin:5px 0 0;font-size:11px;color:var(--color-text-muted)}
+.v165-place-editor .v165-small{margin:7px 0}
+.v165-place-editor .v165-editline input{border:1px solid var(--color-border);border-radius:7px;padding:7px;background:var(--color-surface);color:var(--color-text);font:inherit;min-width:0}
+.v165-check{display:flex;align-items:center;gap:8px;padding:9px 0;font-weight:700;font-size:12px}
+.v165-check input{accent-color:#347fe8;width:16px;height:16px}
+.v165-start-note{font-weight:700;color:var(--color-accent-text)!important}
+.v165-memo{display:grid;gap:6px;margin-top:12px;font-weight:750;font-size:12px}
+.v165-memo textarea{width:100%;min-height:75px;resize:vertical;border:1px solid var(--color-border);border-radius:8px;background:var(--color-surface);color:var(--color-text);padding:9px;font:inherit;font-size:12px}
+.v165-picker-actions{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-bottom:11px}
+.v165-picker-actions button,.v165-search button,.v165-folder-list button,.v165-candidate button{border-radius:8px;border:1px solid var(--color-border);background:var(--color-surface);padding:8px;color:var(--color-text);font:inherit;font-size:11px;font-weight:750}
+.v165-picker-actions button[aria-pressed=true],.v165-folder-list button[aria-pressed=true]{background:#eaf4ff;border-color:#9bc4f0;color:#2574c7}
+.v165-search{display:flex;gap:7px}
+.v165-search input{min-width:0;flex:1;background:var(--color-surface);color:var(--color-text);border-radius:8px;border:1px solid var(--color-border);padding:9px;font:inherit;font-size:12px}
+.v165-folder-list{display:flex;gap:5px;flex-wrap:wrap}
+.v165-candidate{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:9px 0;border-bottom:1px solid var(--color-border);font-size:12px}
+.v165-candidate span{flex:1;min-width:0;overflow-wrap:anywhere}
