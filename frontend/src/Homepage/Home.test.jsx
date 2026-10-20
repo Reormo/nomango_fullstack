@@ -84,6 +84,36 @@ describe("V12 personalized home and real rankings", () => {
     expect(screen.getByLabelText("내 여행 일정 목록").querySelectorAll(".home-boarding-pass-shadow")).toHaveLength(1);
   });
 
+  it("allows mouse dragging of ticket cards without accidentally opening a trip", async () => {
+    useSessionKey.mockReturnValue("account:tester");
+    getAuthSnapshot.mockReturnValue({accountKey:"account:tester"});
+    getTripsApi.mockResolvedValue([
+      {id:1,title:"여행 A",destination:"서울",startDate:"2999-01-01",endDate:"2999-01-05"},
+      {id:2,title:"여행 B",destination:"도쿄",startDate:"2999-02-01",endDate:"2999-02-05"},
+    ]);
+    mount();
+    await screen.findByText("여행 A");
+    const rail = screen.getByLabelText("내 여행 일정 목록");
+    Object.defineProperties(rail,{
+      scrollWidth:{configurable:true,value:800},
+      clientWidth:{configurable:true,value:350},
+      scrollLeft:{configurable:true,writable:true,value:0},
+      setPointerCapture:{configurable:true,value:jest.fn()},
+      hasPointerCapture:{configurable:true,value:()=>true},
+      releasePointerCapture:{configurable:true,value:jest.fn()},
+    });
+    const pointer = (type,x) => {
+      const event = new MouseEvent(type,{bubbles:true,cancelable:true,clientX:x,button:0});
+      Object.defineProperties(event,{pointerId:{value:1},pointerType:{value:"mouse"}});
+      fireEvent(rail,event);
+    };
+    pointer("pointerdown",300);
+    pointer("pointermove",210);
+    expect(rail.scrollLeft).toBe(90);
+    pointer("pointerup",210);
+    expect(rail.releasePointerCapture).toHaveBeenCalledWith(1);
+  });
+
   it("keeps sample ranks distinguishable and provides draggable scrollbar controls", async () => {
     getHomeRankingsApi.mockResolvedValue({ windowDays: 30, cities: [], hotPlaces: [] });
     mount();
