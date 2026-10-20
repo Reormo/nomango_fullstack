@@ -63,9 +63,11 @@ function Segment({ segment, index, byId, stays, overrides, evaluation, expanded,
   const { setNodeRef, isOver } = useDroppable({ id: "zone:" + index });
   const ids = [segment.from, ...segment.items, segment.to];
   const from = byId[segment.from], to = byId[segment.to];
-  const destinationRow = evaluation.rows.find(r => r.id === segment.to && r.type !== "start");
+  // A fixed row displays its reserved start time, not the actual travel arrival.
+  // Read the preceding leg to surface real slack or a late arrival warning.
+  const lastLeg = evaluation.rows.find(r => r.type === "travel" && r.toId === segment.to);
   const targetTime = to?.isFixed ? minutesOf(to.arrivalTime) : null;
-  const margin = destinationRow && targetTime != null ? targetTime - destinationRow.time : null;
+  const margin = lastLeg && targetTime != null ? targetTime - lastLeg.end : null;
   const warning = margin !== null && margin < 0;
   return <section ref={setNodeRef}
     className={"v165-segment" + (warning ? " is-warning" : "") + (isOver ? " is-drop-target" : "")}
