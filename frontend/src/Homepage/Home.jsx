@@ -120,13 +120,14 @@ function TripSection({ trips, status, retry, isSignedIn }) {
 function CityTile({ city, rank }) {
   const [photoFailed, setPhotoFailed] = useState(false);
   const photo = getDestinationHero(city.code) || city.previewPhoto;
-  return <article className="home-city-tile">
+  return <article className={`home-city-tile ${city.isPreview ? "home-city-demo-tile" : ""}`}>
     <Link to={`/destinations/${encodeURIComponent(city.code)}`} className="home-city-link"
       aria-label={`${rank}위 ${city.name} 여행지` }>
       <div className="home-city-photo">
         {photo?.src && !photoFailed ? <img src={photo.src} alt="" loading="lazy" decoding="async"
           onError={() => setPhotoFailed(true)} /> : <span aria-hidden="true">{city.name.slice(0, 1)}</span>}
         <span className="home-rank-badge">{rank}위</span>
+        {city.isPreview && <span className="home-city-demo-tag">샘플</span>}
       </div>
       <strong>{city.name}</strong>
       <small>{city.countryName}</small>
@@ -137,12 +138,17 @@ function CityTile({ city, rank }) {
 }
 
 function CityRanking({ cities = [], status, retry, forceDemo = false }) {
-  const isPreview = forceDemo || (status !== "loading" && cities.length === 0);
-  const visibleCities = isPreview ? previewCities : cities;
+  // Show real ranks first; fill any missing cards with clearly labelled visual samples.
+  // Samples are never counted as genuine trip activity or inserted into the database.
+  const samples = forceDemo || status !== "loading"
+    ? previewCities.filter(sample => !cities.some(city => city.code === sample.code))
+        .slice(0, forceDemo ? 10 : Math.max(0, 10 - cities.length)) : [];
+  const visibleCities = forceDemo ? previewCities : [...cities, ...samples];
+  const hasSamples = visibleCities.some(city => city.isPreview);
   const carousel = useHomeCarousel(visibleCities.length);
   return <section className="home-rank-section" aria-labelledby="home-city-ranking-title">
     <div className="home-v12-heading"><div><p className="home-v12-eyebrow">CITY RANKING</p>
-      <h2 id="home-city-ranking-title">인기 여행 도시 TOP 10 {isPreview && <span className="home-sample-tag">샘플</span>}</h2></div>
+      <h2 id="home-city-ranking-title">인기 여행 도시 TOP 10 {hasSamples && <span className="home-sample-tag">샘플 포함</span>}</h2></div>
       {status === "error" && <button type="button" className="home-text-action" onClick={retry}>다시 조회</button>}</div>
     {status === "loading" && <p className="home-rank-empty" role="status">도시 순위를 불러오는 중...</p>}
     {visibleCities.length > 0 && <div className="home-rail-wrap">
@@ -161,7 +167,7 @@ function HotPlaceTile({ item, rank, duplicate = false }) {
     <PlacePhoto place={place} src={place.imageUrl} alt={item.name} className="home-hot-photo" />
     <div className="home-hot-shade" aria-hidden="true" />
     <div className="home-hot-caption"><span>{item.region || "여행 장소"}</span><strong>{item.name}</strong>
-      {Number.isSafeInteger(item.engagementCount) &&
+      {isPreview ? <small className="home-hot-count">샘플 · 실제 순위 아님</small> : Number.isSafeInteger(item.engagementCount) &&
         <small className="home-hot-count" aria-label={`최근 30일 좋아요 ${item.likeCount}개, 리뷰 ${item.reviewCount}개`}>
           30일 활동 {item.engagementCount} · 좋아요 {item.likeCount} / 리뷰 {item.reviewCount}
         </small>}
@@ -169,20 +175,24 @@ function HotPlaceTile({ item, rank, duplicate = false }) {
     {!isPreview && <button className="home-hot-open" type="button" tabIndex={duplicate ? -1 : 0}
       aria-label={`${rank}위 ${item.name} 상세 보기`}
       onClick={() => navigate(`/detail?id=${encodeURIComponent(item.placeId)}&source=home`)} />}
-    {isPreview && <a className="home-hot-demo-credit" href={item.previewPhotoSource}
+    {isPreview && item.previewPhotoSource && <a className="home-hot-demo-credit" href={item.previewPhotoSource}
       target="_blank" rel="noopener noreferrer" tabIndex={duplicate ? -1 : 0} aria-label={`${item.name} 예시 사진 출처`}>사진 출처</a>}
   </article>;
 }
 
 function HotPlaceRanking({ places = [], status, retry, forceDemo = false }) {
-  const isPreview = forceDemo || (status !== "loading" && places.length === 0);
-  const visiblePlaces = isPreview ? previewHotPlaces : places;
+  const samples = forceDemo || status !== "loading"
+    ? previewHotPlaces.filter(sample => !places.some(place =>
+        place.name === sample.name && place.region === sample.region))
+        .slice(0, forceDemo ? 7 : Math.max(0, 7 - places.length)) : [];
+  const visiblePlaces = forceDemo ? previewHotPlaces : [...places, ...samples];
+  const hasSamples = visiblePlaces.some(place => place.isPreview);
   const carousel = useHomeCarousel(visiblePlaces.length, { loop: true, auto: true });
   const isLoop = visiblePlaces.length > 1;
   const repeated = isLoop ? [...visiblePlaces, ...visiblePlaces, ...visiblePlaces] : visiblePlaces;
   return <section className="home-rank-section home-hot-section" aria-labelledby="home-hot-ranking-title">
     <div className="home-v12-heading"><div><p className="home-v12-eyebrow">TRENDING NOW</p>
-      <h2 id="home-hot-ranking-title">지금 뜨는 핫한 장소 {isPreview && <span className="home-sample-tag">샘플</span>}</h2></div>
+      <h2 id="home-hot-ranking-title">지금 뜨는 핫한 장소 {hasSamples && <span className="home-sample-tag">샘플 포함</span>}</h2></div>
       {status === "error" && <button type="button" className="home-text-action" onClick={retry}>다시 조회</button>}</div>
     {status === "loading" && <p className="home-rank-empty" role="status">인기 장소를 불러오는 중...</p>}
     {visiblePlaces.length > 0 && <div className="home-rail-wrap">
