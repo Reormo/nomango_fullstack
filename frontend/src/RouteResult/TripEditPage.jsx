@@ -141,7 +141,7 @@ export default function TripEditPage() {
     persistOrder(active.id.slice(5), over.id.slice(5));
   };
   const saveSchedule = () => {
-    if (!selected || (draft.fixed && !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(draft.time))) {
+    if (!selected || (draft.fixed && !/^([01]\d|2[0-3]):[0-5]\d$/.test(draft.time))) {
       setNotice("꼭 방문할 시간을 설정할 때는 방문 시각을 입력해 주세요.");
       return;
     }
