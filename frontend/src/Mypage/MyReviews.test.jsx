@@ -53,7 +53,8 @@ test("owner edits rating and comment through verified API read-back", async () =
   await screen.findByText("원본");
   fireEvent.click(screen.getByRole("button",{name:"수정"}));
   fireEvent.change(screen.getByLabelText("리뷰 내용"),{target:{value:"수정됨"}});
-  fireEvent.change(screen.getByLabelText("별점"),{target:{value:"5"}});
+  fireEvent.click(screen.getByRole("button",{name:"5점"}));
+  expect(screen.getByRole("button",{name:"5점"})).toHaveAttribute("aria-pressed","true");
   fireEvent.click(screen.getByRole("button",{name:"수정 저장"}));
   await waitFor(() => expect(editMyReviewApi).toHaveBeenCalledWith(7,{comment:"수정됨",rating:5}));
   expect(await screen.findByText("리뷰를 수정했어요.")).toBeInTheDocument();
