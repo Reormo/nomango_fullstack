@@ -71,6 +71,19 @@ describe("V12 personalized home and real rankings", () => {
     expect(screen.getByRole("link", { name: "전체 일정" })).toHaveAttribute("href", "/my-schedule");
   });
 
+  it("never offers an already-ended trip as continue planning", async () => {
+    useSessionKey.mockReturnValue("account:tester");
+    getAuthSnapshot.mockReturnValue({accountKey:"account:tester"});
+    getTripsApi.mockResolvedValue([
+      {id:1,title:"종료된 여행",destination:"서울",startDate:"2000-01-01",endDate:"2000-01-05"},
+      {id:2,title:"예정된 여행",destination:"도쿄",startDate:"2999-01-01",endDate:"2999-01-05"},
+    ]);
+    mount();
+    expect(await screen.findByText("예정된 여행")).toBeInTheDocument();
+    expect(screen.queryByText("종료된 여행")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("내 여행 일정 목록").querySelectorAll(".home-boarding-pass-shadow")).toHaveLength(1);
+  });
+
   it("keeps sample ranks distinguishable and provides draggable scrollbar controls", async () => {
     getHomeRankingsApi.mockResolvedValue({ windowDays: 30, cities: [], hotPlaces: [] });
     mount();
