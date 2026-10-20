@@ -51,10 +51,7 @@ export default function MyPasswordChange() {
   };
 
   return <main className="mypage-v14 mypage-v14-subpage">
-    <header className="mypage-v14-pagehead">
-      <Link to="/mypage/profile" aria-label="내 정보 수정으로 돌아가기">‹</Link>
-      <h1>비밀번호 변경</h1>
-    </header>
+    <header className="mypage-v14-pagehead"><h1>비밀번호 변경</h1></header>
     {profileQuery.status === "loading" && !profileQuery.data &&
       <p role="status">계정 정보를 확인하고 있어요.</p>}
     {profileQuery.status === "error" && <div className="mypage-v14-message" role="alert">
