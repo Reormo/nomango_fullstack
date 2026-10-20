@@ -370,3 +370,10 @@
 - User executed READ-ONLY counts against original Windows `127.0.0.1:3306/noman_go`: **review 2 rows, saved_place 8 rows, total tables 12**.
 - These three measurements exactly match the independent Docker `nomango-restore-test` restore results (**2/8/12**).
 - Restore and key-count validation completed, but not full row-level parity checks or sandbox migration trial. Neither original DB nor rehearsal Postgres was changed by these inspections. Next: dry-run approved timestamp SQL only on isolated `nomango-restore-test` with explicit container-identity guard; verify 2 nullable columns, both indexes and retained record counts. Separate user approval is still required before any original DB DDL.
+
+
+### V14 isolated Docker migration trial: SQL execution succeeded, postcheck command misquoted (2026-10-20)
+- User confirmed `nomango-restore-test` identity `none|mysql:8.4|true` and copied `backend/docs/sql/2026-10-20-home-engagement-timestamps.sql` to `/tmp/home_engagement_migration.sql`.
+- User ran `docker exec nomango-restore-test sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot noman_go < /tmp/home_engagement_migration.sql'` with exit code zero and the success guard printed `Docker 테스트 DB 마이그레이션 성공`. This applies the migration ONLY to the isolated Docker restored database; the original Windows MySQL is unchanged.
+- The subsequent PowerShell here-string passed through `docker exec ... sh -c '... mysql -e "$1"' sh $checkSql` led to MySQL CLI usage/help output instead of query tables because multiline SQL argument forwarding was unreliable. Therefore **schema columns/indexes and unchanged row counts are not yet post-migration verified**. Do not re-run DDL; run only read-only validation via a copied ASCII `.sql` file and stdin redirect in the Docker container.
+- Original source database migration still requires explicit approval after isolated validation. The original 2 reviews, 8 saved-place records, 12 tables and backed-up dump remain the last known source observations.
