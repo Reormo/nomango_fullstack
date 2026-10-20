@@ -3,7 +3,7 @@ import { savedPlaceId } from "../utils/useFolderSavedPlaces";
 import "./PlaceSavingFeedback.css";
 import "./FolderCheckbox.css";
 
-export default function PlaceSavingFeedback({ saving, suppressFavoriteSuccess = false, suppressFolderLoading = false }) {
+export default function PlaceSavingFeedback({ saving, suppressFolderLoading = false }) {
   const { folders } = saving;
   return <div className="place-saving-feedback">
     {!suppressFolderLoading && folders.account !== "anonymous" && folders.status === "loading" && !folders.data && <p role="status">저장 상태를 확인하는 중...</p>}
