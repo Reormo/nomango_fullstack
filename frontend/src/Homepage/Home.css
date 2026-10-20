@@ -511,7 +511,8 @@ html[data-theme="dark"] .travel-list {
   /* Shadow belongs to the whole clipped ticket silhouette, not its notches. */
   filter:drop-shadow(2px 5px 5px rgba(24,52,76,.14));
 }
-.home-single-rail > .home-boarding-pass-shadow { flex-basis:100%; }
+.home-trip-rail.home-single-rail { justify-content:center; }
+.home-trip-rail.home-single-rail > .home-boarding-pass-shadow { flex:0 0 min(88%, 440px); max-width:100%; }
 .home-pass-main { flex:1; padding-bottom:14px; }
 .home-pass-main .home-trip-destination { display:block; margin-top:8px; }
 .home-pass-bottom { min-height:47px; display:flex; justify-content:space-between; gap:8px; align-items:center; padding:12px 16px; }
@@ -552,7 +553,7 @@ html[data-theme="dark"] .travel-list {
   pointer-events: none;
   background:
     radial-gradient(circle at 0 calc(100% - 48px),
-      transparent 0 11.5px, #9fbcca 12.05px 12.95px, transparent 13.1px),
+      transparent 0 11.65px, #cadce7 11.9px 12.65px, transparent 12.85px),
     radial-gradient(circle at 100% calc(100% - 48px),
       transparent 0 11.5px, #9fbcca 12.05px 12.95px, transparent 13.1px);
 }
@@ -560,6 +561,14 @@ html[data-theme="dark"] .travel-list {
 /* Reserve vertical breathing room so the whole-ticket shadow is not cropped by the rail. */
 .home-trip-rail { padding:7px 2px 10px; }
 
+
+/* Rails are swipe surfaces. Never select/drag their text or native photos when panning. */
+.home-v12-rail,.home-v12-rail *{-webkit-user-select:none;user-select:none}
+.home-v12-rail img{-webkit-user-drag:none}
+.home-v12-rail.is-dragging{scroll-snap-type:none !important;cursor:grabbing}
+.home-v12-rail.is-dragging *{cursor:grabbing}
+.home-city-demo-tag{position:absolute;right:5px;top:6px;font-size:9px;font-weight:700;
+  padding:3px 5px;border-radius:5px;color:#fff;background:rgba(24,52,76,.78)}
 
 /* Pointer dragging complements keyboard-scrollable range sliders on desktop. */
 @media(hover:hover) and (pointer:fine){
