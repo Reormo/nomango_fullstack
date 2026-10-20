@@ -27,7 +27,7 @@ export function estimatedMinutes(a, b) {
 }
 
 export const minutesOf = raw => {
-  const match = /^(?:([01]\\d|2[0-3])):([0-5]\\d)/.exec(String(raw || ""));
+  const match = /^(?:([01]\d|2[0-3])):([0-5]\d)/.exec(String(raw || ""));
   return match ? Number(match[1]) * 60 + Number(match[2]) : null;
 };
 export const clockLabel = m => m == null ? "—" :
