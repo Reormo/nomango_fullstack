@@ -24,8 +24,8 @@ const EMPTY_ITEMS = [];
 const SORT_ORDER = ["기본순", "좋아요순", "리뷰순"];
 const CATEGORIES = ["LANDMARK","CULTURE","NATURE","FOOD","SHOPPING","EXPERIENCE","STAY"];
 function HeartFolderIcon() {
-  return <svg viewBox="0 0 24 24" aria-hidden="true" fill="none"
-    stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+  return <svg viewBox="0 0 24 24" aria-hidden="true"
+    strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
     <path d="M20.8 4.8a5.3 5.3 0 0 0-7.5 0L12 6.1l-1.3-1.3a5.3 5.3 0 0 0-7.5 7.5L12 21l8.8-8.7a5.3 5.3 0 0 0 0-7.5Z" />
   </svg>;
 }
@@ -518,21 +518,29 @@ function SavedPlacesContent() {
           <p className="v14-saved-empty">아직 생성된 폴더가 없습니다.</p>}
       </>}
       </div>
-      {/* Outside the animated view so position:fixed is anchored to the viewport. */}
-      {openedFolder && selectionMode && selectedIds.length > 0 && <div className="v14-saved-floating-delete"
-        role="region" aria-label="선택한 장소 삭제">
-        <button type="button" disabled={bulkTask.blocked} onClick={handleBulkRemove}
-          aria-label={`선택한 장소 ${selectedIds.length}개 삭제하기`}>
-          <TrashIcon /><span>삭제하기</span><strong>{selectedIds.length}</strong>
+      {/* Keep this element mounted while selection drops to zero, so the
+          exit transition can descend instead of disappearing instantly. */}
+      <div className={`v14-saved-floating-delete ${(
+        openedFolder ? selectionMode && selectedIds.length > 0 :
+          folderSelectionMode && folderSelectedIds.length > 0
+      ) ? "is-visible" : ""}`}
+        role="region"
+        aria-label={openedFolder ? "선택한 장소 삭제" : "선택한 폴더 삭제"}
+        aria-hidden={!(openedFolder ? selectionMode && selectedIds.length > 0 :
+          folderSelectionMode && folderSelectedIds.length > 0)}
+        inert={!(openedFolder ? selectionMode && selectedIds.length > 0 :
+          folderSelectionMode && folderSelectedIds.length > 0)}>
+        <button type="button"
+          disabled={openedFolder ? bulkTask.blocked || !selectedIds.length || !selectionMode :
+            deleteFolderTask.blocked || !folderSelectedIds.length || !folderSelectionMode}
+          onClick={openedFolder ? handleBulkRemove : handleDeleteFolders}
+          aria-label={openedFolder
+            ? `선택한 장소 ${selectedIds.length}개 삭제하기`
+            : `선택한 폴더 ${folderSelectedIds.length}개 삭제하기`}>
+          <TrashIcon /><span>삭제하기</span>
+          <strong>{openedFolder ? selectedIds.length : folderSelectedIds.length}</strong>
         </button>
-      </div>}
-      {!openedFolder && folderSelectionMode && folderSelectedIds.length > 0 && <div className="v14-saved-floating-delete"
-        role="region" aria-label="선택한 폴더 삭제">
-        <button type="button" disabled={deleteFolderTask.blocked} onClick={handleDeleteFolders}
-          aria-label={`선택한 폴더 ${folderSelectedIds.length}개 삭제하기`}>
-          <TrashIcon /><span>삭제하기</span><strong>{folderSelectedIds.length}</strong>
-        </button>
-      </div>}
+      </div>
     </main>
   );
 }
