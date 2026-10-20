@@ -22,7 +22,7 @@ test("local account can edit nickname and use real verified password-reset flow"
   fireEvent.click(screen.getByRole("button", { name: "닉네임 저장" }));
   expect(await screen.findByText("닉네임이 변경됐어요.")).toBeInTheDocument();
   expect(updateMyNicknameApi).toHaveBeenCalledWith("변경한이름");
-  expect(screen.getByRole("link", { name: /이메일 인증하고 비밀번호 변경하기/ })).toHaveAttribute("href", "/find-password");
+  expect(screen.getByRole("link", { name: /비밀번호 변경/ })).toHaveAttribute("href", "/mypage/password");
 });
 
 test("social accounts never receive email-password change controls", async () => {
