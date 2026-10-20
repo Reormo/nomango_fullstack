@@ -316,28 +316,10 @@ const Header = () => {
           </div>
 
           <div className="header-center">
-            <h2 className="header-title result-title">최적 경로 결과</h2>
+            <h2 className="header-title result-title">여행 일정</h2>
           </div>
 
-          <div className="header-side route-result-header-actions">
-            <button
-              type="button"
-              className="icon-btn header-trash-button"
-              onClick={handleDeleteClick}
-              aria-label="일정 삭제"
-            >
-              <BlackTrashIcon />
-            </button>
-
-            <button
-              type="button"
-              className="icon-btn"
-              onClick={handleShare}
-              aria-label="일정 공유"
-            >
-              <ShareIcon />
-            </button>
-          </div>
+          <div className="header-side" />
         </>
       );
     }

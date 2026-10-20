@@ -267,3 +267,21 @@
 
 **Impact**
 - Backend response DTO and tests only; no stored trip mutation, front-end change, or schema alteration. If a subsequent HTTP 500 persists after backend restart, obtain server stack trace and check local table constraints.
+
+### 2026-10-21 — V16.4 read-focused itinerary detail with two viewing modes
+**Status:** APPROVED
+
+**Decision**
+- Present a compact trip summary and three top actions: primary `경로 최적화`, separate `지도 보기` and `편집하기`. Optimize by explicit day selection/confirmation, not auto-generating or silently rewriting every day. Clearly defer dedicated map and edit functionality to later phases.
+- Place **only** two labeled view controls directly above day content: `목록형` with a thin list icon; `버튼형` with a thin squared-grid icon. No heading `일정 보기` and no adjacent `15일`/day-count label. List is default under eight days; tabs with horizontal day scroller are default for eight or more days; manual switch is always available.
+- Keep `/route-result?id` URL, global fixed header/footer, backend read model and owned-trip API. New detail component replaces routed legacy composite; do not delete legacy files before the distinct editor/map pages are designed and migrated.
+- Ensure a saved trip origin is known from nullable coordinates or a per-day start point before enabling optimization. Expose its **actual** nullable coordinates through additive TripResponseDto fields rather than synthesizing a location. On POST uncertainty, never automatically retry.
+
+**Reason**
+- Optimizer is the service identity, while two view modes solve the long-itinerary navigation problem without overcomplicating a short trip. Isolating map and edit responsibilities keeps the read screen simple.
+
+**Impact**
+- React route, new read UI + tests, additive owned trip JSON fields + regression. No schema migrations, existing-data rewrites, or force push.
+
+**Evidence**
+- User approved interactive plan and explicit two-item typography/icon feedback.

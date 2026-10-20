@@ -12,6 +12,9 @@ public class TripResponseDto {
     private String destination;
     private LocalDate startDate;
     private LocalDate endDate;
+    // Additive owned-trip fields: required to safely detect whether an origin exists.
+    private Double latitude;
+    private Double longitude;
 
     // A trip may be created before any actual place/starting point is chosen.
     // Null here means a map provider/direction cannot be determined yet.
@@ -24,6 +27,8 @@ public class TripResponseDto {
         this.destination = trip.getDestination();
         this.startDate = trip.getStartDate();
         this.endDate = trip.getEndDate();
+        this.latitude = trip.getLatitude();
+        this.longitude = trip.getLongitude();
 
         Double lat = trip.getLatitude();
         Double lng = trip.getLongitude();
