@@ -141,9 +141,8 @@ test("list and folder transitions keep directional motion even with server reads
   setup(<SavedPlaces />, "/saved-places");
   fireEvent.click(await screen.findByRole("button",{name:/도쿄 모음/}));
   expect(document.querySelector(".v14-saved-view")).toHaveClass("v14-saved-view--forward");
-  await screen.findByRole("button",{name:/폴더 목록/});
-  fireEvent.click(screen.getByRole("button",{name:/폴더 목록/}));
-  expect(document.querySelector(".v14-saved-view")).toHaveClass("v14-saved-view--backward");
+  expect(screen.queryByRole("button",{name:/^폴더 목록$/})).not.toBeInTheDocument();
+  // Header owns backward navigation; SavedPlaces no longer renders a second Back control.
 });
 
 test("favorite folder stays first and protected in bulk delete mode", async () => {
