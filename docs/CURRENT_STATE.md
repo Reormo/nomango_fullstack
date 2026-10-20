@@ -247,3 +247,13 @@
 ### V14-B source-level test alignment (2026-10-20)
 - Added Mockito regression case for recent-place backend read limit 20 with the authenticated email; updated the previously stale folder-count assertion to expect the retained partial-failure notice. MyPageIcon tests now include LOCAL password lock.
 - Runtime Gradle/Jest, browser, authenticated API/DB tests remain NOT_RUN. Full test suite must be run in local Windows environment and failures triaged before marking UI verified.
+
+
+### V14-B saved places selection UX follow-up (2026-10-20)
+- Based on user feedback: LOCAL password-change menu no longer displays its explanatory subtitle; this is presentation only and does not change verification/reset policy.
+- FAVORITES system folder is always first (then alphabetic for normal folders) and uses a subtle accent surface. It never exposes an enabled delete checkbox.
+- Replaced per-folder delete buttons with one trash icon alongside New Folder; enabling selection reveals circular checkboxes on ordinary folder cards; selected folders are deleted one by one after a single explicit confirmation. Backend ownership/system-folder guard is unchanged. Partial/unknown outcomes never automatically replay DELETE requests; failed/uncertain reads have separate refresh actions.
+- Folder detail matches DestinationExplore category search and icon+label sorting control (default/likes/reviews). A red trash icon switches to a simplified, animated selection card that retains only the real place photo, region/category and name beside a circular checkbox. Reduced-motion preference disables transitions.
+- Moved New Place action above search/cards. Search already preserves source folderId in the URL and now offers an explicit button back to that folder; it does not silently auto-save to any folder. Returning reloads authenticated folder data.
+- Updated source-level React component tests for checkbox mode, FAVORITES protection, folder bulk delete and search-to-folder return. This work only modified the feature branch; no live folder records were deleted.
+- Evidence: GitHub branch/commit and code diff checked. Frontend Jest NOT_RUN; frontend build NOT_RUN; backend Gradle NOT_RUN; browser/API/DB integration NOT_RUN. User acceptance pending.
