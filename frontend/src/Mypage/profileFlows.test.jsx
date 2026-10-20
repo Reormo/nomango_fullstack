@@ -245,8 +245,12 @@ test("folder details cycle the same default, likes and reviews sort controls as 
   expect(screen.getByRole("button",{name:"체험"})).toBeInTheDocument();
   fireEvent.click(first);
   expect(screen.getByRole("button",{name:"좋아요순 정렬, 누르면 리뷰순"})).toBeInTheDocument();
+  await waitFor(() => expect([...document.querySelectorAll(".v14-saved-items > li h3")]
+    .map(node => node.textContent)).toEqual(["오사카 B", "오사카 A"]));
   fireEvent.click(screen.getByRole("button",{name:"좋아요순 정렬, 누르면 리뷰순"}));
   expect(screen.getByRole("button",{name:"리뷰순 정렬, 누르면 기본순"})).toBeInTheDocument();
+  await waitFor(() => expect([...document.querySelectorAll(".v14-saved-items > li h3")]
+    .map(node => node.textContent)).toEqual(["오사카 A", "오사카 B"]));
   fireEvent.click(screen.getByRole("button",{name:"리뷰순 정렬, 누르면 기본순"}));
   expect(screen.getByRole("button",{name:"기본순 정렬, 누르면 좋아요순"})).toBeInTheDocument();
 });
