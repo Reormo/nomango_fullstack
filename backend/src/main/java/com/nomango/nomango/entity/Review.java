@@ -21,6 +21,11 @@ public class Review {
     @JoinColumn(name = "place_id")
     private Place place;
 
+    public void changeContent(String comment, Double rating) {
+        this.comment = comment;
+        this.rating = rating;
+    }
+
     public Review(String comment, Double rating, User user, Place place) {
         this.comment = comment;
         this.rating = rating;
