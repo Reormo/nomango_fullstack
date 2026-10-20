@@ -3,6 +3,9 @@ package com.nomango.nomango.service;
 import com.nomango.nomango.dto.MyReviewDto;
 import com.nomango.nomango.dto.MyReviewPageDto;
 import com.nomango.nomango.entity.ReviewPhoto;
+import com.nomango.nomango.util.PlaceCategoryClassifier;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import com.nomango.nomango.repository.ReviewPhotoRepository;
 import com.nomango.nomango.repository.ReviewRepository;
 import lombok.RequiredArgsConstructor;
@@ -34,9 +37,22 @@ public class MyReviewQueryService {
                         .collect(Collectors.groupingBy(photo -> photo.getReview().getId()));
         List<MyReviewDto> items = result.getContent().stream().map(review -> {
             var keys = grouped.getOrDefault(review.getId(), List.of());
-            return new MyReviewDto(review.getId(), review.getPlace().getId(),
-                    review.getPlace().getName(), review.getRating(), review.getComment(),
-                    keys.stream().map(photo -> storage.publicUrl(photo.getObjectKey())).toList());
+            boolean photosUnavailable = false;
+            List<String> photoUrls;
+            try {
+                photoUrls = keys.stream().map(photo -> storage.publicUrl(photo.getObjectKey())).toList();
+            } catch (ResponseStatusException error) {
+                // Missing public R2 URL must not hide the owner's text reviews.
+                if (error.getStatusCode() != HttpStatus.SERVICE_UNAVAILABLE) throw error;
+                photoUrls = List.of();
+                photosUnavailable = !keys.isEmpty();
+            }
+            var place = review.getPlace();
+            var category = place.getPlaceCategory() != null
+                    ? place.getPlaceCategory() : PlaceCategoryClassifier.classify(place);
+            return new MyReviewDto(review.getId(), place.getId(), place.getName(),
+                    review.getRating(), review.getComment(), photoUrls,
+                    place.getRegion(), category.getLabel(), photosUnavailable);
         }).toList();
         return new MyReviewPageDto(items, result.getNumber(), result.getTotalPages(),
                 result.getTotalElements());
