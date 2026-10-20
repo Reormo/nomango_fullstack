@@ -150,13 +150,20 @@ test("도쿄 대표 배너는 장소 사진이 아니라 도시별 출처가 있
   expect(css).toMatch(/\.destination-hero-media > img\s*\{[^}]*object-fit:\s*cover/s);
 });
 
-test("대표사진이 없는 도시는 첫 장소 사진을 배너로 잘못 재사용하지 않음", async () => {
+test("부산 도시 배너는 독립 대표사진을 사용하고 장소 사진으로 대체하지 않음", async () => {
+  const { getDestinationHero } = require("./destinationHeroPhotos");
+  const busanHero = getDestinationHero("busan");
+  expect(busanHero?.source).toContain("commons.wikimedia.org");
   getDestinationApi.mockResolvedValue({ code: "busan", name: "부산", countryName: "대한민국", scope: "DOMESTIC" });
-  getDestinationPlacesApi.mockResolvedValue([{ ...places[0], region: "부산", name: "해운대" }]);
+  getDestinationPlacesApi.mockResolvedValue([{ ...places[0], region: "부산", name: "해운대", imageUrl: "https://example.test/place-only.jpg" }]);
   render(<View initial="/destinations/busan" />);
   expect(await screen.findByRole("heading", { name: "부산" })).toBeInTheDocument();
+  const hero = screen.getByRole("img", { name: "부산 도시 전경" });
+  expect(hero).toHaveAttribute("src", busanHero.src);
+  expect(hero).not.toHaveAttribute("src", "https://example.test/place-only.jpg");
+  expect(screen.getByRole("link", { name: /사진: .* · / })).toHaveAttribute("href", busanHero.source);
+  fireEvent.error(hero);
   expect(screen.queryByRole("img", { name: "부산 도시 전경" })).not.toBeInTheDocument();
-  expect(screen.queryByText(/등록 장소 사진/)).not.toBeInTheDocument();
 });
 
 test("홍콩·오사카 도시 대표사진은 각각 독립된 사진 및 출처를 가짐", () => {

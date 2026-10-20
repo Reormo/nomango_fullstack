@@ -10,6 +10,7 @@ const mount = () => render(<MemoryRouter initialEntries={["/route-create"]}><Rou
   <Route path="/route-create/region" element={<Landing/>}/>
 </Routes></MemoryRouter>);
 beforeEach(()=>sessionStorage.clear());
+afterEach(()=>jest.useRealTimers());
 
 test("date draft enforces valid ISO days and account isolation",()=>{
   expect(inclusiveDays("2026-11-12","2026-11-15")).toBe(4);
@@ -25,7 +26,7 @@ test("calendar correctly inserts leading blank days",()=>{
 test("date selection requires end day and preserves range when continuing",()=>{
   jest.useFakeTimers().setSystemTime(new Date(2026, 9, 21, 12));
   mount();
-  const next=screen.getByRole("button",{name:/다음/});
+  const next=screen.getByRole("button",{name:"다음"});
   expect(next).toBeDisabled();
   fireEvent.click(screen.getByRole("button",{name:"2026-10-25"}));
   expect(next).toBeDisabled();

@@ -46,11 +46,16 @@ export default function TripRegionSelect() {
   const [blocked,setBlocked] = useState(false);
   const [error,setError] = useState("");
   const running = useRef(false);
+  // Clearing the draft after a successful POST must not trigger this page's
+  // missing-draft redirect before React Router finishes the result navigation.
+  // Scope the completion marker to the account that created the trip.
+  const completedForAccount = useRef(null);
   const destinations = catalog.data || [];
   const { visible,groups } = filterDestinationCatalog(destinations,scope,group);
   const chooseScope = value => {setScope(value);setGroup("all");setSelection("");};
   const chooseGroup = value => {setGroup(value);setSelection("");};
-  if (!draft) return <Navigate to="/route-create" replace />;
+  if (!draft && completedForAccount.current !== account)
+    return <Navigate to="/route-create" replace />;
   const selected = destinations.find(item=>item.code===selection);
   const next = async () => {
     if (!selected || running.current || busy || blocked) return;
@@ -73,6 +78,7 @@ export default function TripRegionSelect() {
         setError("저장된 일정의 ID를 확인하지 못했어요. 일정 목록에서 확인해 주세요.");
         return;
       }
+      completedForAccount.current = account;
       clearDateDraft(account);
       navigate("/route-result?id="+encodeURIComponent(id),{replace:true});
     } catch (err) {
