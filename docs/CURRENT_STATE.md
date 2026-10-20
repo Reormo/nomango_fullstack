@@ -511,3 +511,13 @@
 - '+' and empty-day CTA identify the day, but currently show a V16.5 editor notice instead of navigating to unimplemented /route-edit. Do not claim this editor exists.
 - Authenticated PATCH /api/trips/{id}/title validates the 1–100-character trimmed title, checks trip ownership and changes only the title. The detail screen confirms with an owned GET; uncertain writes are never automatically retried. Dates, region, and nullable coordinates are preserved.
 - GitHub code commit only; Jest/build/JUnit/API/DB/browser results remain NOT_RUN until execution evidence.
+
+### V16.5 — 실제 일정 편집·최적화 화면 1차 구현 (2026-10-21)
+- 사용자 지시: 채팅 UX 시안 작업을 중단하고 GitHub feature branch DIRECT 구현으로 전환. 원본 여행 일정은 최적화안 미리보기·적용으로 변경하지 않도록 보호.
+- `/route-edit?id=ID&day=N` 인증 페이지 구현: 상세 페이지의 '편집하기'와 일차별 '+' 진입, 실제 owned trip/place 조회, 날짜 선택, 장소 검색/저장 폴더에서 추가, 같은 날 순서 드래그 및 기존 PATCH order 저장, 시작 장소 설정, 방문 시각·`이 시간에 꼭 방문` 고정 시간 PATCH, 메모 PATCH. 출발 시각/종료 희망 시각은 현재 브라우저에서만 보관. 편집 페이지에 체류·이동 시간 상세 설정은 노출하지 않음.
+- `/route-optimize?id=ID&day=N` 인증 페이지 구현: 날짜 선택, 거리 기반 '빠르게 정렬', '꼼꼼한 최적화' 구간 UI. 출발·예약·종료 핀포인트 사이에 거리 삽입 비용과 시각 제약 추정으로 자동 배치, 순서 번호/구간 이동 드래그, 장소별 체류 60분 기본값 수정, 연결된 두 장소 이동 시간 직접 수정. 자체 3단계 거리별 시간 추정(도보/시내/장거리) 사용. Google 유료 Routes API **사용하지 않음**.
+- '상세 일정 미리보기'는 간단한 Before/After 스위치: Before는 저장된 원본 방문 순서와 저장 방문 시각만, After는 예상 이동·체류·대기·고정 방문을 분 단위로 자세히 표시. 구간 시간 부족 경고는 구간 카드 하단에 두되 미리보기는 차단하지 않음.
+- 기존 서버 `POST /api/trips/{id}/days/{day}/optimize`는 호출 즉시 원본 장소의 방문 순서와 arrivalTime을 변경하므로 **미리보기에서 호출하지 않음**. 브라우저 읽기 전용 최적화 계산은 기존 백엔드 최근접/고정시간 휴리스틱 아이디어를 재구현·확장한 별도 클라이언트 모델이며, 백엔드 TSP 엔진 재사용/전역 최적해 보장이 아님. 최적화안만 계정 범위를 분리한 browser-local localStorage에 저장하고 원본 서버 일정은 유지. 별도 서버 최적화 버전 관리/동기화는 미구현.
+- `/route-result?id=ID`은 최적화안 없을 때 기존 '목록형/버튼형' 한글 버튼 유지. 최적화안 생성 이후 왼쪽 아이콘형 보기 모드, 오른쪽 '직접 만든 일정/최적화한 일정' 토글. 변경된 원본과 맞지 않는 최적화안은 stale로 표시하고 원본을 우선 표시. 상세 장소 주소 제거, 메모만 선택 표시.
+- 현재 API가 제공하지 않는 **날짜 간 이동·특정 일정 장소 삭제·최적화 버전 서버 저장·별도 일반 방문 계획시각 필드**는 후속 백엔드 계약/데이터 작업 필요. 지도 전용 페이지도 여전히 미구현. 기존 백엔드 PATCH order가 일반 장소의 예측 arrivalTime을 덮어쓰는 제약은 추후 별도 사용자 지정 시각 모델로 해결 필요.
+- 새 React 모델·페이지·CSS·단위/컴포넌트 테스트 파일은 GitHub 브랜치에 커밋. 순수 JS 모델에 대한 직접 실행 스모크(샘플 좌표/예약, HH:mm 파싱, 구간·시간표 계산)만 확인함. **프론트 Jest 전체/부분, npm build, Spring JUnit, 실제 HTTP/API/DB, 모바일 드래그/브라우저는 NOT_RUN**, 사용자 로컬 pull 후 검증 필요. 마이그레이션·운영 배포·기존 사용자 데이터 수정 없음.
