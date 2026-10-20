@@ -560,13 +560,11 @@ function Detail() {
 
     saveRecentPlace(recentPlace);
 
-    api
-      .post(RECENT_PLACES_API, {
-        placeId: detailPlace.id,
-      })
-      .catch((error) => {
-        logSafeApiError(error, "Detail.jsx");
-      });
+    // Local-only anonymous browsing should not send a guaranteed 401 write.
+    if (getAuthSnapshot().accountKey !== "anonymous") {
+      api.post(RECENT_PLACES_API, { placeId: detailPlace.id })
+        .catch(error => logSafeApiError(error, "Detail.jsx"));
+    }
   }, [
     detailPlace.id,
     detailPlace.title,
