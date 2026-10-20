@@ -136,3 +136,11 @@
   .v14-saved-floating-delete{transition:none}
   .v14-saved-floating-delete button{transition:none}
 }
+
+
+/* Rename affordance appears only for ordinary folders outside selection mode. */
+.v14-saved-folder-rename{display:grid;place-items:center;flex:0 0 40px;width:40px;height:44px;border:1px solid var(--color-border);border-radius:11px;background:var(--color-surface);color:var(--color-accent-text);cursor:pointer}
+.v14-saved-folder-rename svg{width:19px;height:19px}
+.v14-saved-folder-rename:hover{background:var(--color-hover)}
+.v14-saved-folder-rename:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
+.v14-saved-folder-top-actions{justify-content:flex-end}
