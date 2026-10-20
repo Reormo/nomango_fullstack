@@ -12,11 +12,16 @@
   imply they happened recently. Timestamps are UTC.
 - This means the first 30 days after migration may have a small real sample.
   This is accurate, not a ranking bug.
-- **Developer-only visual verification:** The frontend's
-  `homePreviewData.js` contains 10 *synthetic* cities and 7 *synthetic* hot
-  places with independently labeled demo counts and deterministic ordering.
-  It does NOT write to tables, merge into live API totals or forge historical
-  timestamps. Demo hotspot cards are non-actionable.
+- **Clearly marked visual filler:** The frontend's `homePreviewData.js`
+  supplies 10 synthetic city cards and 7 synthetic hot-place cards. In normal
+  mode, real API ranks are rendered first; if fewer than 10 cities or 7 hot
+  places are available, missing visual cards are filled with individually
+  labelled **샘플** examples. Sample cities do not receive numeric real ranking
+  badges; sample hot places show no synthetic engagement counts and cannot
+  navigate to unverified place IDs. No sample data is written to the DB,
+  counted in the genuine metrics or presented as user activity.
+- **Development-only full demo override:** `REACT_APP_RANKINGS_DEMO=true`
+  replaces real items with the labelled preview set in development.
 
 ## Local demo mode — no database writes
 
@@ -69,6 +74,25 @@ there are no photo URLs to show. If unavailable=true, verify the backend's
 browser images fail, inspect sanitized HTTP 403/404, bucket policy, domain, and
 CORS; the frontend now displays an explicit warning. Never share tokens,
 storage keys, personal emails, or passwords in screenshots/logs.
+
+## V14 UI/UX refinements after local DB/API smoke test
+
+- Single boarding-pass tickets now center in their rail; the clipped notch outline
+  uses a subtler color and sub-pixel radial band to match the outer 1px stroke.
+- Pointer dragging uses a wider threshold; native image/text selection on rails
+  is suppressed while scrollbar, keyboard, touch and card click behavior remain.
+- Search sort icon now shows the active default/likes/reviews label immediately
+  to its left.
+- Favorite hearts display a local pending toggle immediately; they still require
+  API mutation and server read-back, roll back on definite failure, and retain
+  errors/uncertain-state notices. Favorite success banners no longer shift cards.
+- Saved-place folder names expose a small pencil on hover/focus; clicking a
+  normal folder title opens an inline keyboard-accessible edit field with
+  Enter/save, Escape/cancel. Folder icon/chevron keep opening the folder.
+- Refreshed frontend test sources for these interactions. Local Windows Jest
+  and production build **have NOT been rerun after these changes**, nor has
+  the user completed browser/mobile acceptance. No further DB schema changes
+  or user data mutation were performed by source edits.
 
 ## Verification
 
