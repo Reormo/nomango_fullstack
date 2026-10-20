@@ -139,7 +139,11 @@ const Header = () => {
     setIsDeleteOpen(false);
 
     if (path === "/detail") returnFromDetail(navigate);
-    else navigate(-1);
+    else if (path === "/saved-places") {
+      // The back action must be deterministic, even after direct links or refresh.
+      const inFolder = new URLSearchParams(location.search).has("folderId");
+      navigate(inFolder ? "/saved-places" : "/mypage");
+    } else navigate(-1);
   };
 
   const handleOnboardingBackClick = () => {
