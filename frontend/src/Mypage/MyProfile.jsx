@@ -39,7 +39,7 @@ export default function MyProfile() {
   };
 
   return <main className="mypage-v14 mypage-v14-subpage">
-    <header className="mypage-v14-pagehead"><Link to="/mypage" aria-label="마이페이지로 돌아가기">‹</Link><h1>내 정보 수정</h1></header>
+    <header className="mypage-v14-pagehead"><h1>내 정보 수정</h1></header>
     {query.status === "loading" && !profile && <p role="status">프로필을 확인하는 중...</p>}
     {query.status === "error" && <div role="alert" className="mypage-v14-message">
       프로필을 불러오지 못했어요. <button type="button" onClick={query.retry}>다시 조회</button>
