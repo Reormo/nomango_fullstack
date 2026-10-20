@@ -36,9 +36,11 @@ class RecentPlaceServiceTest {
                 eq("member@example.com"), any(Pageable.class))).thenReturn(List.of());
 
         assertTrue(service.getRecentPlaces("member@example.com").isEmpty());
-        verify(recentPlaceRepository).findByUserEmailOrderByViewedAtDesc(
+        verify(recentPlaceRepository).findLatestDistinctPlaces(
                 eq("member@example.com"),
                 argThat(p -> p.getPageNumber() == 0 && p.getPageSize() == 20));
+        verify(recentPlaceRepository, never()).findByUserEmailOrderByViewedAtDesc(
+                eq("member@example.com"), any(Pageable.class));
         verifyNoInteractions(userRepository, placeRepository);
     }
 
