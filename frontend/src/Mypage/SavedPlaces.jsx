@@ -44,19 +44,6 @@ function SortIcon({ sort }) {
   </svg>;
 }
 
-const BackIcon = () => (
-  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-    <path
-      d="M15 6L9 12L15 18"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.4"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
-
 const getArrayData = requireList;
 
 const getTextValue = (...values) => {
@@ -258,7 +245,6 @@ function SavedPlacesContent() {
   const openFolder = folder => {
     if (folder?.id) { resetFolderView(); setSearchParams({ folderId: String(folder.id) }); }
   };
-  const handleCloseFolder = () => { resetFolderView(); setSearchParams({}); };
 
   const handleAddFolderClick = () => { createTask.reset(); setValidation(""); setCreateOpen(true); };
   const submitFolder = async () => {
