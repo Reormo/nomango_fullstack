@@ -215,6 +215,23 @@ test("place delete pill stays mounted while the last selection is cleared", asyn
   expect(pill).toHaveAttribute("aria-hidden","true");
 });
 
+test("folder favorite state changes do not render expanding success banners", async () => {
+  const { default: PlaceSavingFeedback } = require("../components/PlaceSavingFeedback");
+  const fake = {
+    folders:{account:"account:test",status:"success",data:{complete:true}},
+    favoriteStatus:"success",favoriteMessage:"좋아하는 장소에 추가했어요.",
+    message:"",uncertain:false,
+  };
+  const { rerender } = render(<PlaceSavingFeedback saving={fake} suppressFavoriteSuccess suppressFolderLoading />);
+  expect(screen.queryByText("좋아하는 장소에 추가했어요.")).not.toBeInTheDocument();
+  rerender(<PlaceSavingFeedback saving={{...fake,favoriteMessage:"좋아요를 해제했어요."}}
+    suppressFavoriteSuccess suppressFolderLoading />);
+  expect(screen.queryByText("좋아요를 해제했어요.")).not.toBeInTheDocument();
+  rerender(<PlaceSavingFeedback saving={{...fake,favoriteStatus:"error",favoriteMessage:"좋아요를 변경하지 못했어요."}}
+    suppressFavoriteSuccess suppressFolderLoading />);
+  expect(screen.getByText("좋아요를 변경하지 못했어요.")).toBeInTheDocument();
+});
+
 test("folder details cycle the same default, likes and reviews sort controls as DestinationExplore", async () => {
   api.get.mockImplementation(async url => ({data:
     url === "/api/folders" ? [{id:1,name:"오사카 폴더",count:2}] :
