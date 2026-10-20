@@ -259,7 +259,7 @@ function SavedPlacesContent() {
     });
   };
   const beginRename = folder => {
-    if (!folder || folder.systemType === "FAVORITES" || folderSelectionMode) return;
+    if (!folder || folder.systemType === "FAVORITES" || folderSelectionMode || renameTask.blocked) return;
     renameTask.reset();
     setRenameTarget(folder);
     setRenameName(folder.name);
@@ -283,6 +283,8 @@ function SavedPlacesContent() {
         const rows = await loadFolders();
         const changed = rows.find(row => String(row.id) === String(renameTarget.id));
         if (changed?.name !== name) throw new Error("폴더 이름 변경 결과 미확인");
+        setRenameTarget(null);
+        setRenameValidation("");
         return { confirmed: true, applied: true };
       }, {
         failure: "폴더 이름을 변경하지 못했어요.",
@@ -380,15 +382,7 @@ function SavedPlacesContent() {
         message={validation || createTask.message}
         closeLabel={createTask.status === "success" ? "닫기" : "취소"}
         onRetry={["refreshError", "unknown"].includes(createTask.status) ? createTask.retryRead : null} />
-      <InputDialog open={Boolean(renameTarget)} title="폴더 이름 변경" label="새 폴더 이름"
-        value={renameName} maxLength={255} onChange={setRenameName}
-        onClose={()=>{setRenameTarget(null);setRenameValidation("");}}
-        onSubmit={submitRename} submitLabel="이름 변경"
-        closeLabel={renameTask.status === "success" ? "닫기" : "취소"}
-        busy={renameTask.status === "running"}
-        blocked={renameTask.blocked || renameTask.status === "success"}
-        message={renameValidation || renameTask.message}
-        onRetry={["refreshError","unknown"].includes(renameTask.status) ? renameTask.retryRead : null} />
+
       <PlaceSavingFeedback saving={saving} suppressFolderLoading suppressFavoriteSuccess />
       <PlaceSaveModal saving={saving} />
 
@@ -536,29 +530,71 @@ function SavedPlacesContent() {
                 checked={folderSelectedIds.includes(String(folder.id))}
                 onChange={()=>toggleFolderSelected(folder.id)} />
             </label>
-            <button type="button" className="v14-saved-folder"
-              onClick={()=>folderSelectionMode
-                ? folder.systemType!=="FAVORITES" && !deleteFolderTask.blocked && toggleFolderSelected(folder.id)
-                : openFolder(folder)}>
-              <span className="v14-saved-folder-icon" aria-hidden="true">
-                {folder.systemType === "FAVORITES"
-                  ? <HeartFolderIcon /> : <img src={folder.icon} alt="" />}
-              </span>
+            <div className="v14-saved-folder">
+              <button type="button" className="v14-saved-folder-open"
+                aria-label={`${folder.name} 폴더 열기`}
+                onClick={()=>folderSelectionMode
+                  ? folder.systemType!=="FAVORITES" && !deleteFolderTask.blocked && toggleFolderSelected(folder.id)
+                  : openFolder(folder)}>
+                <span className="v14-saved-folder-icon" aria-hidden="true">
+                  {folder.systemType === "FAVORITES"
+                    ? <HeartFolderIcon /> : <img src={folder.icon} alt="" />}
+                </span>
+              </button>
               <span className="v14-saved-folder-copy">
-                <strong>{folder.title}</strong>
+                {renameTarget && String(renameTarget.id) === String(folder.id) ? (
+                  <form className="v14-saved-rename-inline"
+                    onSubmit={event=>{event.preventDefault();void submitRename();}}>
+                    <input autoFocus type="text" aria-label={`${folder.name} 새 폴더 이름`}
+                      maxLength={255} value={renameName} disabled={renameTask.blocked}
+                      onKeyDown={event=>{
+                        if(event.key==="Escape" && !renameTask.blocked){
+                          setRenameTarget(null);setRenameValidation("");
+                        }
+                      }}
+                      onChange={event=>setRenameName(event.target.value)} />
+                    <button type="submit" className="v14-saved-rename-save"
+                      disabled={renameTask.blocked || !renameName.trim()}
+                      aria-label="폴더 이름 저장" title="저장">✓</button>
+                    <button type="button" className="v14-saved-rename-cancel"
+                      disabled={renameTask.blocked} aria-label="폴더 이름 수정 취소"
+                      onClick={()=>{setRenameTarget(null);setRenameValidation("");}}
+                      title="취소">×</button>
+                  </form>
+                ) : (
+                  <button type="button" className="v14-saved-folder-title"
+                    onClick={()=>folderSelectionMode
+                      ? folder.systemType!=="FAVORITES" && !deleteFolderTask.blocked && toggleFolderSelected(folder.id)
+                      : folder.systemType==="FAVORITES" ? openFolder(folder) : beginRename(folder)}
+                    aria-label={folder.systemType==="FAVORITES"
+                      ? `${folder.name} 폴더 열기` : `${folder.name} 폴더 이름 수정`}
+                    title={folder.systemType==="FAVORITES" ? "폴더 열기" : "이름을 눌러 수정"}>
+                    <strong>{folder.title}</strong>
+                    {!folderSelectionMode && folder.systemType!=="FAVORITES" &&
+                      <svg className="v14-saved-rename-pencil" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor" strokeWidth="1.8"
+                        strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="m14.5 5.5 4 4M4 20l4.5-.8L19 8.7a2 2 0 0 0-2.8-2.8L5.7 16.4 4 20Z" />
+                      </svg>}
+                  </button>
+                )}
                 <small>{folder.countUnknown || folder.count===null ? "개수 미확인" : `${folder.count} 장소`}</small>
+                {renameTarget && String(renameTarget.id)===String(folder.id) &&
+                  (renameValidation || ["error","unknown","refreshError"].includes(renameTask.status)) &&
+                  <span className="v14-saved-rename-error" role="status">
+                    {renameValidation || renameTask.message}
+                    {["unknown","refreshError"].includes(renameTask.status) &&
+                      <button type="button" onClick={renameTask.retryRead}>변경 결과 확인</button>}
+                  </span>}
               </span>
-              <span aria-hidden="true" className="v14-saved-arrow">›</span>
-            </button>
-            {!folderSelectionMode && folder.systemType !== "FAVORITES" &&
-              <button type="button" className="v14-saved-folder-rename"
-                aria-label={`${folder.name} 폴더 이름 변경`}
-                onClick={()=>beginRename(folder)} disabled={renameTask.blocked}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                  strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M4 20h5l10-10a2.2 2.2 0 0 0-5-5L4 15v5Z" />
-                </svg>
-              </button>}
+              <button type="button" className="v14-saved-folder-forward"
+                aria-label={`${folder.name} 폴더로 이동`}
+                onClick={()=>folderSelectionMode
+                  ? folder.systemType!=="FAVORITES" && !deleteFolderTask.blocked && toggleFolderSelected(folder.id)
+                  : openFolder(folder)}>
+                <span aria-hidden="true" className="v14-saved-arrow">›</span>
+              </button>
+            </div>
           </li>)}
         </ul>
 
