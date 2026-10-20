@@ -408,3 +408,9 @@
 - Empty hot places are consistent with all 2 existing review and 8 existing saved-place records having NULL `created_at` immediately after migration; a new legitimate favorite/review must be observed before the 30-day aggregation is marked validated.
 - PowerShell displayed garbled/non-Korean `name` and `countryName` strings (`ëì¿`, `íì½©`, etc.). Whether this is a Windows PowerShell HTTP decoding problem or source/API data issue **has not been proven**. Next use a byte-based explicitly UTF-8 decoded request and, only if still broken, inspect DB destination name/HEX with read-only SQL. Do not mutate data or auto-fix encodings.
 - API response establishes HTTP/API reachability but no `bootRun` log was supplied and does not independently prove `JPA_DDL_AUTO=validate` startup. Browser/Home/MyPage/R2/mobile UX checks remain pending; user wants to resume these promptly without changing approved V12.3 Home look indiscriminately.
+
+
+### V14 ranking JSON Korean text proven valid via explicit UTF-8 decode (2026-10-20)
+- User fetched `http://localhost:8080/api/home/rankings` via `System.Net.WebClient.DownloadData`, decoded response bytes using `[System.Text.Encoding]::UTF8.GetString($bytes)`, then `ConvertFrom-Json`. Output returned **tokyo / 도쿄 / 일본 / 1** and **hong-kong / 홍콩 / 홍콩 / 1** with Korean text intact.
+- Earlier garbled `Invoke-RestMethod` / `ConvertTo-Json` output was due to the prior Windows PowerShell decode path, not proof of corrupt DB/API names. **No DB correction or backend encoding patch warranted.**
+- Live API still exposes 2 real city rankings and 0 hot-place ranks following fresh nullable timestamps; a real new favorite/review and actual UI/browser regression remain unverified. Respect the user-approved Home V12.3 design while checking responsive layouts and MyPage interactions.
