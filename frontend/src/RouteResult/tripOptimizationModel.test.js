@@ -1,0 +1,81 @@
+import { clockLabel, distanceKm, estimatedMinutes, edgeKey, evaluatePlan,
+  initializeOptimization, quickOrder, reorderSegmentPlace, sourceSignature } from "./tripOptimizationModel";
+import { readOptimizedVersions, saveOptimizedDay } from "./tripOptimizationVersionStore";
+
+const sample = [
+  { tripPlaceId: 1, placeName: "호텔", day: 1, visitOrder: 1, latitude: 34.693, longitude: 135.501, isStartPoint: true, stayDuration: 60 },
+  { tripPlaceId: 2, placeName: "오사카성", day: 1, visitOrder: 2, latitude: 34.687, longitude: 135.526, stayDuration: 60 },
+  { tripPlaceId: 3, placeName: "점심 예약", day: 1, visitOrder: 3, latitude: 34.670, longitude: 135.500, isFixed: true, arrivalTime: "12:00", stayDuration: 60 },
+  { tripPlaceId: 4, placeName: "도톤보리", day: 1, visitOrder: 4, latitude: 34.668, longitude: 135.503, stayDuration: 60 },
+  { tripPlaceId: 5, placeName: "공연 예약", day: 1, visitOrder: 5, latitude: 34.701, longitude: 135.496, isFixed: true, arrivalTime: "18:00", stayDuration: 90 },
+  { tripPlaceId: 6, placeName: "호텔 도착", day: 1, visitOrder: 6, latitude: 34.693, longitude: 135.501, stayDuration: 60 },
+];
+test("distance estimator uses real coordinates, not default Seoul coordinates", () => {
+  expect(distanceKm(sample[0], sample[1])).toBeGreaterThan(0);
+  expect(estimatedMinutes(sample[0], sample[1])).toBeGreaterThan(0);
+  expect(estimatedMinutes(sample[0], { ...sample[1], latitude: null })).toBeNull();
+  expect(estimatedMinutes(sample[0], sample[0])).toBe(0);
+});
+test("initial pinpoint segments preserve start, fixed reservations, and final destination", () => {
+  const value = initializeOptimization(sample, { startTime: "09:00" });
+  expect(value.error).toBe("");
+  expect(value.segments.map(s => [s.from, s.to])).toEqual([["1","3"],["3","5"],["5","6"]]);
+  const groups = value.segments.flatMap(s => s.items);
+  expect(groups.slice().sort()).toEqual(["2","4"]);
+});
+test("manual drag may order places within a segment and move them into another", () => {
+  const all = [{ id: "segment-0", index: 0, from: "1", to: "3", items: ["2", "4"] },
+    { id: "segment-1", index: 1, from: "3", to: "5", items: ["7"] }];
+  const reordered = reorderSegmentPlace(all, "4", 0, "2");
+  expect(reordered[0].items).toEqual(["4", "2"]);
+  const moved = reorderSegmentPlace(reordered, "2", 1, "7");
+  expect(moved[0].items).toEqual(["4"]);
+  expect(moved[1].items).toEqual(["2", "7"]);
+  expect(all[0].items).toEqual(["2", "4"]);
+});
+test("time calculation is read-only and manual travel changes arrivals", () => {
+  const initial = initializeOptimization(sample, { startTime: "09:00" }).segments;
+  const order = [initial[0].from, ...initial.flatMap(s => [...s.items, s.to])];
+  const originalJSON = JSON.stringify(sample);
+  const first = evaluatePlan({ places: sample, segments: initial, order, startTime: "09:00" });
+  expect(first.order).toEqual(order);
+  expect(first.rows.some(r => r.type === "fixed" && r.name === "점심 예약")).toBe(true);
+  expect(first.rows.some(r => r.type === "travel")).toBe(true);
+  const key = edgeKey(sample[0], sample.find(p => String(p.tripPlaceId) === order[1]));
+  const second = evaluatePlan({ places: sample, segments: initial, order,
+    startTime: "09:00", travelOverrides: { [key]: 120 } });
+  expect(second.rows.find(r => r.type === "travel").minutes).toBe(120);
+  expect(second.rows.find(r => r.type === "travel").time).toBe(first.rows.find(r => r.type === "travel").time);
+  expect(sample).toEqual(JSON.parse(originalJSON));
+});
+test("quick mode pins first and last, and source signature notices changes", () => {
+  const order = quickOrder(sample);
+  expect(order[0]).toBe("1");
+  expect(order[order.length - 1]).toBe("6");
+  expect(new Set(order).size).toBe(6);
+  expect(sourceSignature(sample)).not.toBe(sourceSignature(sample.map(p =>
+    p.tripPlaceId === 2 ? { ...p, stayDuration: 90 } : p)));
+  expect(clockLabel(9 * 60 + 5)).toBe("09:05");
+});
+test("browser-local version does not mutate originals and detects stale source", () => {
+  window.localStorage.clear();
+  const order = sample.map(p => String(p.tripPlaceId));
+  const draft = { order, rows: [{ type: "start", id: "1", name: "호텔", time: 540 },
+    { type: "place", id: "2", name: "오사카성", time: 570 }], warnings: [] };
+  expect(saveOptimizedDay(12, "account:example:session:1", sample, 1, draft)).toBe(true);
+  const saved = readOptimizedVersions(12, "account:example:session:1", sample);
+  expect(saved["1"].order).toEqual(order);
+  expect(saved["1"].stale).toBe(false);
+  expect(readOptimizedVersions(12, "account:someone-else:session:1", sample)).toEqual({});
+  const changed = sample.map(p => p.tripPlaceId === 2 ? { ...p, stayDuration: 80 } : p);
+  expect(readOptimizedVersions(12, "account:example:session:1", changed)["1"].stale).toBe(true);
+  expect(sample[1].stayDuration).toBe(60);
+  window.localStorage.clear();
+});
+test("corrupt optimized version cannot be accepted as an unrelated travel day", () => {
+  window.localStorage.clear();
+  expect(saveOptimizedDay(12, "account:example:session:1", sample, 1, {
+    order: ["1","2","3","3","5","6"], rows: [], warnings: [],
+  })).toBe(false);
+  expect(readOptimizedVersions(12, "anonymous", sample)).toEqual({});
+});
