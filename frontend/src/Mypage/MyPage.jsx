@@ -70,7 +70,7 @@ export default function MyPage() {
       <h2>계정</h2>
       <nav aria-label="계정" className="mypage-v14-menu">
         <NavItem to="/mypage/profile" icon="user-edit" label="내 정보 수정" />
-        {profile.data?.provider === "LOCAL" && <NavItem to="/find-password"
+        {profile.data?.provider === "LOCAL" && <NavItem to="/mypage/password"
           icon="lock" label="비밀번호 변경" />}
         <NavItem icon="logout" label="로그아웃" onClick={logout} />
       </nav>
