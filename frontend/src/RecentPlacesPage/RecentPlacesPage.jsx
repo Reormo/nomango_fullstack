@@ -18,7 +18,9 @@ export default function RecentPlacesPage() {
   const saving = usePlaceSaving();
   // The server supplies most-recent-first; do not invent view dates or re-sort it.
   const recentPlaces = useMemo(() => (query.data || [])
-    .filter(place => place && typeof place === "object" && (place.id ?? place.placeId) != null)
+    .filter((place, index, rows) => place && typeof place === "object" &&
+      (place.id ?? place.placeId) != null &&
+      rows.findIndex(item => String(item?.id ?? item?.placeId) === String(place.id ?? place.placeId)) === index)
     .slice(0, 20)
     .map(place => ({
       ...place, id: place.id ?? place.placeId,
@@ -44,8 +46,8 @@ export default function RecentPlacesPage() {
       type: place.type || place.category || "장소",
       rating: place.rating ?? null,
       tags: place.tags || [],
-      latitude: place.latitude || place.lat || null,
-      longitude: place.longitude || place.lng || null,
+      latitude: place.latitude ?? place.lat ?? null,
+      longitude: place.longitude ?? place.lng ?? null,
     };
 
     // 경로 생성 페이지에서 새로고침해도 장소가 남아있도록 임시 저장

@@ -179,8 +179,9 @@ test("mypage removes statistics and duplicate schedule settings, retaining usefu
 test("recent places retain the server's newest-first order without timestamp fields", async () => {
   api.get.mockResolvedValue({ data: [{ id: 71, name: "최근 A" }, { id: 72, name: "최근 B" }] });
   setup(<RecentPlacesPage />, '/mypage/recent-places');
-  await screen.findByRole('link', { name: '최근 A', exact: true });
-  expect(screen.getAllByRole('link', { name: /최근 [AB]/ }).map(link => link.textContent)).toEqual(['최근 A', '최근 B']);
+  await screen.findByRole('button', { name: '최근 A 상세 보기' });
+  expect(screen.getAllByRole('button', { name: /최근 [AB] 상세 보기/ }).map(button => button.getAttribute('aria-label')))
+    .toEqual(['최근 A 상세 보기', '최근 B 상세 보기']);
 });
 test("admin role states deny user and unknown, allow ADMIN", async () => {
   const view=setup(<AdminAccessGuard><p>관리자 내용</p></AdminAccessGuard>,'/admin'); await screen.findByRole('heading',{name:'관리자 권한이 필요합니다'}); expect(screen.queryByText('관리자 내용')).not.toBeInTheDocument(); view.unmount();

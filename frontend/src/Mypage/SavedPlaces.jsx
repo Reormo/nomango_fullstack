@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import api from "../api/api";
 import "./SavedPlaces.css";
-import useReadQuery from "../utils/useReadQuery"; import { requireList } from "../api/responseContract"; import PlacePhoto from "../components/PlacePhoto"; import { useSavedPlaces } from "../Context/SavedPlacesContext"; import { readSavedFolderSnapshot } from "../utils/useFolderSavedPlaces";
+import useReadQuery from "../utils/useReadQuery"; import { requireList } from "../api/responseContract"; import { useSavedPlaces } from "../Context/SavedPlacesContext"; import { readSavedFolderSnapshot } from "../utils/useFolderSavedPlaces";
 import useSessionKey from "../utils/useSessionKey";
 import { getAuthSnapshot } from "../utils/authState";
 import InputDialog from "../components/InputDialog";
@@ -131,17 +131,6 @@ const normalizeFolderPlace = (record = {}, index = 0) => {
   };
 };
 
-const sortByTab = (items = [], activeSort, getName) => {
-  const copiedItems = [...items];
-
-
-
-  if (activeSort === "이름순") {
-    return copiedItems.sort((a, b) => getName(a).localeCompare(getName(b), "ko"));
-  }
-
-  return copiedItems;
-};
 
 function SavedPlacesContent() {
   const navigate = useNavigate();
@@ -179,13 +168,12 @@ function SavedPlacesContent() {
   const [folderName, setFolderName] = useState("");
   const [validation, setValidation] = useState("");
   const createTask = useMutationTask(account + ":create-folder");
-  const removeTask = useMutationTask(account + ":remove:" + folderIdFromUrl);
   const deleteFolderTask = useMutationTask(account + ":delete-folder");
   const bulkTask = useMutationTask(account + ":bulk-remove:" + folderIdFromUrl);
   const currentFolder = useRef(folderIdFromUrl); currentFolder.current = folderIdFromUrl;
   const loadFolders = async () => { const next = await foldersQuery.read(); if (!next) throw new Error("폴더 목록 확인 실패"); return next; };
   const sortedFolders = useMemo(() => [...folders].sort((a,b) => a.name.localeCompare(b.name, "ko")), [folders]);
-  const placeIds = openedFolderPlaces.map(place => place.placeId);
+  const placeIds = [...new Set(openedFolderPlaces.map(place => place.placeId))];
   const engagementKey = placeIds.join(",");
   const engagementQuery = useReadQuery(account + ":folder-engagement:" + folderIdFromUrl + ":" + engagementKey,
     signal => getPlaceEngagementApi(placeIds, { signal }),
@@ -235,32 +223,6 @@ function SavedPlacesContent() {
     });
   };
 
-  const handlePlaceMoreClick = async (event, place) => {
-    event.stopPropagation();
-
-    if (removeTask.blocked || !openedFolder?.id || !place?.placeId) return;
-
-    const isConfirmed = window.confirm("이 폴더에서 해당 장소를 삭제할까요?");
-
-    if (!isConfirmed) return;
-
-    const folderId = openedFolder.id;
-    const placeId = place.placeId;
-    await removeTask.run(() => api.delete(getFolderPlaceDeleteUrl(folderId, placeId)), async () => {
-      const places = await placesQuery.read();
-      if (!Array.isArray(places) || currentAccount.current !== account || String(currentFolder.current) !== String(folderId)) throw new Error("장소 목록 확인 실패");
-      await loadFolders();
-      const snapshot = await readSavedFolderSnapshot();
-      if (getAuthSnapshot().accountKey !== account) throw new Error("계정 변경");
-      syncSavedPlaces?.(snapshot.places, snapshot.complete);
-      return { confirmed: !places.some(item => String(item.placeId) === String(placeId)) };
-    }, {
-      failure: "이 폴더에서 장소를 제거하지 못했어요.",
-      success: "이 폴더에서 장소를 제거했어요.",
-      refreshFailure: "장소는 제거됐지만 최신 목록을 불러오지 못했어요.",
-    });
-  };
-
   const handleDeleteFolder = async (event, folder) => {
     event.stopPropagation();
     if (deleteFolderTask.blocked || folder.systemType === "FAVORITES") return;
@@ -273,7 +235,8 @@ function SavedPlacesContent() {
         if (getAuthSnapshot().accountKey !== account) throw new Error("계정 변경");
         const snapshot = await readSavedFolderSnapshot();
         syncSavedPlaces?.(snapshot.places, snapshot.complete);
-        return { confirmed: !next.some(item => String(item.id) === String(deletedId)) };
+        const confirmed = !next.some(item => String(item.id) === String(deletedId));
+        return { confirmed, applied: confirmed };
       }, { failure:"폴더를 삭제하지 못했어요.",success:"폴더를 삭제했어요.",
         refreshFailure:"삭제 요청 후 폴더 목록을 확인하지 못했어요." });
   };
@@ -297,7 +260,7 @@ function SavedPlacesContent() {
       syncSavedPlaces?.(snapshot.places, snapshot.complete);
       const missing = targetIds.every(id => !places.some(place => String(place.placeId) === String(id)));
       if (missing) { setSelectedIds([]); setSelectionMode(false); }
-      return { confirmed: missing };
+      return { confirmed: missing, applied: missing };
     }, {
       failure:"선택 삭제가 중단됐어요. 이미 제거된 장소가 있을 수 있으므로 최신 목록을 확인해 주세요.",
       success:"선택한 장소를 이 폴더에서 제거했어요.",
@@ -360,6 +323,12 @@ function SavedPlacesContent() {
         {bulkTask.message}
         {["unknown","refreshError"].includes(bulkTask.status) &&
           <button type="button" onClick={bulkTask.retryRead}>최신 목록 다시 확인</button>}
+        {bulkTask.status==="error" && <button type="button" onClick={async ()=>{
+          try {
+            await placesQuery.read(); await loadFolders();
+            setSelectedIds([]); setSelectionMode(false); bulkTask.reset();
+          } catch { /* preserve failure until read-back succeeds */ }
+        }}>목록 재조회 후 다시 선택</button>}
       </div>}
 
       {openedFolder ? <>
@@ -383,7 +352,7 @@ function SavedPlacesContent() {
             old => old === "기본순" ? "좋아요순" : old === "좋아요순" ? "리뷰순" : "기본순"
           )} disabled={openedFolderPlaces.length>0 && engagementQuery.status!=="success"}
             aria-label={`정렬 ${activeSort}`}>정렬 · {activeSort} ↻</button>
-          <button type="button" disabled={bulkTask.blocked || removeTask.blocked}
+          <button type="button" disabled={bulkTask.blocked}
             onClick={()=>{setSelectionMode(old=>!old);setSelectedIds([]);}}>
             {selectionMode?"선택 취소":"선택 삭제"}</button>
         </div>

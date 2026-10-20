@@ -237,3 +237,9 @@
 - Folder list now supports removing user-owned normal folders only, with confirmation; backend DELETE /api/folders/{folderId} checks ownership and rejects system FAVORITES. Cascade on Folder.savedPlaces removes memberships but not shared Place objects. No production deletion was executed.
 - Mutation status after uncertain write or unverified response blocks repeated writes; read-back and retries remain separate. Bulk removal may partially apply before a failed request; message makes that explicit and does not automatically repeat.
 - Updated regression test sources; backend Jest/Gradle/build/browser/API NOT_RUN. User to review V14-B functionality after pull.
+
+### V14-B follow-up: guarded deletion confirmation and recent card tests (2026-10-20)
+- Folder deletion and checked-place bulk removal readback returns both confirmed and applied; incomplete removal must not be labeled success. A definite partial failure offers a fresh-list read before reselecting. Unknown outcomes remain locked and never auto-retry writes.
+- Removed unused legacy per-card delete handler; deletion is only through explicit selection mode. Recent places deduplicate repeated source records in newest-first order, capped at 20 from the latest 20 returned records.
+- Updated old recent list test to target the shared PlaceExploreCard detail control.
+- MyReviews source API and service appear connected, but real missing-review symptom requires browser network response/revision and R2 configuration diagnostics; no speculative backend alteration. Jest/Gradle/build/live API/browser NOT_RUN.
