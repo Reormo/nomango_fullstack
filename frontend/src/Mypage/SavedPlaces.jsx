@@ -212,6 +212,10 @@ function SavedPlacesContent() {
   const [validation, setValidation] = useState("");
   const createTask = useMutationTask(account + ":create-folder");
   const deleteFolderTask = useMutationTask(account + ":delete-folder");
+  const renameTask = useMutationTask(account + ":rename-folder");
+  const [renameTarget, setRenameTarget] = useState(null);
+  const [renameName, setRenameName] = useState("");
+  const [renameValidation, setRenameValidation] = useState("");
   const bulkTask = useMutationTask(account + ":bulk-remove:" + folderIdFromUrl);
   const currentFolder = useRef(folderIdFromUrl); currentFolder.current = folderIdFromUrl;
   const loadFolders = async () => { const next = await foldersQuery.read(); if (!next) throw new Error("폴더 목록 확인 실패"); return next; };
@@ -267,6 +271,38 @@ function SavedPlacesContent() {
       success: "폴더가 생성됐어요.",
       refreshFailure: "폴더는 생성됐지만 목록을 새로 불러오지 못했어요.",
     });
+  };
+  const beginRename = folder => {
+    if (!folder || folder.systemType === "FAVORITES" || folderSelectionMode) return;
+    renameTask.reset();
+    setRenameTarget(folder);
+    setRenameName(folder.name);
+    setRenameValidation("");
+  };
+  const submitRename = async () => {
+    if (!renameTarget || renameTask.blocked || renameTask.status === "success") return;
+    const name = renameName.trim();
+    if (!name || name.length > 255) {
+      setRenameValidation("폴더 이름은 1~255자로 입력해 주세요.");
+      return;
+    }
+    if (name === renameTarget.name) {
+      setRenameTarget(null);
+      return;
+    }
+    setRenameValidation("");
+    await renameTask.run(() =>
+      api.patch(`${FOLDERS_API}/${encodeURIComponent(renameTarget.id)}`, { name }),
+      async () => {
+        const rows = await loadFolders();
+        const changed = rows.find(row => String(row.id) === String(renameTarget.id));
+        if (changed?.name !== name) throw new Error("폴더 이름 변경 결과 미확인");
+        return { confirmed: true, applied: true };
+      }, {
+        failure: "폴더 이름을 변경하지 못했어요.",
+        success: "폴더 이름을 변경했어요.",
+        refreshFailure: "변경 요청 후 폴더 이름을 다시 확인하지 못했어요.",
+      });
   };
   const handlePlaceClick = (place) => {
     navigate(`/detail?id=${encodeURIComponent(place.placeId || place.id)}`, {
@@ -358,6 +394,15 @@ function SavedPlacesContent() {
         message={validation || createTask.message}
         closeLabel={createTask.status === "success" ? "닫기" : "취소"}
         onRetry={["refreshError", "unknown"].includes(createTask.status) ? createTask.retryRead : null} />
+      <InputDialog open={Boolean(renameTarget)} title="폴더 이름 변경" label="새 폴더 이름"
+        value={renameName} maxLength={255} onChange={setRenameName}
+        onClose={()=>{setRenameTarget(null);setRenameValidation("");}}
+        onSubmit={submitRename} submitLabel="이름 변경"
+        closeLabel={renameTask.status === "success" ? "닫기" : "취소"}
+        busy={renameTask.status === "running"}
+        blocked={renameTask.blocked || renameTask.status === "success"}
+        message={renameValidation || renameTask.message}
+        onRetry={["refreshError","unknown"].includes(renameTask.status) ? renameTask.retryRead : null} />
       <PlaceSavingFeedback saving={saving} suppressFolderLoading suppressFavoriteSuccess />
       <PlaceSaveModal saving={saving} />
 
@@ -406,9 +451,6 @@ function SavedPlacesContent() {
 
       {openedFolder ? <>
         <div className="v14-saved-folder-top-actions">
-          <button className="v14-saved-back" type="button" onClick={handleCloseFolder}>
-            <BackIcon /> 폴더 목록
-          </button>
           <button type="button" className="v14-saved-add v14-saved-add-inline"
             onClick={handleDiscoverPlacesClick}>+ 새 장소 추가</button>
         </div>
@@ -522,6 +564,15 @@ function SavedPlacesContent() {
               </span>
               <span aria-hidden="true" className="v14-saved-arrow">›</span>
             </button>
+            {!folderSelectionMode && folder.systemType !== "FAVORITES" &&
+              <button type="button" className="v14-saved-folder-rename"
+                aria-label={`${folder.name} 폴더 이름 변경`}
+                onClick={()=>beginRename(folder)} disabled={renameTask.blocked}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M4 20h5l10-10a2.2 2.2 0 0 0-5-5L4 15v5Z" />
+                </svg>
+              </button>}
           </li>)}
         </ul>
 
