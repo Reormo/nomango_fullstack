@@ -120,12 +120,12 @@ describe("V12 personalized home and real rankings", () => {
     mount();
     expect((await screen.findAllByText("샘플")).length).toBeGreaterThanOrEqual(8);
     expect(screen.getAllByText("샘플 포함")).toHaveLength(2);
-    expect(screen.getByRole("link", { name: "1위 오사카 여행지" })).toHaveAttribute("href", "/destinations/osaka");
+    expect(screen.getByRole("link", { name: "샘플 오사카 여행지" })).toHaveAttribute("href", "/destinations/osaka");
     expect(screen.getByLabelText("인기 도시 순위 가로 스크롤").children).toHaveLength(10);
     expect(screen.getByLabelText("최근 인기 장소 자동 순환 가로 스크롤").querySelectorAll(".home-hot-card")).toHaveLength(21);
     expect(screen.queryByRole("button", { name: /상세 보기/ })).not.toBeInTheDocument();
     expect(screen.getByRole("slider", { name: "인기 도시 가로 이동" })).toBeInTheDocument();
-    expect(screen.getAllByText(/^[123]위$/).length).toBeGreaterThanOrEqual(3);
+    expect(screen.queryByText("1위")).not.toBeInTheDocument();
     expect(screen.getByRole("slider", { name: "지금 뜨는 장소 가로 이동" })).toBeInTheDocument();
     expect(screen.queryByText("디자인 미리보기 · 예시 순서")).not.toBeInTheDocument();
   });
