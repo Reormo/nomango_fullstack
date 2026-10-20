@@ -243,3 +243,7 @@
 - Removed unused legacy per-card delete handler; deletion is only through explicit selection mode. Recent places deduplicate repeated source records in newest-first order, capped at 20 from the latest 20 returned records.
 - Updated old recent list test to target the shared PlaceExploreCard detail control.
 - MyReviews source API and service appear connected, but real missing-review symptom requires browser network response/revision and R2 configuration diagnostics; no speculative backend alteration. Jest/Gradle/build/live API/browser NOT_RUN.
+  
+### V14-B source-level test alignment (2026-10-20)
+- Added Mockito regression case for recent-place backend read limit 20 with the authenticated email; updated the previously stale folder-count assertion to expect the retained partial-failure notice. MyPageIcon tests now include LOCAL password lock.
+- Runtime Gradle/Jest, browser, authenticated API/DB tests remain NOT_RUN. Full test suite must be run in local Windows environment and failures triaged before marking UI verified.

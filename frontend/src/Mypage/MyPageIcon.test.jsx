@@ -4,7 +4,7 @@ import MyPageIcon from "./MyPageIcon";
 
 test.each([
   "luggage", "bookmark", "history", "review", "message",
-  "user-edit", "logout", "settings", "avatar", "chevron",
+  "user-edit", "lock", "logout", "settings", "avatar", "chevron",
 ])("%s is a decorative, font-independent outlined SVG", name => {
   const { container } = render(<MyPageIcon name={name} />);
   const icon = container.querySelector(`svg[data-mypage-icon="${name}"]`);

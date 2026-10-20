@@ -117,7 +117,7 @@ test("one failed count leaves normal folders visible; failed place list retries 
   api.get.mockImplementation(async url => { if(url==='/api/folders')return{data:[{id:1,name:'폴더 A'},{id:2,name:'폴더 B'}]};if(url==='/api/folders/2/places')throw new Error('failed');return{data:[{id:71,name:'A 장소'}]};});
   setup(<SavedPlaces />, '/saved-places'); fireEvent.click(await screen.findByText('폴더 B'));
   expect(await screen.findByRole('button',{name:'장소 목록 다시 불러오기'})).toBeInTheDocument();
-  expect(screen.getByText('장소 개수 미확인',{exact:true})).toBeInTheDocument();
+  expect(screen.getByText('일부 폴더의 장소 개수를 확인하지 못했어요.')).toBeInTheDocument();
   expect(screen.queryByText('이 폴더에 저장된 장소가 없습니다.')).not.toBeInTheDocument();
   api.get.mockImplementation(async url => ({data:url==='/api/folders'?[{id:1,name:'폴더 A',count:1},{id:2,name:'폴더 B',count:1}]:[{id:72,name:'B 장소'}]}));
   fireEvent.click(screen.getByRole('button',{name:'장소 목록 다시 불러오기'}));
