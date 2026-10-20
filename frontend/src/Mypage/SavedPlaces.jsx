@@ -194,6 +194,16 @@ function SavedPlacesContent() {
   useEffect(() => { if (foldersQuery.data) counts.current = { account, folders: foldersQuery.data }; }, [account, foldersQuery.data]);
   const openedFolder = folders.find(folder => String(folder.id) === String(folderIdFromUrl)) || null;
   const placesQuery = useReadQuery(account + ":folder-places:" + folderIdFromUrl, async signal => getArrayData((await api.get(getFolderPlacesUrl(folderIdFromUrl), { signal })).data).map(normalizeFolderPlace), Boolean(folderIdFromUrl) && account !== "anonymous", () => getAuthSnapshot().accountKey === account);
+  // A favorite removed in this view must disappear from the system folder after
+  // server confirmation; no transient toast or fake optimistic removal.
+  useEffect(() => {
+    if (openedFolder?.systemType === "FAVORITES" && saving.favoriteStatus === "success") {
+      void placesQuery.read();
+      void foldersQuery.read();
+    }
+  // Only a new completed favorite mutation triggers the read-back, not data rerenders.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saving.favoriteStatus, folderIdFromUrl]);
   const openedFolderPlaces = placesQuery.data || EMPTY_ITEMS;
   const isLoadingFolders = foldersQuery.status === "loading" && !foldersQuery.data;
   const isLoadingPlaces = placesQuery.status === "loading" && !placesQuery.data;
