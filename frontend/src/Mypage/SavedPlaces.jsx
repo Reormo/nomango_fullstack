@@ -198,6 +198,9 @@ function SavedPlacesContent() {
   const availableCategories = CATEGORIES.filter(code =>
     openedFolderPlaces.some(place => place.placeCategory === code));
   const nextSort = SORT_ORDER[(SORT_ORDER.indexOf(activeSort) + 1) % SORT_ORDER.length];
+  // Never display unsorted cards under a popularity-sort label.
+  const sortingUnavailable = activeSort !== "기본순" &&
+    placeIds.length > 0 && engagementQuery.status !== "success";
   const placeIds = [...new Set(openedFolderPlaces.map(place => place.placeId))];
   const engagementKey = placeIds.join(",");
   const engagementQuery = useReadQuery(account + ":folder-engagement:" + folderIdFromUrl + ":" + engagementKey,
@@ -416,16 +419,16 @@ function SavedPlacesContent() {
             <TrashIcon />
           </button>
         </div>
-        {activeSort !== "기본순" && engagementQuery.status === "loading" &&
+        {sortingUnavailable && engagementQuery.status !== "error" &&
           <p role="status" className="v14-saved-sort-status">{activeSort} 정렬 중...</p>}
-        {engagementQuery.status === "error" && <div className="v14-saved-notice" role="alert">
+        {sortingUnavailable && engagementQuery.status === "error" && <div className="v14-saved-notice" role="alert">
           좋아요·리뷰 정렬 정보를 불러오지 못했어요.
           <button type="button" onClick={engagementQuery.retry}>다시 조회</button>
         </div>}
         {isLoadingPlaces && <p role="status" className="v14-saved-loading">장소를 불러오는 중...</p>}
         {placesQuery.status==="success" && matchingPlaces.length===0 &&
           <p className="v14-saved-empty">조건에 맞는 저장 장소가 없어요.</p>}
-        <ul className="v14-saved-items">
+        {!sortingUnavailable && <ul className="v14-saved-items">
           {matchingPlaces.map(place=><li key={place.id}>
             <div className={`v14-saved-card-shell ${selectionMode ? "is-selecting" : ""}`}>
               <div className="v14-saved-card-normal" inert={selectionMode}
@@ -453,7 +456,7 @@ function SavedPlacesContent() {
               </label>
             </div>
           </li>)}
-        </ul>
+        </ul>}
         {selectionMode && <div className="v14-saved-bulkbar">
           <span>{selectedIds.length}개 선택됨</span>
           <button type="button" disabled={!selectedIds.length || bulkTask.blocked}
