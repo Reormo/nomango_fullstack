@@ -52,6 +52,16 @@ const CityIcon = () => (
 );
 
 const EMPTY_PLACES = [];
+const SEARCH_SORTS = ["default", "likes", "reviews"];
+const SEARCH_SORT_NAMES = { default:"기본순", likes:"좋아요순", reviews:"리뷰순" };
+function SearchSortIcon({ sort }) {
+  return <svg viewBox="0 0 24 24" aria-hidden="true" fill="none"
+    stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    {sort === "default" && <path d="M4 6h16M4 12h12M4 18h8" />}
+    {sort === "likes" && <path d="M20.8 4.8a5.3 5.3 0 0 0-7.5 0L12 6.1l-1.3-1.3a5.3 5.3 0 0 0-7.5 7.5L12 21l8.8-8.7a5.3 5.3 0 0 0 0-7.5Z" />}
+    {sort === "reviews" && <path d="M20 11.5a8 8 0 0 1-8 8 9 9 0 0 1-3-.5L4 21l1.5-4.5a8 8 0 1 1 14.5-5Z" />}
+  </svg>;
+}
 
 function Search() {
   const location = useLocation();
@@ -64,6 +74,9 @@ function Search() {
   const [quickAddPlace, setQuickAddPlace] = useState(null);
   const keywordFromUrl = (searchParams.get("keyword") || "").trim().replace(/\s+/g, " ");
   const requestedPage = Number(searchParams.get("page"));
+  const requestedSort = searchParams.get("sort") || "default";
+  const sort = SEARCH_SORTS.includes(requestedSort) ? requestedSort : "default";
+  const nextSort = SEARCH_SORTS[(SEARCH_SORTS.indexOf(sort) + 1) % SEARCH_SORTS.length];
   const pageFromUrl = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
   const [query, setQuery] = useState(keywordFromUrl);
   const [inputError, setInputError] = useState("");
@@ -114,16 +127,23 @@ function Search() {
   const displayedKeyword = showingPreviousResults ? previousKeyword : keywordFromUrl;
   const canShowCards = resultStatus === "success" || showingPreviousResults;
   const results = canShowCards ? search.items || EMPTY_PLACES : EMPTY_PLACES;
-  const totalPages = Math.ceil(results.length / SEARCH_PAGE_SIZE);
-  const currentPage = Math.max(1, Math.min(pageFromUrl, totalPages || 1));
-  const pagePlaces = results.slice((currentPage - 1) * SEARCH_PAGE_SIZE, currentPage * SEARCH_PAGE_SIZE);
-  // Only count visible search cards; DestinationExplore uses the same shared
-  // card while counting its entire destination for popularity ordering.
-  const pagePlaceIds = pagePlaces.map(place => place.id);
-  const engagement = useReadQuery(`${account}:search-engagement:${pagePlaceIds.join(",")}`,
-    signal => getPlaceEngagementApi(pagePlaceIds, { signal }),
-    showPlaceResults && pagePlaceIds.length > 0,
+  // Sort the entire verified search set BEFORE pagination, not just the visible cards.
+  const resultIds = results.map(place => place.id);
+  const engagement = useReadQuery(`${account}:search-engagement:${resultIds.join(",")}`,
+    signal => getPlaceEngagementApi(resultIds, { signal }),
+    showPlaceResults && resultIds.length > 0,
     () => getAuthSnapshot().accountKey === account);
+  const hasEngagement = Array.isArray(engagement.data);
+  const engagementCounts = new Map((engagement.data || []).map(item => [Number(item.placeId), item]));
+  const sortedResults = sort === "default" || !hasEngagement ? results : [...results].sort((a,b) => {
+    const field = sort === "likes" ? "likeCount" : "reviewCount";
+    return (engagementCounts.get(Number(b.id))?.[field] ?? -1) -
+      (engagementCounts.get(Number(a.id))?.[field] ?? -1);
+  });
+  const totalPages = Math.ceil(sortedResults.length / SEARCH_PAGE_SIZE);
+  const currentPage = Math.max(1, Math.min(pageFromUrl, totalPages || 1));
+  const pagePlaces = sortedResults.slice((currentPage - 1) * SEARCH_PAGE_SIZE, currentPage * SEARCH_PAGE_SIZE);
+  const sortingUnavailable = sort !== "default" && results.length > 0 && !hasEngagement;
   const likeCounts = new Map((engagement.data || []).map(item => [Number(item.placeId), item.likeCount]));
   useEffect(() => {
     if (saving.favoriteStatus === "success") void engagement.retry();
@@ -294,15 +314,30 @@ function Search() {
       </div>}
       {resultStatus === "success" && !results.length && !hasDestinationMatches && <p className="empty-text">검색 결과가 없어요.</p>}
       {canShowCards && results.length > 0 && <>
-        <p className="search-page-summary" role="status">총 {results.length}개 · {currentPage}/{totalPages} 페이지</p>
-        <ul className="search-results-list destination-place-grid">
+        <div className="search-results-toolbar">
+          <p className="search-page-summary" role="status">총 {results.length}개 · {currentPage}/{totalPages} 페이지</p>
+          <button type="button" className="search-sort-icon-button"
+            aria-label={`${SEARCH_SORT_NAMES[sort]} 정렬, 누르면 ${SEARCH_SORT_NAMES[nextSort]}`}
+            title={`${SEARCH_SORT_NAMES[sort]} · 다음: ${SEARCH_SORT_NAMES[nextSort]}`}
+            onClick={()=>updateFilters({sort:nextSort==="default"?"":nextSort})}>
+            <SearchSortIcon sort={sort} />
+          </button>
+        </div>
+        {sortingUnavailable && engagement.status !== "error" &&
+          <p role="status" className="search-sort-status">{SEARCH_SORT_NAMES[sort]} 정렬 중...</p>}
+        {sortingUnavailable && engagement.status === "error" &&
+          <div role="alert" className="search-sort-status">
+            정렬 정보를 불러오지 못했어요.
+            <button type="button" onClick={engagement.retry}>정렬 정보 다시 조회</button>
+          </div>}
+        {!sortingUnavailable && <ul className="search-results-list destination-place-grid">
           {pagePlaces.map(place => <li key={place.id}>
             <PlaceExploreCard place={place} saving={saving}
               likeCount={Array.isArray(engagement.data) ? likeCounts.get(Number(place.id)) : undefined}
               onDetail={handleResultClick} onSchedule={setQuickAddPlace} />
           </li>)}
-        </ul>
-        {totalPages > 1 && !showingPreviousResults && <nav className="search-pagination" aria-label="장소 목록 페이지">
+        </ul>}
+        {totalPages > 1 && !sortingUnavailable && !showingPreviousResults && <nav className="search-pagination" aria-label="장소 목록 페이지">
           <div className="search-pagination-numbers">
             {getPageNumberGroup(currentPage, totalPages).map(page => <button type="button" key={page} aria-label={page + "페이지"} aria-current={page === currentPage ? "page" : undefined} onClick={() => changePage(page)}>{page}</button>)}
           </div>
