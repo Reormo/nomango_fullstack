@@ -51,7 +51,7 @@ public class SocialLoginUserService {
                 .findByProviderAndProviderId(provider, providerId)
                 .orElse(null);
         if (existingSocialUser != null) {
-            syncNickname(existingSocialUser, nickname);
+            // User-chosen NomanGo nickname must survive social re-login.
             return createLoginResponse(existingSocialUser, false);
         }
 
@@ -82,17 +82,6 @@ public class SocialLoginUserService {
         }
         if (!StringUtils.hasText(providerId)) {
             throw new IllegalStateException("소셜 로그인 회원번호를 확인할 수 없습니다.");
-        }
-    }
-
-    private void syncNickname(User user, String nickname) {
-        if (!StringUtils.hasText(nickname)) {
-            return;
-        }
-
-        String normalizedNickname = normalizeNickname(user.getProvider(), nickname);
-        if (!normalizedNickname.equals(user.getNickname())) {
-            user.changeNickname(normalizedNickname);
         }
     }
 
