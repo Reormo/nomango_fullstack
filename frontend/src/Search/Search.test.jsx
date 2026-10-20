@@ -24,6 +24,29 @@ function setup() {
 }
 beforeEach(() => { window.sessionStorage.clear(); window.scrollTo = jest.fn(); window.requestAnimationFrame = callback => { callback(); return 1; }; window.cancelAnimationFrame = () => {}; jest.clearAllMocks(); getDestinationsApi.mockResolvedValue([]); getPlaceEngagementApi.mockImplementation(async ids => ids.map(id => ({ placeId: Number(id), likeCount: Number(id) === 781 ? 7 : 0, reviewCount: 0 }))); mockFavorite.mockImplementation(event => event.stopPropagation()); mockPicker.mockImplementation(event => event.stopPropagation()); getRecentSearchesApi.mockResolvedValue([]); getPlacesApi.mockResolvedValue([{ ...place, region: "부산" }]); getRecommendationsApi.mockResolvedValue([{ ...place, region: "부산" }]); });
 
+test("search from a saved folder offers explicit return to that folder", async () => {
+  render(<MemoryRouter initialEntries={["/search?folderId=17"]}>
+    <Routes>
+      <Route path="/search" element={<Search />} />
+      <Route path="/saved-places" element={<output aria-label="복귀한 폴더" />} />
+    </Routes>
+    <RouteLocation />
+  </MemoryRouter>);
+  const back = await screen.findByRole("button", { name: /폴더로 돌아가기/ });
+  fireEvent.click(back);
+  expect(screen.getByLabelText("현재 경로")).toHaveTextContent("/saved-places?folderId=17");
+});
+
+function RouteLocation() {
+  const location = useLocation();
+  return <output aria-label="현재 경로">{location.pathname + location.search}</output>;
+}
+
+test("plain search has no folder return action", async () => {
+  setup();
+  expect(screen.queryByRole("button", { name: /폴더로 돌아가기/ })).not.toBeInTheDocument();
+});
+
 test("empty search shows recent searches only, without region recommendations or a place catalog", async () => {
   setup();
   await screen.findByRole("heading", { name: "최근 검색어" });
