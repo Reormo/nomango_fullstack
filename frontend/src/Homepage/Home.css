@@ -567,8 +567,7 @@ html[data-theme="dark"] .travel-list {
 .home-v12-rail img{-webkit-user-drag:none}
 .home-v12-rail.is-dragging{scroll-snap-type:none !important;cursor:grabbing}
 .home-v12-rail.is-dragging *{cursor:grabbing}
-.home-city-demo-tag{position:absolute;right:5px;top:6px;font-size:9px;font-weight:700;
-  padding:3px 5px;border-radius:5px;color:#fff;background:rgba(24,52,76,.78)}
+.home-city-demo-tile .home-rank-badge--sample{color:#fff;font-size:10px;font-weight:750;background:rgba(24,52,76,.78)}
 
 /* Pointer dragging complements keyboard-scrollable range sliders on desktop. */
 @media(hover:hover) and (pointer:fine){
