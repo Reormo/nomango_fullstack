@@ -229,7 +229,7 @@ test("folder favorite state changes do not render expanding success banners", as
     favoriteStatus:"success",favoriteMessage:"좋아하는 장소에 추가했어요.",
     message:"",uncertain:false,
   };
-  const { rerender } = render(<PlaceSavingFeedback saving={fake} suppressFavoriteSuccess suppressFolderLoading />);
+  const { rerender } = render(<PlaceSavingFeedback saving={fake} suppressFolderLoading />);
   expect(screen.queryByText("좋아하는 장소에 추가했어요.")).not.toBeInTheDocument();
   rerender(<PlaceSavingFeedback saving={{...fake,favoriteMessage:"좋아요를 해제했어요."}}
     suppressFavoriteSuccess suppressFolderLoading />);
