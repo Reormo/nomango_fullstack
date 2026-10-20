@@ -55,9 +55,11 @@ export default function MyProfile() {
         </button>
       </form>
       {profile.provider === "LOCAL" && <div className="mypage-v14-account-extra">
-        <h2>비밀번호 재설정</h2>
-        <p>등록한 이메일로 본인 인증 후 비밀번호를 변경할 수 있어요.</p>
-        <Link to="/find-password">이메일 인증하고 비밀번호 변경하기 ›</Link>
+        <h2>계정 보안</h2>
+        <p>비밀번호는 내 정보 수정과 별도로 관리할 수 있어요.</p>
+        <Link className="mypage-v14-account-link" to="/mypage/password">
+          <span>비밀번호 변경</span><span aria-hidden="true">›</span>
+        </Link>
       </div>}
     </>}
   </main>;
