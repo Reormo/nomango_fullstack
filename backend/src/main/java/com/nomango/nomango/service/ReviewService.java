@@ -15,6 +15,9 @@ import org.springframework.web.multipart.MultipartFile;
 import com.nomango.nomango.dto.ReviewPageDto;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 import java.util.stream.Collectors;
 
 @Service
@@ -43,6 +46,40 @@ public class ReviewService {
         User user = userRepository.findByEmail(email).orElseThrow();
         Place place = placeRepository.findById(placeId).orElseThrow();
         reviewRepository.save(new Review(comment, rating, user, place));
+    }
+
+    // User-facing MyPage edits only text/rating. Existing R2 photos remain unchanged.
+    public void editOwnedReview(String email, Long reviewId, ReviewRequestDto dto) {
+        Review review = getOwnedReview(email, reviewId);
+        validateInput(email, review.getPlace().getId(), dto);
+        review.changeContent(dto.getComment().trim(), dto.getRating());
+    }
+
+    public void deleteOwnedReview(String email, Long reviewId) {
+        Review review = getOwnedReview(email, reviewId);
+        var photos = reviewPhotoRepository.findByReviewIdInOrderByReviewIdAscDisplayOrderAsc(List.of(reviewId));
+        var oldObjects = photos.stream().map(photo ->
+                new ReviewPhotoStorage.Uploaded(photo.getObjectKey(), photo.getContentType())).toList();
+        reviewPhotoRepository.deleteAll(photos);
+        reviewRepository.delete(review);
+        // Remove objects only AFTER the DB commit. A rolled back DELETE must
+        // never destroy photos still referenced by a saved review.
+        if (!oldObjects.isEmpty() && TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override public void afterCommit() { reviewPhotoStorage.cleanup(oldObjects); }
+            });
+        }
+    }
+
+    private Review getOwnedReview(String email, Long reviewId) {
+        if (email == null || email.isBlank()) throw new IllegalArgumentException("로그인이 필요합니다.");
+        if (reviewId == null || reviewId <= 0) throw new IllegalArgumentException("리뷰 식별자가 올바르지 않습니다.");
+        Review review = reviewRepository.findById(reviewId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "리뷰를 찾을 수 없습니다."));
+        if (review.getUser() == null || !email.equals(review.getUser().getEmail())) {
+            throw new AccessDeniedException("본인이 작성한 리뷰만 변경할 수 있습니다.");
+        }
+        return review;
     }
 
     @Transactional
