@@ -136,8 +136,8 @@ function CityTile({ city, rank }) {
   </article>;
 }
 
-function CityRanking({ cities = [], status, retry }) {
-  const isPreview = status !== "loading" && cities.length === 0;
+function CityRanking({ cities = [], status, retry, forceDemo = false }) {
+  const isPreview = forceDemo || (status !== "loading" && cities.length === 0);
   const visibleCities = isPreview ? previewCities : cities;
   const carousel = useHomeCarousel(visibleCities.length);
   return <section className="home-rank-section" aria-labelledby="home-city-ranking-title">
@@ -169,8 +169,8 @@ function HotPlaceTile({ item, rank, duplicate = false }) {
   </article>;
 }
 
-function HotPlaceRanking({ places = [], status, retry }) {
-  const isPreview = status !== "loading" && places.length === 0;
+function HotPlaceRanking({ places = [], status, retry, forceDemo = false }) {
+  const isPreview = forceDemo || (status !== "loading" && places.length === 0);
   const visiblePlaces = isPreview ? previewHotPlaces : places;
   const carousel = useHomeCarousel(visiblePlaces.length, { loop: true, auto: true });
   const isLoop = visiblePlaces.length > 1;
@@ -199,7 +199,12 @@ export default function Home() {
     () => getAuthSnapshot().accountKey === account);
   const rankingsQuery = useReadQuery("home-public-rankings", signal => getHomeRankingsApi({ signal }));
   const trips = upcomingTrips(tripsQuery.data || []).sort(tripSort);
-  const rankData = rankingsQuery.data || { cities: [], hotPlaces: [] };
+  // Explicit opt-in, development-only previews never alter real activity data.
+  const rankingsDemo = process.env.NODE_ENV === "development" &&
+    process.env.REACT_APP_RANKINGS_DEMO === "true";
+  const rankData = rankingsDemo ? { cities: [], hotPlaces: [] } :
+    rankingsQuery.data || { cities: [], hotPlaces: [] };
+  const rankingStatus = rankingsDemo ? "success" : rankingsQuery.status;
   const [keyword, setKeyword] = useState("");
 
   const handleSearchSubmit = event => {
