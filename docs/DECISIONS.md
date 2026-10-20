@@ -254,3 +254,16 @@
 - Frontend UI, independent creation logic and regression tests only. No backend/schema modification or existing user trip mutation.
 **Evidence**
 - User screenshots and V16.1 local full-Jest log, plus explicit change instructions.
+
+### 2026-10-21 — V16.3 no-coordinate initial trip responses
+**Status:** APPROVED (server bug fix for observed blocked itinerary creation)
+
+**Decision**
+- A newly created trip may legitimately have unknown starting coordinates. The `Trip` entity/DTO permit nullable `Double`, so `TripResponseDto` must not unbox nullable coordinates into primitive `double`. Respond with `mapType: null`, `routeUrl: null` until both coordinates are available. Preserve preexisting map-provider and URL behavior for valid non-null coordinates.
+- Protect trip create and list paths with JUnit regression tests for nullable coordinates; no fabricated location and no DB migration.
+
+**Reason**
+- Screenshot showed POST /api/trips 500 for explicit null latitude/longitude; DTO constructor definitely NPEs during result creation due to auto-unboxing (transactional create may roll back). This is a direct server defect, not a frontend retry or UX issue.
+
+**Impact**
+- Backend response DTO and tests only; no stored trip mutation, front-end change, or schema alteration. If a subsequent HTTP 500 persists after backend restart, obtain server stack trace and check local table constraints.

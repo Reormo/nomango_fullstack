@@ -6,18 +6,18 @@ import lombok.Getter;
 import java.time.LocalDate;
 
 @Getter
-public class TripResponseDto { // 클래스 이름에 Dto 추가
+public class TripResponseDto {
     private Long id;
     private String title;
     private String destination;
     private LocalDate startDate;
     private LocalDate endDate;
 
-    // 7주차: 프론트엔드 지도 분기용 데이터
+    // A trip may be created before any actual place/starting point is chosen.
+    // Null here means a map provider/direction cannot be determined yet.
     private String mapType;
     private String routeUrl;
 
-    // 생성자 이름도 클래스 이름과 똑같이 맞춰야 합니다!
     public TripResponseDto(Trip trip) {
         this.id = trip.getId();
         this.title = trip.getTitle();
@@ -25,11 +25,15 @@ public class TripResponseDto { // 클래스 이름에 Dto 추가
         this.startDate = trip.getStartDate();
         this.endDate = trip.getEndDate();
 
-        // 엔티티에 추가된 위경도를 꺼내서 Util(계산기)에 넣어줍니다.
-        double lat = trip.getLatitude();
-        double lng = trip.getLongitude();
-
-        this.mapType = MapRoutingUtil.isDomestic(lat, lng) ? "KAKAO" : "GOOGLE";
-        this.routeUrl = MapRoutingUtil.getDirectionUrl(this.destination, lat, lng);
+        Double lat = trip.getLatitude();
+        Double lng = trip.getLongitude();
+        if (lat == null || lng == null) {
+            // Do not unbox null coordinates or invent a false map location.
+            this.mapType = null;
+            this.routeUrl = null;
+        } else {
+            this.mapType = MapRoutingUtil.isDomestic(lat, lng) ? "KAKAO" : "GOOGLE";
+            this.routeUrl = MapRoutingUtil.getDirectionUrl(this.destination, lat, lng);
+        }
     }
 }
