@@ -75,3 +75,15 @@
 .v16-detail-optimize-panel .v16-detail-optimize-run:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:360px){.v16-detail-page{padding-left:12px;padding-right:12px}.v16-detail-summary{padding:14px}.v16-detail-day-card{padding:13px}}
 @media(prefers-reduced-motion:reduce){.v16-detail-day-scroller{scroll-behavior:auto}}
+
+/* V16.5: retain original labeled view toggle until an optimized version exists. */
+.v16-detail-view-toolbar{display:flex;align-items:stretch;gap:9px;min-width:0}
+.v16-detail-view-toolbar>.v16-detail-view-toggle{flex:1;min-width:0}
+.v16-detail-view-toolbar.has-optimized>.v16-detail-view-toggle{flex:0 0 85px;grid-template-columns:1fr 1fr;gap:2px;padding:4px;border-radius:11px}
+.v16-detail-view-toolbar.has-optimized .v16-detail-view-toggle button{min-width:0;padding:0;min-height:38px}
+.v16-detail-version-toggle{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;gap:3px;flex:1;min-width:0;padding:4px;border:1px solid var(--color-border);border-radius:11px;background:var(--color-surface-muted)}
+.v16-detail-version-toggle button{min-width:0;border:0;border-radius:8px;background:transparent;color:var(--color-text-muted);padding:6px 2px;font:inherit;font-size:11px;font-weight:750;cursor:pointer;white-space:nowrap}
+.v16-detail-version-toggle button.is-active{color:#2678d3;background:var(--color-surface);box-shadow:0 2px 8px var(--color-shadow)}
+.v16-detail-local-note{margin:7px 2px 0;font-size:10px;color:var(--color-text-muted);line-height:1.5}
+.v16-detail-version-toggle button:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
+@media(max-width:370px){.v16-detail-view-toolbar{gap:5px}.v16-detail-view-toolbar.has-optimized>.v16-detail-view-toggle{flex-basis:75px}.v16-detail-version-toggle button{font-size:10px}}
