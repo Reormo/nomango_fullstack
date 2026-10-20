@@ -19,14 +19,22 @@ export default function usePlaceSaving() {
   const [removing, setRemoving] = useState(false);
   const [mapping, setMapping] = useState(false);
   const [error, setError] = useState("");
+  const [pendingFavorites, setPendingFavorites] = useState({});
   const active = useRef(folders.account);
   const selection = useRef(null);
-  useEffect(() => { active.current = folders.account; selection.current = null; setMapping(false); setOpen(false); setTarget(null); setError(""); return () => { active.current = null; selection.current = null; }; }, [folders.account]);
+  useEffect(() => { active.current = folders.account; selection.current = null; setMapping(false); setOpen(false); setTarget(null); setError(""); setPendingFavorites({}); return () => { active.current = null; selection.current = null; }; }, [folders.account]);
+  // Optimistic heart painting only: server mutation and read-back are still required.
+  // A definite failure rolls back the visual state, while an uncertain write stays locked.
+  useEffect(() => {
+    if (["success", "error"].includes(favoriteTask.status)) setPendingFavorites({});
+  }, [favoriteTask.status]);
   const alive = () => active.current === folders.account && getAuthSnapshot().accountKey === folders.account;
   const isSaved = id => Boolean(folders.data?.placeFolders[String(id)]?.length) || context.isSaved(id);
   // A saved place is NOT necessarily liked: only the system FAVORITES folder counts.
   const favoritesFolder = folders.data?.folders.find(folder => folder.systemType === "FAVORITES");
-  const isLiked = id => Boolean(favoritesFolder && folders.data?.placeFolders[String(id)]?.includes(favoritesFolder.id));
+  const isLiked = id => Object.prototype.hasOwnProperty.call(pendingFavorites, String(id))
+    ? pendingFavorites[String(id)]
+    : Boolean(favoritesFolder && folders.data?.placeFolders[String(id)]?.includes(favoritesFolder.id));
   const favoriteBlocked = folders.account !== "anonymous" &&
     (favoriteTask.blocked || task.blocked || mapping || folders.status !== "success" ||
       folders.data?.complete !== true || !favoritesFolder);
@@ -37,6 +45,7 @@ export default function usePlaceSaving() {
     if (!Number.isSafeInteger(Number(id)) || Number(id) <= 0 || favoriteBlocked || open || !alive()) return;
     const targetFolderId = favoritesFolder.id;
     const shouldLike = !isLiked(id);
+    setPendingFavorites(old => ({ ...old, [String(id)]: shouldLike }));
     await favoriteTask.run(
       () => shouldLike ? likePlaceApi(id) : unlikePlaceApi(id),
       async () => {
@@ -49,7 +58,7 @@ export default function usePlaceSaving() {
         }
         return { confirmed: true };
       },
-      { success: shouldLike ? "좋아하는 장소에 추가했어요." : "좋아요를 해제했어요.",
+      { success: "",
         failure: "좋아요를 변경하지 못했어요.",
         refreshFailure: "요청 후 좋아요 상태를 확인하지 못했어요. 재조회해 주세요." }
     );
