@@ -541,7 +541,7 @@ function SavedPlacesContent() {
                     ? <HeartFolderIcon /> : <img src={folder.icon} alt="" />}
                 </span>
               </button>
-              <span className="v14-saved-folder-copy">
+              <div className="v14-saved-folder-copy">
                 {renameTarget && String(renameTarget.id) === String(folder.id) ? (
                   <form className="v14-saved-rename-inline"
                     onSubmit={event=>{event.preventDefault();void submitRename();}}>
@@ -586,7 +586,7 @@ function SavedPlacesContent() {
                     {["unknown","refreshError"].includes(renameTask.status) &&
                       <button type="button" onClick={renameTask.retryRead}>변경 결과 확인</button>}
                   </span>}
-              </span>
+              </div>
               <button type="button" className="v14-saved-folder-forward"
                 aria-label={`${folder.name} 폴더로 이동`}
                 onClick={()=>folderSelectionMode
