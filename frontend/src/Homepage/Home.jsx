@@ -45,6 +45,14 @@ function RailScrollbar({ carousel, label, count }) {
 const toDate = value => /^\d{4}-\d{2}-\d{2}$/.test(String(value || ""))
   ? new Date(`${value}T00:00:00`) : null;
 const displayDate = date => date ? String(date).slice(5).replace("-", ".") : "미정";
+const upcomingTrips = (trips, now = new Date()) => {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return trips.filter(trip => {
+    const end = toDate(trip.endDate);
+    // Unknown end dates are not proof that a trip is over.
+    return !end || end >= today;
+  });
+};
 const tripSort = (a, b) => {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const tier = trip => {
@@ -190,7 +198,7 @@ export default function Home() {
   const tripsQuery = useReadQuery(`${account}:home-trips`, signal => getTripsApi({ signal }), authenticated,
     () => getAuthSnapshot().accountKey === account);
   const rankingsQuery = useReadQuery("home-public-rankings", signal => getHomeRankingsApi({ signal }));
-  const trips = [...(tripsQuery.data || [])].sort(tripSort);
+  const trips = upcomingTrips(tripsQuery.data || []).sort(tripSort);
   const rankData = rankingsQuery.data || { cities: [], hotPlaces: [] };
   const [keyword, setKeyword] = useState("");
 
