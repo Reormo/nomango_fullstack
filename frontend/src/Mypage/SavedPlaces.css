@@ -100,3 +100,36 @@
 .v14-saved-card-shell .v14-saved-select-card input:focus-visible,.v14-saved-folder-check input:focus-visible,.v14-saved-trash-toggle:focus-visible,.v14-saved-sort-button:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.v14-saved-card-shell,.v14-saved-card-normal,.v14-saved-select-card,.v14-saved-folder-check{transition:none}}
 @media(max-width:350px){.v14-saved-select-card{grid-template-columns:23px 69px minmax(0,1fr);gap:9px;padding:9px}.v14-saved-select-photo{width:69px;height:73px}.v14-saved-add-inline{font-size:12px;padding:8px}}
+
+
+/* V14: the FAVORITES folder is visually the same card; only its symbol differs. */
+.v14-saved-folder-row.is-favorites>.v14-saved-folder{background:var(--color-surface);border-color:var(--color-border)}
+.v14-saved-folder-row.is-favorites .v14-saved-folder-icon{background:var(--color-accent-soft)}
+.v14-saved-folder-icon svg{display:block;width:25px;height:25px;stroke:var(--color-accent-text)}
+
+/* One neutral "완료" control instead of a highlighted blue delete-mode button. */
+.v14-saved-trash-toggle.is-complete{width:auto;flex-basis:auto;min-width:52px;padding:0 8px;border:0;background:transparent;color:var(--color-text-strong);font-size:13px;font-weight:750}
+.v14-saved-trash-toggle.is-complete:hover{background:var(--color-surface-muted)}
+.v14-saved-trash-toggle.is-complete:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
+
+/* Floating pill sits above, not underneath, the fixed bottom navigation. */
+.v14-saved-floating-delete{box-sizing:border-box;position:fixed;left:50%;bottom:calc(70px + env(safe-area-inset-bottom,0px) + 15px);z-index:110;max-width:calc(100vw - 28px);transform:translateX(-50%);pointer-events:none;animation:nomango-saved-delete-rise 230ms cubic-bezier(.22,1,.36,1) both}
+.v14-saved-floating-delete button{display:flex;align-items:center;justify-content:center;gap:9px;min-width:154px;min-height:50px;padding:10px 18px;border:1.5px solid #e04d56;border-radius:999px;background:var(--color-surface);box-shadow:0 6px 22px rgba(15,23,42,.13);font:inherit;font-size:14px;font-weight:800;color:#c42b38;cursor:pointer;pointer-events:auto;transition:color .18s ease,background-color .18s ease,border-color .18s ease,box-shadow .18s ease}
+.v14-saved-floating-delete button svg{width:19px;height:19px;stroke:currentColor}
+.v14-saved-floating-delete button strong{display:grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:999px;background:rgba(207,53,68,.1);font-size:12px;font-weight:850}
+.v14-saved-floating-delete button:is(:hover,:focus-visible){outline:none;background:#d83041;border-color:#d83041;color:#fff;box-shadow:0 0 0 4px rgba(238,61,75,.15),0 7px 24px rgba(207,37,56,.43)}
+.v14-saved-floating-delete button:is(:hover,:focus-visible) strong{background:rgba(255,255,255,.2)}
+.v14-saved-floating-delete button:active{transform:scale(.97)}
+.v14-saved-floating-delete button:disabled{opacity:.55;cursor:progress;box-shadow:none;background:var(--color-surface);color:var(--color-text-muted);border-color:var(--color-border)}
+@keyframes nomango-saved-delete-rise{from{opacity:0;transform:translate(-50%,22px) scale(.94)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+
+/* Folder list opens from right; back returns the folder list from left. */
+.v14-saved-view{min-width:0}
+.v14-saved-view--forward{animation:nomango-folder-from-right 245ms cubic-bezier(.22,1,.36,1) both}
+.v14-saved-view--backward{animation:nomango-folder-from-left 245ms cubic-bezier(.22,1,.36,1) both}
+@keyframes nomango-folder-from-right{from{opacity:.75;transform:translate3d(34px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes nomango-folder-from-left{from{opacity:.75;transform:translate3d(-34px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@media(prefers-reduced-motion:reduce){
+  .v14-saved-view--forward,.v14-saved-view--backward,.v14-saved-floating-delete{animation:none}
+  .v14-saved-floating-delete button{transition:none}
+}
