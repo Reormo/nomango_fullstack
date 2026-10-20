@@ -92,3 +92,14 @@ test("review card without an image renders a safe placeholder instead of an empt
   expect(screen.getByRole("img",{name:"사진 없는 장소 사진 정보 없음"})).toBeInTheDocument();
   expect(document.querySelector('img[src=""]')).toBeNull();
 });
+
+test("a denied review-photo URL is reported rather than showing a broken image", async () => {
+  getMyReviewsApi.mockResolvedValue({page:0,totalPages:1,totalElements:1,
+    content:[{id:7,placeId:18,placeName:"오사카성",rating:5,comment:"사진 있는 리뷰",
+      photos:["https://example.com/private.jpg"]}]});
+  view();
+  const photo = await screen.findByRole("img",{name:"작성한 리뷰 첨부 사진"});
+  fireEvent.error(photo);
+  expect(screen.getByText(/사진 저장소 접근 권한과 공개 주소를 확인해 주세요/)).toBeInTheDocument();
+  expect(screen.queryByRole("img",{name:"작성한 리뷰 첨부 사진"})).not.toBeInTheDocument();
+});
