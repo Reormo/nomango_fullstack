@@ -18,3 +18,19 @@ export async function getMyReviewsApi(page = 0, options = {}) {
   }
   return data;
 }
+
+export async function editMyReviewApi(reviewId, { comment, rating }) {
+  if (!Number.isSafeInteger(reviewId) || reviewId <= 0 ||
+      typeof comment !== "string" || !comment.trim() || comment.trim().length > 255 ||
+      !Number.isInteger(rating) || rating < 1 || rating > 5) {
+    throw new Error("리뷰와 별점을 확인해 주세요.");
+  }
+  return (await api.patch(`/api/mypage/reviews/${encodeURIComponent(reviewId)}`, {
+    comment: comment.trim(), rating,
+  })).data;
+}
+
+export async function deleteMyReviewApi(reviewId) {
+  if (!Number.isSafeInteger(reviewId) || reviewId <= 0) throw new Error("리뷰를 확인해 주세요.");
+  return (await api.delete(`/api/mypage/reviews/${encodeURIComponent(reviewId)}`)).data;
+}
