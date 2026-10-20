@@ -160,6 +160,25 @@ test("favorite folder stays first and protected in bulk delete mode", async () =
   confirm.mockRestore();
 });
 
+test("folder details cycle the same default, likes and reviews sort controls as DestinationExplore", async () => {
+  api.get.mockImplementation(async url => ({data:
+    url === "/api/folders" ? [{id:1,name:"오사카 폴더",count:2}] :
+    url === "/api/places/engagement" ?
+      [{placeId:71,likeCount:2,reviewCount:8},{placeId:72,likeCount:7,reviewCount:1}] :
+      [{id:71,name:"오사카 A",region:"오사카",placeCategory:"EXPERIENCE",placeCategoryLabel:"체험"},
+       {id:72,name:"오사카 B",region:"오사카",placeCategory:"LANDMARK",placeCategoryLabel:"명소"}]}));
+  setup(<SavedPlaces />, "/saved-places?folderId=1");
+  const first = await screen.findByRole("button", {name:"기본순 정렬, 누르면 좋아요순"});
+  expect(screen.getByRole("button",{name:"전체"})).toHaveAttribute("aria-pressed","true");
+  expect(screen.getByRole("button",{name:"체험"})).toBeInTheDocument();
+  fireEvent.click(first);
+  expect(screen.getByRole("button",{name:"좋아요순 정렬, 누르면 리뷰순"})).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button",{name:"좋아요순 정렬, 누르면 리뷰순"}));
+  expect(screen.getByRole("button",{name:"리뷰순 정렬, 누르면 기본순"})).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button",{name:"리뷰순 정렬, 누르면 기본순"}));
+  expect(screen.getByRole("button",{name:"기본순 정렬, 누르면 좋아요순"})).toBeInTheDocument();
+});
+
 test("selection delete removes only checked places within the folder", async () => {
   let places=[{id:71,name:'서울 장소',placeCategory:'LANDMARK',placeCategoryLabel:'명소'}];
   api.get.mockImplementation(async url=>({data:url==='/api/folders'?[{id:1,name:'폴더 A',count:1}]:url.includes('/engagement')?[{placeId:71,likeCount:2,reviewCount:1}]:places}));
