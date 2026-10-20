@@ -177,6 +177,44 @@ test("favorite folder stays first and protected in bulk delete mode", async () =
   confirm.mockRestore();
 });
 
+test("folder delete pill remains mounted and slides down when all folders are unchecked", async () => {
+  api.get.mockImplementation(async url => ({data: url === "/api/folders"
+    ? [{id:1,name:"체크할 폴더",count:0},{id:2,name:"좋아하는 장소",systemType:"FAVORITES",count:0}]
+    : []}));
+  setup(<SavedPlaces />, "/saved-places");
+  await screen.findByText("체크할 폴더");
+  const pill = document.querySelector(".v14-saved-floating-delete");
+  expect(pill).toBeInTheDocument();
+  expect(pill).not.toHaveClass("is-visible");
+  expect(pill).toHaveAttribute("aria-hidden","true");
+  fireEvent.click(screen.getByRole("button",{name:"폴더 삭제 선택"}));
+  fireEvent.click(screen.getByRole("checkbox",{name:"체크할 폴더 폴더 선택"}));
+  expect(pill).toHaveClass("is-visible");
+  expect(pill).toHaveAttribute("aria-hidden","false");
+  fireEvent.click(screen.getByRole("checkbox",{name:"체크할 폴더 폴더 선택"}));
+  expect(pill).toBeInTheDocument();
+  expect(pill).not.toHaveClass("is-visible");
+  expect(pill).toHaveAttribute("aria-hidden","true");
+});
+
+test("place delete pill stays mounted while the last selection is cleared", async () => {
+  api.get.mockImplementation(async url => ({data:
+    url==="/api/folders" ? [{id:1,name:"테스트 폴더",count:1}] :
+    url==="/api/places/engagement" ? [{placeId:71,likeCount:0,reviewCount:0}] :
+    [{id:71,name:"체험 장소",region:"오사카",placeCategory:"EXPERIENCE",placeCategoryLabel:"체험"}]}));
+  setup(<SavedPlaces />, "/saved-places?folderId=1");
+  await screen.findByRole("button",{name:"기본순 정렬, 누르면 좋아요순"});
+  const pill = document.querySelector(".v14-saved-floating-delete");
+  expect(pill).not.toHaveClass("is-visible");
+  fireEvent.click(screen.getByRole("button",{name:"장소 삭제 선택"}));
+  fireEvent.click(screen.getByRole("checkbox",{name:"체험 장소 선택"}));
+  expect(pill).toHaveClass("is-visible");
+  fireEvent.click(screen.getByRole("checkbox",{name:"체험 장소 선택"}));
+  expect(pill).toBeInTheDocument();
+  expect(pill).not.toHaveClass("is-visible");
+  expect(pill).toHaveAttribute("aria-hidden","true");
+});
+
 test("folder details cycle the same default, likes and reviews sort controls as DestinationExplore", async () => {
   api.get.mockImplementation(async url => ({data:
     url === "/api/folders" ? [{id:1,name:"오사카 폴더",count:2}] :
