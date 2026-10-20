@@ -37,3 +37,30 @@ test("date selection requires end day and preserves range when continuing",()=>{
   expect(readDateDraft("account:test:session:1")).toEqual({startDate:"2026-10-25",endDate:"2026-10-27"});
   jest.useRealTimers();
 });
+
+test("calendar month and year headings open the month/year pickers without losing dates",()=>{
+  jest.useFakeTimers().setSystemTime(new Date(2026,9,21,12));
+  mount();
+  expect(document.querySelector(".v16-date-actions")?.parentElement).toBe(document.body);
+  fireEvent.click(screen.getByRole("button",{name:"월 선택"}));
+  expect(screen.getByRole("group",{name:"월 목록"})).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button",{name:"연도 선택"}));
+  expect(screen.getByRole("group",{name:"연도 목록"})).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button",{name:"2027년"}));
+  expect(screen.getByRole("group",{name:"월 목록"})).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button",{name:"11월"}));
+  expect(screen.getByRole("button",{name:"2027-11-15"})).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button",{name:"2027-11-15"}));
+  fireEvent.click(screen.getByRole("button",{name:"2027-11-18"}));
+  expect(screen.getByText("2027.11.15")).toBeInTheDocument();
+  expect(screen.getByText("2027.11.18")).toBeInTheDocument();
+  expect(screen.getByText("3박 4일")).toBeInTheDocument();
+});
+test("year list moves in twelve-year groups for distant trip dates",()=>{
+  mount();
+  fireEvent.click(screen.getByRole("button",{name:"월 선택"}));
+  fireEvent.click(screen.getByRole("button",{name:"연도 선택"}));
+  const previous=screen.getByRole("group",{name:"연도 목록"}).textContent;
+  fireEvent.click(screen.getByRole("button",{name:"다음 연도 목록"}));
+  expect(screen.getByRole("group",{name:"연도 목록"}).textContent).not.toBe(previous);
+});

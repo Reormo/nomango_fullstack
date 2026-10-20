@@ -12,3 +12,14 @@ test("recommend cards span full photo with a readable bottom gradient",()=>{
   expect(recommend).toContain("recommend-destination-link::after");
   expect(recommend).toContain("linear-gradient");
 });
+
+test("calendar action has a permanent viewport anchor and a readable date range",()=>{
+  const css=fs.readFileSync(path.join(__dirname,"TripDatePage.css"),"utf8");
+  expect(css).toContain(".v16-date-actions{position:fixed");
+  expect(css).toContain(".v16-date-period-pair strong");
+  expect(css).toContain(".v16-date-picker-grid");
+});
+test("recommendation shows bold city top-left and tagline bottom-left",()=>{
+  expect(recommend).toContain(".recommend-destination-info strong{position:absolute;top:18px;left:20px");
+  expect(recommend).toContain(".recommend-destination-info small{position:absolute;bottom:21px;left:20px");
+});

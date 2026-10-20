@@ -1,4 +1,5 @@
 import React, { useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Navigate, useNavigate } from "react-router-dom";
 import { getDestinationsApi } from "../api/destinationApi";
 import { createTripApi } from "../api/tripApi";
@@ -52,8 +53,8 @@ export default function TripRegionSelect() {
   const completedForAccount = useRef(null);
   const destinations = catalog.data || [];
   const { visible,groups } = filterDestinationCatalog(destinations,scope,group);
-  const chooseScope = value => {setScope(value);setGroup("all");setSelection("");};
-  const chooseGroup = value => {setGroup(value);setSelection("");};
+  const chooseScope = value => {setScope(value);setGroup("all");setSelection("");setError("");};
+  const chooseGroup = value => {setGroup(value);setSelection("");setError("");};
   if (!draft && completedForAccount.current !== account)
     return <Navigate to="/route-create" replace />;
   const selected = destinations.find(item=>item.code===selection);
@@ -85,11 +86,19 @@ export default function TripRegionSelect() {
       if (getAuthSnapshot().accountKey !== account) return;
       if (uncertainMutation(err)) {
         setBlocked(true);
-        setError("일정이 저장되었을 수 있어요. 중복 생성을 막기 위해 다시 전송하지 않습니다. 일정 목록에서 확인해 주세요.");
-      } else { setError("일정을 만들지 못했어요. 다시 시도해 주세요."); }
+        setError("저장 결과를 확인할 수 없어요. 중복 생성을 막기 위해 다시 전송하지 않습니다.");
+      } else {
+        const status = Number(err?.response?.status);
+        setError(status === 401 || status === 403
+          ? "로그인 정보를 확인한 뒤 다시 시도해 주세요."
+          : status === 400 || status === 422
+            ? "선택한 날짜와 여행지를 저장할 수 없어요. 입력을 확인해 주세요."
+            : "서버에서 일정을 만들지 못했어요. 잠시 후 다시 시도해 주세요.");
+      }
     } finally { running.current=false;setBusy(false); }
   };
-  return <main className="v16-create-region">
+  return <>
+  <main className="v16-create-region">
     <header className="v16-create-region-heading"><h1>어디로 떠날까요?</h1></header>
     <div className="recommend-scope-tabs" role="group" aria-label="국내 해외 선택">
       <button type="button" aria-pressed={scope==="OVERSEAS"} onClick={()=>chooseScope("OVERSEAS")}>해외</button>
@@ -108,14 +117,14 @@ export default function TripRegionSelect() {
       {visible.map(dest=><SelectableDestination key={dest.code} destination={dest}
         selected={selection===dest.code} onSelect={setSelection}/>)}
     </ul>}
-    {error && <div className="v16-region-error" role="alert"><p>{error}</p>
-      {blocked && <button type="button" onClick={()=>navigate("/schedule")}>일정 목록 확인</button>}
-    </div>}
-    <div className={"v16-region-next"+(selected&&!blocked?" is-visible":"")}
-      aria-hidden={!selected||blocked} inert={!selected||blocked}>
-      <button type="button" onClick={next} disabled={busy||blocked} aria-label="다음">
+  </main>
+  {createPortal(<div className={"v16-region-next"+(selected||blocked?" is-visible":"")}
+    aria-hidden={!selected&&!blocked} inert={!selected&&!blocked}>
+    {error && <div className="v16-region-error" role="alert">{error}</div>}
+    {blocked ? <button type="button" onClick={()=>navigate("/schedule")}>일정 목록 확인 <span aria-hidden="true">→</span></button>
+      : <button type="button" onClick={next} disabled={busy} aria-label="다음">
         {busy?"일정 생성 중...":"다음"} {!busy && <span aria-hidden="true">→</span>}
-      </button>
-    </div>
-  </main>;
+      </button>}
+  </div>, document.body)}
+  </>;
 }

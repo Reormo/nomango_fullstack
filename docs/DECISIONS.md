@@ -229,3 +229,14 @@
 
 **Supersedes**
 - Previous /route-create one-page generator UI as a routed default, pending complete result/edit redesign.
+
+### 2026-10-21 — V16.1 picker hierarchy and fixed action feedback
+**Status:** APPROVED
+**Decision**
+- Recommendation photo city heading top-left and larger, concise tagline separately bottom-left; avoid decorative microcopy.
+- Date calendar hierarchy: tap displayed month to choose a month; tap displayed year to choose a year; retain date selection and the 3박 4일 summary.
+- Render bottom actions outside route animations; selected dates must remain legible; region step Next must be prominent. Display POST failure beside the action (not far below the list). Keep duplicate write prevention and do not claim a successful save from an uncertain response.
+**Impact**
+- Frontend only. No server DB/schema changes, route URL change, force push or migration.
+**Approved By / Evidence**
+- User V16 browser review and explicit month/year, visual layout and navigation feedback.

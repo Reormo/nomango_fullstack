@@ -361,3 +361,23 @@ html[data-theme="dark"] .theme-card:not(.active) .theme-icon {
  .recommend-destination-info small{font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){.recommend-destination-photo img{transition:none}}
+
+/* V16.1 editorial destination card: bold city at top-left, story at bottom-left. */
+.recommend-destination-link{height:215px}
+.recommend-destination-link::after{
+  background:linear-gradient(180deg,rgba(4,16,30,.57) 0%,rgba(4,16,30,.09) 37%,rgba(4,16,30,.12) 55%,rgba(4,16,30,.66) 100%)
+}
+.recommend-destination-info{position:absolute;inset:0;padding:0;display:block}
+.recommend-destination-info strong{position:absolute;top:18px;left:20px;right:24px;font-size:30px;
+  line-height:1.15;letter-spacing:-.9px;font-weight:850;color:#fff;
+  text-shadow:0 2px 10px rgba(0,0,0,.36)}
+.recommend-destination-info small{position:absolute;bottom:21px;left:20px;right:52px;
+  font-size:13px;line-height:1.5;font-weight:650;color:#fff;
+  text-shadow:0 2px 8px rgba(0,0,0,.5)}
+.recommend-destination-arrow{position:absolute;right:21px;bottom:19px;margin:0;font-size:21px}
+@media(max-width:350px){
+ .recommend-destination-link{height:190px}
+ .recommend-destination-info strong{top:14px;left:15px;font-size:26px}
+ .recommend-destination-info small{left:15px;bottom:15px;font-size:12px}
+ .recommend-destination-arrow{right:15px;bottom:14px}
+}

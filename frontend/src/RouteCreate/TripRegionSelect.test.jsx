@@ -62,3 +62,22 @@ test("unknown create response is not automatically retried",async()=>{
   expect(createTripApi).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole("button",{name:"다음"})).not.toBeInTheDocument();
 });
+
+test("next button remains anchored in document body outside route animations",async()=>{
+  saveDateDraft("account:test",{startDate:"2026-11-12",endDate:"2026-11-15"});
+  mount();
+  fireEvent.click(await screen.findByRole("button",{name:"오사카"}));
+  expect(document.querySelector(".v16-region-next")?.parentElement).toBe(document.body);
+});
+test("server failure is visible next to the fixed next action, without claiming navigation",async()=>{
+  saveDateDraft("account:test",{startDate:"2026-11-12",endDate:"2026-11-15"});
+  createTripApi.mockRejectedValueOnce({response:{status:500}});
+  mount();
+  fireEvent.click(await screen.findByRole("button",{name:"오사카"}));
+  fireEvent.click(screen.getByRole("button",{name:"다음"}));
+  const alert=await screen.findByRole("alert");
+  expect(alert).toHaveTextContent("서버에서 일정을 만들지 못했어요");
+  expect(alert.closest(".v16-region-next")).not.toBeNull();
+  expect(createTripApi).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText("도착: /route-result?id=123")).not.toBeInTheDocument();
+});
