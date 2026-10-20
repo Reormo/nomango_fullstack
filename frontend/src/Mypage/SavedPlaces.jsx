@@ -1,5 +1,5 @@
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import api from "../api/api";
 import "./SavedPlaces.css";
@@ -23,6 +23,12 @@ const FOLDERS_API = "/api/folders";
 const EMPTY_ITEMS = [];
 const SORT_ORDER = ["기본순", "좋아요순", "리뷰순"];
 const CATEGORIES = ["LANDMARK","CULTURE","NATURE","FOOD","SHOPPING","EXPERIENCE","STAY"];
+function HeartFolderIcon() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true" fill="none"
+    stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M20.8 4.8a5.3 5.3 0 0 0-7.5 0L12 6.1l-1.3-1.3a5.3 5.3 0 0 0-7.5 7.5L12 21l8.8-8.7a5.3 5.3 0 0 0 0-7.5Z" />
+  </svg>;
+}
 function TrashIcon() {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
     strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -156,6 +162,13 @@ function SavedPlacesContent() {
   const currentAccount = useRef(account); currentAccount.current = account;
   const [searchParams, setSearchParams] = useSearchParams();
   const folderIdFromUrl = searchParams.get("folderId");
+  // Animate only actual list <-> folder navigation; not initial deep links or data refreshes.
+  const previousFolderId = useRef(folderIdFromUrl);
+  const folderDirection = previousFolderId.current === folderIdFromUrl ? "neutral"
+    : folderIdFromUrl ? "forward" : "backward";
+  useLayoutEffect(() => {
+    previousFolderId.current = folderIdFromUrl;
+  }, [folderIdFromUrl]);
 
   const [activeSort, setActiveSort] = useState("기본순");
   const [term, setTerm] = useState("");
@@ -338,6 +351,7 @@ function SavedPlacesContent() {
       <PlaceSavingFeedback saving={saving} suppressFolderLoading />
       <PlaceSaveModal saving={saving} />
 
+      <div key={folderIdFromUrl || "folder-list"} className={`v14-saved-view v14-saved-view--${folderDirection}`}>
       <header className="v14-saved-heading">
         <h1>{openedFolder ? openedFolder.name : "저장한 장소"}</h1>
         {openedFolder && <p>폴더에 저장한 장소를 확인하고 정리해 보세요.</p>}
@@ -412,11 +426,11 @@ function SavedPlacesContent() {
             title={`다음 정렬: ${nextSort}`}>
             <SortIcon sort={activeSort} /><span>{activeSort}</span>
           </button>
-          <button type="button" className={`v14-saved-trash-toggle ${selectionMode ? "is-active" : ""}`}
+          <button type="button" className={`v14-saved-trash-toggle ${selectionMode ? "is-complete" : ""}`}
             onClick={()=>{setSelectionMode(old=>!old);setSelectedIds([]);}}
             disabled={bulkTask.blocked} aria-pressed={selectionMode}
-            aria-label={selectionMode ? "장소 삭제 선택 취소" : "장소 삭제 선택"}>
-            <TrashIcon />
+            aria-label={selectionMode ? "장소 선택 완료" : "장소 삭제 선택"}>
+            {selectionMode ? <span>완료</span> : <TrashIcon />}
           </button>
         </div>
         {sortingUnavailable && engagementQuery.status !== "error" &&
@@ -457,20 +471,21 @@ function SavedPlacesContent() {
             </div>
           </li>)}
         </ul>}
-        {selectionMode && <div className="v14-saved-bulkbar">
-          <span>{selectedIds.length}개 선택됨</span>
-          <button type="button" disabled={!selectedIds.length || bulkTask.blocked}
-            onClick={handleBulkRemove}>선택한 장소 삭제 ({selectedIds.length})</button>
+        {selectionMode && selectedIds.length > 0 && <div className="v14-saved-floating-delete" role="region" aria-label="선택한 장소 삭제">
+          <button type="button" disabled={bulkTask.blocked} onClick={handleBulkRemove}
+            aria-label={`선택한 장소 ${selectedIds.length}개 삭제하기`}>
+            <TrashIcon /><span>삭제하기</span><strong>{selectedIds.length}</strong>
+          </button>
         </div>}
       </> : <>
         <div className="v14-saved-folder-actions">
           <button type="button" className="v14-saved-add" onClick={handleAddFolderClick}
             disabled={folderSelectionMode}>+ 새 폴더 만들기</button>
-          <button type="button" className={`v14-saved-trash-toggle ${folderSelectionMode?"is-active":""}`}
-            aria-label={folderSelectionMode?"폴더 삭제 선택 취소":"폴더 삭제 선택"}
+          <button type="button" className={`v14-saved-trash-toggle ${folderSelectionMode?"is-complete":""}`}
+            aria-label={folderSelectionMode?"폴더 선택 완료":"폴더 삭제 선택"}
             aria-pressed={folderSelectionMode} disabled={deleteFolderTask.blocked}
             onClick={()=>{setFolderSelectionMode(old=>!old);setFolderSelectedIds([]);}}>
-            <TrashIcon />
+            {folderSelectionMode ? <span>완료</span> : <TrashIcon />}
           </button>
         </div>
         {folderSelectionMode && <p className="v14-saved-selection-hint">
@@ -492,7 +507,8 @@ function SavedPlacesContent() {
                 ? folder.systemType!=="FAVORITES" && !deleteFolderTask.blocked && toggleFolderSelected(folder.id)
                 : openFolder(folder)}>
               <span className="v14-saved-folder-icon" aria-hidden="true">
-                <img src={folder.icon} alt="" />
+                {folder.systemType === "FAVORITES"
+                  ? <HeartFolderIcon /> : <img src={folder.icon} alt="" />}
               </span>
               <span className="v14-saved-folder-copy">
                 <strong>{folder.title}</strong>
@@ -502,14 +518,16 @@ function SavedPlacesContent() {
             </button>
           </li>)}
         </ul>
-        {folderSelectionMode && <div className="v14-saved-bulkbar">
-          <span>{folderSelectedIds.length}개 선택됨</span>
-          <button type="button" disabled={!folderSelectedIds.length || deleteFolderTask.blocked}
-            onClick={handleDeleteFolders}>선택한 폴더 삭제 ({folderSelectedIds.length})</button>
+        {folderSelectionMode && folderSelectedIds.length > 0 && <div className="v14-saved-floating-delete" role="region" aria-label="선택한 폴더 삭제">
+          <button type="button" disabled={deleteFolderTask.blocked} onClick={handleDeleteFolders}
+            aria-label={`선택한 폴더 ${folderSelectedIds.length}개 삭제하기`}>
+            <TrashIcon /><span>삭제하기</span><strong>{folderSelectedIds.length}</strong>
+          </button>
         </div>}
         {foldersQuery.status==="success" && sortedFolders.length===0 &&
           <p className="v14-saved-empty">아직 생성된 폴더가 없습니다.</p>}
       </>}
+      </div>
     </main>
   );
 }
