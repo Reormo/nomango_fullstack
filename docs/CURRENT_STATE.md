@@ -339,3 +339,11 @@
 - Prior user-provided frontend rerun at `e83d570`: **101/101 suites and 708/708 tests PASS**; user-reported frontend production build previously succeeded with warnings.
 - Verified automated-test stage passed on these commit versions. **Database schema preflight, safe backup, manual `saved_place/review.created_at` migration, real local backend/browser, review R2 media and 30-day aggregation remain pending.** Do not start with default `JPA_DDL_AUTO=update` against valuable data. The timestamp migration is not automatically applied or approved here.
 - Next proposed action is READ-ONLY MySQL preflight of target schema, created_at columns and index existence, followed by backup/restore validation and explicit user approval before any DDL. Do not mark V14 browser integrated/completed on test success alone.
+
+
+### V14 local MySQL READ-ONLY schema preflight (2026-10-20)
+- User located `mysql.exe` at `C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe` and successfully connected interactively to local `127.0.0.1:3306` as `root` targeting `noman_go`. Database reports MySQL **8.4.11**, `DATABASE()=noman_go`, `@@port=3306`, `@@hostname=User`.
+- `information_schema.COLUMNS` returned **zero rows** for `saved_place.created_at` and `review.created_at`.
+- `information_schema.STATISTICS` returned **zero rows** for `idx_saved_place_created_at_place` and `idx_review_created_at_place`.
+- These checks establish no target-named column/index conflicts but do not independently confirm table existence, engines, other schema dependencies, or backup health. Further read-only table/engine inventory is needed.
+- **No DDL, DML, migration, backup creation or backend restart has occurred in this verification turn.** Before any `ALTER TABLE`, inspect `information_schema.TABLES`, create and verify a usable backup, and obtain user approval. Avoid JPA `update` default against valuable data.
