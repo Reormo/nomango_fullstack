@@ -364,3 +364,9 @@
 - Restored isolated `noman_go` contains **12 tables, 2 `review` rows, 8 `saved_place` rows**. The `SELECT DATABASE()` result was NULL because the diagnostic connection did not select a default schema; all data queries explicitly referenced `noman_go`.
 - This confirms SQL import success and access to sample tables, **not yet full row-by-row or source/restore parity**; source DB row counts and table count were not reported in this step.
 - Neither original Windows MySQL nor any other Docker container was modified by the SQL restore. No real `created_at` migration has run. Next: source/restore count parity, sandbox-only migration dry run, explicit approval before source DDL and JPA startup. Keep `nomango-restore-test` until tests finish.
+
+
+### V14 Docker-restore vs original DB row-count parity (2026-10-20)
+- User executed READ-ONLY counts against original Windows `127.0.0.1:3306/noman_go`: **review 2 rows, saved_place 8 rows, total tables 12**.
+- These three measurements exactly match the independent Docker `nomango-restore-test` restore results (**2/8/12**).
+- Restore and key-count validation completed, but not full row-level parity checks or sandbox migration trial. Neither original DB nor rehearsal Postgres was changed by these inspections. Next: dry-run approved timestamp SQL only on isolated `nomango-restore-test` with explicit container-identity guard; verify 2 nullable columns, both indexes and retained record counts. Separate user approval is still required before any original DB DDL.
