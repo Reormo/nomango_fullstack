@@ -56,7 +56,7 @@ class SocialLoginUserServiceTest {
     }
 
     @Test
-    void 기존_카카오_사용자는_재로그인할_때_카카오_닉네임을_동기화한다() {
+    void 기존_카카오_사용자는_재로그인해도_서비스_닉네임을_유지한다() {
         User user = User.builder()
                 .email("kakao_5135174968@nomango.local")
                 .password("unused")
@@ -71,7 +71,7 @@ class SocialLoginUserServiceTest {
         SocialLoginResponseDto response = service.loginOrCreate(
                 AuthProvider.KAKAO, "5135174968", null, "또치");
 
-        assertThat(user.getNickname()).isEqualTo("또치");
+        assertThat(user.getNickname()).isEqualTo("kakao_5135174968");
         assertThat(response.isNewUser()).isFalse();
         verify(userRepository, never()).existsByEmail(any());
         verify(userRepository, never()).save(any());
