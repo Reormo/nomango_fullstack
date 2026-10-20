@@ -176,24 +176,24 @@ const getScheduleDateText = (schedule) => {
   return `${formatDateText(firstDate)} - ${formatDateText(lastDate, false)}`;
 };
 
-const getScheduleDday = (schedule) => {
+export const getScheduleDday = (schedule, referenceDate = new Date()) => {
   const dates = getScheduleDates(schedule);
 
   if (dates.length === 0) return "날짜 미정";
 
-  const today = normalizeDateOnly(new Date())?.getTime() || 0;
+  const today = normalizeDateOnly(referenceDate)?.getTime() || 0;
   const firstDate = normalizeDateOnly(dates[0])?.getTime() || 0;
   const lastDate =
     normalizeDateOnly(dates[dates.length - 1])?.getTime() || firstDate;
 
   if (today > lastDate) return "완료";
-  if (today >= firstDate) return "여행 중";
+  if (today >= firstDate) return `${Math.round((today - firstDate) / 86400000) + 1}일차`;
 
   const diff = Math.ceil((firstDate - today) / (1000 * 60 * 60 * 24));
 
   if (diff > 0) return `D-${diff}`;
 
-  return "D-Day";
+  return "1일차";
 };
 
 const getScheduleLocation = (schedule) => {
@@ -288,8 +288,11 @@ function MySchedule() {
   const [scheduleList, setScheduleList] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
-  const { deleteTrip, pendingId, notice } = useTripDeletion(account, id => {
+  const [editing, setEditing] = useState(false);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const { deleteTrips, pendingId, busy, notice } = useTripDeletion(account, id => {
     setScheduleList(previous => previous.filter(trip => String(trip.id) !== id));
+    setSelectedIds(previous => previous.filter(selected => selected !== id));
   });
   const requestRef = useRef(null);
   const mountedRef = useRef(false);
@@ -331,6 +334,7 @@ function MySchedule() {
 
   useEffect(() => {
     setScheduleList([]); setErrorMessage("");
+    setEditing(false); setSelectedIds([]);
     mountedRef.current = true;
     void loadSchedules();
     return () => {
@@ -361,6 +365,23 @@ function MySchedule() {
 
   const featured = currentTrips[0] || futureTrips[0] || null;
   const rest = [...currentTrips, ...futureTrips].filter(trip => trip.id !== featured?.id);
+  const toggleEditing = () => {
+    if (busy) return;
+    setEditing(previous => !previous);
+    setSelectedIds([]);
+  };
+  const toggleSelected = trip => {
+    if (busy) return;
+    const id = String(trip.id);
+    setSelectedIds(previous => previous.includes(id)
+      ? previous.filter(value => value !== id) : [...previous, id]);
+  };
+  const removeSelected = async () => {
+    const eligible = [...currentTrips, ...futureTrips, ...undatedTrips]
+      .filter(trip => selectedIds.includes(String(trip.id)));
+    const result = await deleteTrips(eligible);
+    if (result.complete) { setEditing(false); setSelectedIds([]); }
+  };
   const openTrip = trip => {
     const routeId = trip.routeId || trip.id;
     navigate("/route-result?id=" + encodeURIComponent(routeId), {
@@ -369,12 +390,15 @@ function MySchedule() {
   };
   return <main className="my-schedule-page">
     <header className="v15-schedule-heading">
-      <div><p className="v15-schedule-eyebrow">MY TRIPS</p>
-        <h1>내 여행 일정</h1>
+      <div className="v15-schedule-heading-content">
+        <p className="v15-schedule-eyebrow">MY TRIPS</p>
+        <div className="v15-schedule-heading-row">
+          <h1>내 여행 일정</h1>
+          <button type="button" className="v15-schedule-create" aria-label="새 일정 만들기"
+            title="새 일정 만들기" onClick={() => navigate("/route-create")}>＋</button>
+        </div>
         <p>준비 중인 여행을 한눈에 확인하세요.</p>
       </div>
-      <button type="button" className="v15-schedule-create" aria-label="새 일정 만들기"
-        title="새 일정 만들기" onClick={() => navigate("/route-create")}>＋</button>
     </header>
 
     {errorMessage && <div className="v15-schedule-notice" role="alert">
@@ -387,22 +411,35 @@ function MySchedule() {
     </p>}
 
     {featured && <section className="v15-schedule-featured" aria-label="가장 가까운 여행">
-      <div className="v15-schedule-section-title"><h2>가장 가까운 여행</h2></div>
-      <TripListCard trip={featured} featured onOpen={openTrip} onDelete={deleteTrip} deleting={pendingId === String(featured.id)} />
+      <div className="v15-schedule-section-title">
+        <h2>가장 가까운 여행</h2>
+        <button type="button" className="v15-schedule-edit" aria-pressed={editing}
+          disabled={busy} onClick={toggleEditing}>{editing ? "완료" : "편집"}</button>
+      </div>
+      <TripListCard trip={featured} featured onOpen={openTrip}
+        editing={editing} selected={selectedIds.includes(String(featured.id))}
+        onToggleSelected={toggleSelected} deleting={pendingId === String(featured.id)} />
     </section>}
 
     {rest.length > 0 && <section className="v15-schedule-other" aria-label="다른 여행 목록">
       <div className="v15-schedule-section-title"><h2>다가오는 여행</h2><span>{rest.length}개</span></div>
       <div className="v15-schedule-cards">{rest.map(trip =>
-        <TripListCard key={trip.id} trip={trip} onOpen={openTrip} onDelete={deleteTrip} deleting={pendingId === String(trip.id)} />)}
+        <TripListCard key={trip.id} trip={trip} onOpen={openTrip}
+          editing={editing} selected={selectedIds.includes(String(trip.id))}
+          onToggleSelected={toggleSelected} deleting={pendingId === String(trip.id)} />)}
       </div>
     </section>}
 
     {undatedTrips.length > 0 && <section className="v15-schedule-other" aria-label="날짜 확인 필요">
-      <div className="v15-schedule-section-title"><h2>날짜 확인 필요</h2><span>{undatedTrips.length}개</span></div>
+      <div className="v15-schedule-section-title"><h2>날짜 확인 필요</h2>
+        {!featured ? <button type="button" className="v15-schedule-edit" aria-pressed={editing}
+          disabled={busy} onClick={toggleEditing}>{editing ? "완료" : "편집"}</button> : <span>{undatedTrips.length}개</span>}
+      </div>
       <p className="v15-schedule-substatus">저장된 날짜가 확인되지 않은 일정을 표시합니다.</p>
       <div className="v15-schedule-cards">{undatedTrips.map(trip =>
-        <TripListCard key={trip.id} trip={trip} onOpen={openTrip} onDelete={deleteTrip} deleting={pendingId === String(trip.id)} />)}
+        <TripListCard key={trip.id} trip={trip} onOpen={openTrip}
+          editing={editing} selected={selectedIds.includes(String(trip.id))}
+          onToggleSelected={toggleSelected} deleting={pendingId === String(trip.id)} />)}
       </div>
     </section>}
 
@@ -414,6 +451,15 @@ function MySchedule() {
         <button type="button" onClick={() => navigate("/route-create")}>새 여행 계획하기</button>
       </section>}
 
+    <div className={`v15-bulk-delete ${editing && selectedIds.length > 0 ? "is-visible" : ""}`}
+      role="region" aria-label="선택한 여행 일정 삭제"
+      aria-hidden={!(editing && selectedIds.length > 0)}
+      inert={!(editing && selectedIds.length > 0)}>
+      <button type="button" disabled={busy || !selectedIds.length} onClick={removeSelected}
+        aria-label={`선택한 일정 ${selectedIds.length}개 삭제하기`}>
+        삭제하기 <strong>{selectedIds.length}</strong>
+      </button>
+    </div>
     <nav className="v15-schedule-past-nav" aria-label="지난 여행 바로가기">
       <button type="button" onClick={() => navigate("/mypage/past-trips")}>
         <span className="v15-schedule-past-icon" aria-hidden="true">↺</span>

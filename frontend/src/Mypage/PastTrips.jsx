@@ -22,14 +22,17 @@ export default function PastTrips() {
   const navigate = useNavigate();
   const account = useSessionKey();
   const [deletedIds, setDeletedIds] = useState([]);
+  const [editing, setEditing] = useState(false);
+  const [selectedIds, setSelectedIds] = useState([]);
   const query = useReadQuery(account + ":past-trips",
     signal => getTripsApi({ signal }), account !== "anonymous",
     () => getAuthSnapshot().accountKey === account);
-  const { deleteTrip, pendingId, notice } = useTripDeletion(account, id => {
+  const { deleteTrips, pendingId, busy, notice } = useTripDeletion(account, id => {
     setDeletedIds(previous => [...new Set([...previous, id])]);
+    setSelectedIds(previous => previous.filter(selected => selected !== id));
     void query.retry();
   });
-  useEffect(() => { setDeletedIds([]); }, [account]);
+  useEffect(() => { setDeletedIds([]); setEditing(false); setSelectedIds([]); }, [account]);
   const allPastTrips = useMemo(() => query.data ? getPastTrips(query.data) : [], [query.data]);
   const visibleTrips = allPastTrips.filter(trip => !deletedIds.includes(String(trip.id)));
   const byYear = visibleTrips.reduce((groups, trip) => {
@@ -39,6 +42,22 @@ export default function PastTrips() {
     return groups;
   }, new Map());
 
+  const toggleEditing = () => {
+    if (busy) return;
+    setEditing(previous => !previous);
+    setSelectedIds([]);
+  };
+  const toggleSelected = trip => {
+    if (busy) return;
+    const id = String(trip.id);
+    setSelectedIds(previous => previous.includes(id)
+      ? previous.filter(value => value !== id) : [...previous, id]);
+  };
+  const removeSelected = async () => {
+    const chosen = visibleTrips.filter(trip => selectedIds.includes(String(trip.id)));
+    const result = await deleteTrips(chosen);
+    if (result.complete) { setEditing(false); setSelectedIds([]); }
+  };
   const openTrip = trip => {
     navigate("/route-result?id=" + encodeURIComponent(trip.id), {
       state: { routeId: trip.id, tripId: trip.id, scheduleId: trip.id },
@@ -66,7 +85,13 @@ export default function PastTrips() {
     {notice && <p className="v15-past-info" role="status">{notice}</p>}
 
     {query.data && <section aria-label="지난 여행 목록">
-      <div className="v15-past-section-heading"><h2>지난 일정</h2><span>{"총 " + visibleTrips.length + "개"}</span></div>
+      <div className="v15-past-section-heading"><h2>지난 일정</h2>
+        <div className="v15-past-actions">
+          <span>{"총 " + visibleTrips.length + "개"}</span>
+          {visibleTrips.length > 0 && <button type="button" className="v15-schedule-edit" disabled={busy}
+            aria-pressed={editing} onClick={toggleEditing}>{editing ? "완료" : "편집"}</button>}
+        </div>
+      </div>
       {visibleTrips.length === 0 ? <div className="v15-past-empty">
         <p>표시할 지난 여행 일정이 없어요.</p>
         <button type="button" onClick={() => navigate("/schedule")}>내 여행 일정 보기</button>
@@ -76,11 +101,19 @@ export default function PastTrips() {
           <TripListCard key={trip.id} past
             trip={{ ...trip, location: trip.destination || "여행지 미정",
               dday: "지난 일정", dateText: formatDate(trip.startDate) + " ~ " + formatDate(trip.endDate) }}
-            onOpen={openTrip} onDelete={deleteTrip} deleting={pendingId === String(trip.id)} />)}
+            onOpen={openTrip} editing={editing} selected={selectedIds.includes(String(trip.id))}
+            onToggleSelected={toggleSelected} deleting={pendingId === String(trip.id)} />)}
         </div>
       </section>)}
     </section>}
-
-
+    <div className={`v15-bulk-delete ${editing && selectedIds.length > 0 ? "is-visible" : ""}`}
+      role="region" aria-label="선택한 지난 여행 삭제"
+      aria-hidden={!(editing && selectedIds.length > 0)}
+      inert={!(editing && selectedIds.length > 0)}>
+      <button type="button" disabled={busy || !selectedIds.length} onClick={removeSelected}
+        aria-label={`선택한 지난 여행 ${selectedIds.length}개 삭제하기`}>
+        삭제하기 <strong>{selectedIds.length}</strong>
+      </button>
+    </div>
   </main>;
 }

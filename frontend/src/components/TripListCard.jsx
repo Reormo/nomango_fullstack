@@ -1,46 +1,48 @@
 import React from "react";
 import "./TripListCard.css";
 
-function PlaneGlyph() {
-  return <svg className="v15-ticket-plane" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-    <path d="M54 10 32 32 17 26l-6 6 17 9 9 17 6-6-6-15L59 15c3-3-2-8-5-5Z"
-      fill="currentColor" />
-    <path d="m32 32-9 9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+// Material Design's recognizable top-view airliner silhouette: wings and tail are explicit.
+function Airplane() {
+  return <svg className="v15-ticket-plane" viewBox="0 0 24 24" aria-hidden="true">
+    <path fill="currentColor" d="M21 16v-2l-8-5V3.5C13 2.67 12.33 2 11.5 2S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5L21 16Z" />
   </svg>;
 }
 
-function TrashGlyph() {
-  return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"
-    stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v6m4-6v6" />
-  </svg>;
-}
-
-// Shared flight ticket. Upcoming journeys retain a perforated plane field;
-// past journeys are a single torn ticket without a detachable right-hand stub.
-export default function TripListCard({ trip, onOpen, onDelete, deleting = false, featured = false, past = false }) {
+export default function TripListCard({
+  trip, onOpen, featured = false, past = false, editing = false,
+  selected = false, onToggleSelected, deleting = false,
+}) {
   const name = trip.title || "여행 일정";
   const location = trip.location || trip.destination || "";
-  const image = trip.image || trip.thumbnailUrl || trip.thumbnail || trip.imageUrl || "";
-  const dateText = trip.dateText || [trip.startDate, trip.endDate].filter(Boolean).join(" ~ ");
-  return <article className={"v15-trip-card" + (featured ? " is-featured" : "") + (past ? " is-past" : "")}>
+  const dateText = trip.dateText ||
+    [trip.startDate, trip.endDate].filter(Boolean).join(" ~ ");
+  return <article className={[
+    "v15-trip-card", featured && "is-featured", past && "is-past",
+    editing && "is-editing", selected && "is-selected",
+  ].filter(Boolean).join(" ")}>
     <div className="v15-ticket-paper">
-      <button type="button" className="v15-trip-card-open" onClick={() => onOpen(trip)}
-        aria-label={name + " 일정 보기"} disabled={deleting}>
-        {image && <span className="v15-trip-photo"><img src={image} alt="" loading="lazy" /></span>}
+      <button type="button" className="v15-trip-card-open"
+        aria-label={name + (editing ? " 선택" : " 일정 보기")}
+        aria-pressed={editing ? selected : undefined}
+        disabled={deleting}
+        onClick={() => editing ? onToggleSelected?.(trip) : onOpen(trip)}>
         <span className="v15-trip-copy">
-          {featured && !past && <span className="v15-trip-card-status">{trip.dday || "여행 예정"}</span>}
+          {past ? <span className="v15-past-boarding-label">BOARDING PASS <span aria-hidden="true">·</span> USED</span> :
+            <span className="v15-trip-card-status">{trip.dday || "날짜 확인 필요"}</span>}
           <span role="heading" aria-level="3" className="v15-ticket-title">{name}</span>
           <span className="v15-trip-card-date">{dateText}</span>
-          {location && <span className="v15-trip-card-location">{location}</span>}
+          {location && <span className="v15-trip-card-location">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2a8 8 0 0 0-8 8c0 5.2 8 12 8 12s8-6.8 8-12a8 8 0 0 0-8-8Zm0 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6Z" /></svg>
+            {location}
+          </span>}
+          {past && <span className="v15-past-stamp" aria-hidden="true">USED</span>}
         </span>
-        {past ?
-          <span className="v15-ticket-past-more" aria-hidden="true">›</span> :
-          <span className="v15-ticket-flight-zone" aria-hidden="true"><PlaneGlyph /></span>}
+        {!past && <span className="v15-ticket-flight-zone" aria-hidden="true">
+          <span className="v15-ticket-airplane"><Airplane /></span>
+          <span className="v15-ticket-barcode" />
+        </span>}
+        {editing && <span className="v15-trip-select-indicator" aria-hidden="true">{selected ? "✓" : ""}</span>}
       </button>
     </div>
-    <button type="button" className="v15-trip-delete" onClick={() => onDelete?.(trip)}
-      disabled={deleting} aria-label={name + " 영구 삭제"}
-      title="여행 일정 영구 삭제"><TrashGlyph /></button>
   </article>;
 }

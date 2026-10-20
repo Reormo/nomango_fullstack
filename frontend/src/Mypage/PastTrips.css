@@ -30,3 +30,12 @@
 .v15-past-year{margin-bottom:25px}
 .v15-past-cards{gap:11px}
 @media(max-width:360px){.v15-past-page{padding-left:15px;padding-right:15px}}
+
+/* Historical ticket selection is aligned with the year/list heading. */
+.v15-past-actions{display:flex;align-items:center;gap:16px}
+.v15-past-section-heading .v15-schedule-edit{
+  padding:8px 0 8px 12px;border:0;background:none;color:var(--color-accent-text);
+  font:inherit;font-size:13px;font-weight:800;cursor:pointer
+}
+.v15-past-section-heading .v15-schedule-edit:disabled{opacity:.5}
+.v15-past-section-heading .v15-schedule-edit:focus-visible{outline:2px solid var(--color-focus);outline-offset:2px;border-radius:7px}

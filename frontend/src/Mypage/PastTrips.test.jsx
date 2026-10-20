@@ -24,7 +24,7 @@ const setupPage = () => render(<MemoryRouter initialEntries={["/mypage/past-trip
   </Routes>
 </MemoryRouter>);
 beforeEach(() => {
-  jest.clearAllMocks();
+  jest.clearAllMocks(); deleteTripApi.mockReset();
   Object.keys(localStorage).filter(key => key.startsWith("nomango:v15:hidden-trip-ids:"))
     .forEach(key => localStorage.removeItem(key));
 });
@@ -40,21 +40,31 @@ test("past trips group by completion year and link back to upcoming", async () =
   fireEvent.click(screen.getByRole("button", { name: "내 여행 일정으로 돌아가기" }));
   expect(screen.getByText("일정 화면 도착")).toBeInTheDocument();
 });
-test("old ticket calls permanent DELETE only after confirmation", async () => {
-  getTripsApi.mockResolvedValue([
-    { id: 41, title: "부산 지난 여행", destination: "부산", startDate: "2025-03-01", endDate: "2025-03-03" },
-  ]);
+test("past used ticket has no flight stub and edit is on the list heading", async () => {
+  getTripsApi.mockResolvedValue([{ id: 41, title: "부산 지난 여행", destination: "부산",
+    startDate: "2025-03-01", endDate: "2025-03-03" }]);
+  setupPage();
+  const ticket = await screen.findByRole("button", { name: "부산 지난 여행 일정 보기" });
+  expect(ticket.closest(".v15-trip-card")).toHaveClass("is-past");
+  expect(ticket.querySelector(".v15-ticket-flight-zone")).toBeNull();
+  expect(screen.queryByRole("button", { name: "부산 지난 여행 영구 삭제" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "편집" }));
+  fireEvent.click(screen.getByRole("button", { name: "부산 지난 여행 선택" }));
+  expect(screen.getByRole("button", { name: "선택한 지난 여행 1개 삭제하기" })).toBeInTheDocument();
+});
+
+test("past edit mode permanently deletes the selected ticket after confirmation", async () => {
+  getTripsApi.mockResolvedValue([{ id: 41, title: "부산 지난 여행", destination: "부산",
+    startDate: "2025-03-01", endDate: "2025-03-03" }]);
   deleteTripApi.mockResolvedValue({});
   setupPage();
   const confirm = jest.spyOn(window, "confirm").mockReturnValue(true);
   try {
-    const button = await screen.findByRole("button", { name: "부산 지난 여행 영구 삭제" });
-    const card = button.closest(".v15-trip-card");
-    expect(card).toHaveClass("is-past");
-    expect(card.querySelector(".v15-ticket-flight-zone")).toBeNull();
-    fireEvent.click(button);
+    fireEvent.click(await screen.findByRole("button", { name: "편집" }));
+    fireEvent.click(screen.getByRole("button", { name: "부산 지난 여행 선택" }));
+    fireEvent.click(screen.getByRole("button", { name: "선택한 지난 여행 1개 삭제하기" }));
     await waitFor(() => expect(deleteTripApi).toHaveBeenCalledWith(41));
     await waitFor(() => expect(screen.queryByRole("button", { name: "부산 지난 여행 일정 보기" })).not.toBeInTheDocument());
-    expect(screen.queryByRole("button", { name: /숨긴 일정 관리/ })).not.toBeInTheDocument();
+    expect(confirm.mock.calls[0][0]).toContain("영구 삭제");
   } finally { confirm.mockRestore(); }
 });

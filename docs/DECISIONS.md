@@ -185,3 +185,24 @@
 
 **Supersedes**
 - 2026-10-20 V15 client-local list hiding decision, only its deletion behavior.
+
+### 2026-10-21 — V15.2 boarding pass fidelity and folder-style edit selection
+
+**Status:** APPROVED
+
+**Decision**
+- The attached screenshot is the direct reference for scheduled-ticket geometry. All upcoming trips use compact two-section boarding passes with perforation, barcode, recognizable aircraft and a clipped hover flight. No internal view CTA. Journey in progress displays 1일차, 2일차, etc.
+- '+' is horizontally centered on the page-title line. '편집' belongs opposite the **가장 가까운 여행** section heading; past trips get edit opposite '지난 일정'. Edit toggles selection mode, with floating multi-delete button akin to saved-folder deletion, rather than ever-present trash icons.
+- Past entries are single torn paper boarding passes identified as USED, without an attached right stub. Shared fixed navigation persists.
+
+**Reason**
+- Prior V15.1 cards looked like ordinary content cards, clashed with the reference and mixed viewing with destructive controls.
+
+**Impact**
+- Client-only JSX/CSS and regression tests. Existing authorized trip deletion API, server ownership checks and data schema are unchanged. Code commit never executes a real DELETE.
+
+**Approved By / Evidence**
+- Explicit user critique, screenshot, layout/position clarification and request to commit directly.
+
+**Supersedes**
+- V15.1 layout and inline-delete affordance, not the approved permanent deletion semantics.

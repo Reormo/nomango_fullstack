@@ -11,5 +11,7 @@ test("upcoming paper clips the airplane hover motion to its own ticket field", (
 test("past trips have a jagged single-paper edge and no detachable stub", () => {
   expect(css).toContain(".v15-trip-card.is-past .v15-ticket-paper");
   expect(css).toContain("clip-path:polygon");
+  expect(css).toContain(".v15-past-boarding-label");
+  expect(css).toContain(".v15-ticket-barcode");
   expect(css).not.toContain(".v15-ticket-detached-stub");
 });
