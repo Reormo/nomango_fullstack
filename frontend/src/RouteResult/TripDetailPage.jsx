@@ -3,9 +3,11 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import useTripResult from "./useTripResult";
 import useSessionKey from "../utils/useSessionKey";
 import { getAuthSnapshot } from "../utils/authState";
-import { getTripByIdApi, getTripPlacesApi, optimizeTripDayApi, renameTripTitleApi } from "../api/tripApi";
+import { getTripByIdApi, renameTripTitleApi } from "../api/tripApi";
 import { uncertainMutation } from "../utils/useMutationTask";
-import { defaultDetailView, formatTripDate, hasTripStart, mayOptimizeDay, tripDays, tripStayLabel } from "./tripDetailModel";
+import { defaultDetailView, formatTripDate, tripDays, tripStayLabel } from "./tripDetailModel";
+import { readOptimizedVersions } from "./tripOptimizationVersionStore";
+import { clockLabel, placeKey } from "./tripOptimizationModel";
 import "./TripDetailPage.css";
 
 function Icon({ name }) {
@@ -38,8 +40,6 @@ function PlaceTimeline({ day, onEdit }) {
             <strong>{place.placeName}</strong>
             {time && <span>{String(time).slice(0, 5)}</span>}
           </div>
-          {(place.address || place.placeCategoryLabel) &&
-            <p>{place.address || place.placeCategoryLabel}</p>}
           {place.memo && <p className="v16-detail-memo">{place.memo}</p>}
         </div>
       </article>;
@@ -59,6 +59,7 @@ function DaySection({ value, onEdit }) {
       <button type="button" className="v16-detail-day-add" aria-label={value.label + "에 장소 추가"}
         title={value.label + "에 장소 추가"} onClick={() => onEdit(value.day)}><Icon name="plus"/></button>
     </header>
+    {value.optimizedStale && <p className="v16-detail-timeline-warning">원본 일정이 변경돼 이전 최적화안을 표시하지 않았어요. 다시 최적화해 주세요.</p>}
     {value.timeline?.status === "error" && <p className="v16-detail-timeline-warning">방문 시간은 확인되지 않았어요. 저장된 장소 순서는 그대로 표시합니다.</p>}
     <PlaceTimeline day={value} onEdit={() => onEdit(value.day)}/>
   </section>;
@@ -74,9 +75,27 @@ export default function TripDetailPage() {
     [result.trip, result.places, result.timelines]);
   const [view, setView] = useState("list");
   const [activeIndex, setActiveIndex] = useState(0);
-  const [optimizingDay, setOptimizingDay] = useState(null);
-  const [working, setWorking] = useState(false);
-  const [unknown, setUnknown] = useState(false);
+  const [version, setVersion] = useState("optimized");
+  const optimizedVersions = useMemo(() =>
+    result.status === "success" ? readOptimizedVersions(id, account, result.places) : {},
+    [result.status, result.places, id, account]);
+  const hasOptimized = Object.keys(optimizedVersions).length > 0;
+  const displayDays = useMemo(() => days.map(day => {
+    const draft = optimizedVersions[String(day.day)];
+    if (version !== "optimized" || !draft || draft.stale) {
+      return { ...day, optimizedStale: Boolean(draft?.stale && version === "optimized") };
+    }
+    const rows = draft.rows || [];
+    const arranged = draft.order.map((key, index) => {
+      const original = day.places.find(p => placeKey(p) === String(key));
+      const matching = rows.find(row => String(row.id) === String(key) && row.type !== "start");
+      return original ? { ...original, visitOrder: index + 1,
+        arrivalTime: matching?.time != null ? clockLabel(matching.time) : original.arrivalTime } : null;
+    }).filter(Boolean);
+    return { ...day, optimized: true, places: arranged,
+      timeline: { status: "success", items: arranged.map(place =>
+        ({ visitOrder: place.visitOrder, arrivalTime: place.arrivalTime })) } };
+  }), [days, optimizedVersions, version]);
   const [notice, setNotice] = useState("");
   const [titleEditing, setTitleEditing] = useState(false);
   const [titleDraft, setTitleDraft] = useState("");
@@ -84,7 +103,6 @@ export default function TripDetailPage() {
   const [titleUnknown, setTitleUnknown] = useState(false);
   const [titleNotice, setTitleNotice] = useState("");
   const titleLock = useRef(false);
-  const lock = useRef(false);
   const mounted = useRef(true);
   const latest = useRef({ id, account });
   latest.current = { id, account };
@@ -97,9 +115,6 @@ export default function TripDetailPage() {
   }, [id, account, dayCount]);
   useEffect(() => {
     mounted.current = true;
-    setOptimizingDay(null);
-    setUnknown(false);
-    setWorking(false);
     setNotice("");
     setTitleEditing(false);
     setTitleDraft("");
@@ -171,46 +186,6 @@ export default function TripDetailPage() {
     setTitleNotice("");
     void result.retry();
   };
-  const performOptimization = async dayNumber => {
-    if (lock.current || unknown || result.status !== "success") return;
-    const target = days.find(day => day.day === dayNumber);
-    if (!target || !mayOptimizeDay(result.trip, target)) return;
-    if (!window.confirm(dayNumber + "일차 방문 순서를 최적화할까요?\n현재 저장된 방문 순서가 변경될 수 있습니다.")) return;
-    lock.current = true;
-    setWorking(true);
-    setNotice("");
-    const owner = account, tripId = id;
-    const alive = () => mounted.current && latest.current.id === tripId &&
-      latest.current.account === owner && getAuthSnapshot().accountKey === owner;
-    try {
-      const optimized = await optimizeTripDayApi({ tripId, day: dayNumber });
-      if (!alive()) return;
-      const refreshed = await getTripPlacesApi(tripId);
-      if (!alive()) return;
-      const actual = refreshed.filter(item => Number(item.day) === dayNumber)
-        .sort((a, b) => a.visitOrder - b.visitOrder);
-      const expected = [...optimized].sort((a, b) => a.visitOrder - b.visitOrder);
-      if (actual.length !== expected.length ||
-          actual.some((item, i) => String(item.tripPlaceId) !== String(expected[i].tripPlaceId))) {
-        setUnknown(true);
-        setNotice("최적화 저장 결과를 확인하지 못했어요. 일정을 다시 확인해 주세요.");
-      } else {
-        setNotice(dayNumber + "일차 경로를 최적화했어요.");
-      }
-      setOptimizingDay(null);
-      void result.retry();
-    } catch (error) {
-      if (!alive()) return;
-      const uncertain = uncertainMutation(error);
-      if (uncertain) setUnknown(true);
-      setNotice(uncertain
-        ? "최적화 적용 여부를 확인하지 못했어요. 중복 실행하지 않고 다시 조회해 주세요."
-        : "경로를 최적화하지 못했어요. 출발 장소와 고정 방문 시간을 확인해 주세요.");
-    } finally {
-      lock.current = false;
-      if (alive()) setWorking(false);
-    }
-  };
 
   if (result.status === "loading") return <main className="v16-detail-page">
     <p className="v16-detail-query" role="status">여행 일정을 불러오는 중...</p>
@@ -225,8 +200,6 @@ export default function TripDetailPage() {
     </section>
   </main>;
 
-  const eligible = days.filter(day => mayOptimizeDay(result.trip, day));
-  const selected = days.find(day => day.day === optimizingDay);
   return <main className="v16-detail-page">
     <section className="v16-detail-summary">
       <p className="v16-detail-eyebrow">MY TRIP</p>
@@ -256,11 +229,9 @@ export default function TripDetailPage() {
         <strong>{tripStayLabel(days.length)}</strong>
       </div>
       <div className="v16-detail-actions">
-        <button type="button" className="v16-detail-action-primary" disabled={working}
-          aria-expanded={optimizingDay !== null} onClick={() => {
-            setOptimizingDay(v => v === null ? (eligible.find(d => d.day === activeIndex + 1)?.day || eligible[0]?.day || -1) : null);
-            setNotice("");
-          }}>
+        <button type="button" className="v16-detail-action-primary"
+          onClick={() => navigate("/route-optimize?id=" + encodeURIComponent(id) +
+            "&day=" + (view === "tabs" ? (activeIndex + 1) : 1))}>
           <Icon name="route"/> 경로 최적화
         </button>
         <div className="v16-detail-secondary-actions">
@@ -268,35 +239,33 @@ export default function TripDetailPage() {
           <button type="button" onClick={() => goNextStage("edit")}><Icon name="edit"/> 편집하기</button>
         </div>
       </div>
-      {optimizingDay !== null && <section className="v16-detail-optimize-panel" aria-label="경로 최적화할 일차 선택">
-        <strong>최적화할 날짜 선택</strong>
-        {!eligible.length ? <p>최적화하려면 장소를 두 곳 이상 추가하고 출발 장소를 지정해야 해요.</p>
-        : <>
-          <div className="v16-detail-optimize-days">
-            {days.filter(day => day.places.length > 0).map(day =>
-              <button type="button" key={day.day}
-                aria-pressed={optimizingDay === day.day}
-                disabled={!mayOptimizeDay(result.trip, day) || working}
-                onClick={() => setOptimizingDay(day.day)}>{day.label}</button>)}
-          </div>
-          {!hasTripStart(result.trip) && <p>여행 출발 좌표가 없으면 해당 날짜의 출발 장소 지정이 필요해요.</p>}
-          <button type="button" className="v16-detail-optimize-run"
-            disabled={working || unknown || !selected || !mayOptimizeDay(result.trip, selected)}
-            onClick={() => performOptimization(selected.day)}>{working ? "최적화 중..." : "선택한 일차 최적화"}</button>
-        </>}
-      </section>}
-      {notice && <p role={unknown ? "alert" : "status"} className="v16-detail-notice">
+
+      {notice && <p role="status" className="v16-detail-notice">
         {notice}
-        {unknown && <button type="button" onClick={() => void result.retry()}>일정 다시 조회</button>}
       </p>}
     </section>
     <section className="v16-detail-schedule" aria-label="여행 일정 목록">
-      <div className="v16-detail-view-toggle" role="group" aria-label="보기 방식 전환">
-        <button type="button" aria-pressed={view === "list"} className={view === "list" ? "is-active" : ""}
-          onClick={() => setView("list")}><Icon name="list"/> 목록형</button>
-        <button type="button" aria-pressed={view === "tabs"} className={view === "tabs" ? "is-active" : ""}
-          onClick={() => setView("tabs")}><Icon name="grid"/> 버튼형</button>
+      <div className={"v16-detail-view-toolbar" + (hasOptimized ? " has-optimized" : "")}>
+        <div className="v16-detail-view-toggle" role="group" aria-label="보기 방식 전환">
+          <button type="button" aria-label="목록형" title="목록형" aria-pressed={view === "list"}
+            className={view === "list" ? "is-active" : ""} onClick={() => setView("list")}>
+            <Icon name="list"/>{!hasOptimized && " 목록형"}</button>
+          <button type="button" aria-label="버튼형" title="버튼형" aria-pressed={view === "tabs"}
+            className={view === "tabs" ? "is-active" : ""} onClick={() => setView("tabs")}>
+            <Icon name="grid"/>{!hasOptimized && " 버튼형"}</button>
+        </div>
+        {hasOptimized && <div className="v16-detail-version-toggle" role="group" aria-label="일정 버전 전환">
+          <button type="button" aria-pressed={version === "manual"}
+            className={version === "manual" ? "is-active" : ""} onClick={() => setVersion("manual")}>
+            직접 만든 일정</button>
+          <button type="button" aria-pressed={version === "optimized"}
+            className={version === "optimized" ? "is-active" : ""} onClick={() => setVersion("optimized")}>
+            최적화한 일정</button>
+        </div>}
       </div>
+      {hasOptimized && <p className="v16-detail-local-note">
+        최적화한 일정은 현재 브라우저에 보관돼요. 다른 기기와 동기화되지 않아요.
+      </p>}
       {view === "tabs" && <div className="v16-detail-day-scroller" role="group" aria-label="일차 선택">
         {days.map((day, i) => <button type="button" key={day.day}
           aria-pressed={activeIndex === i} className={activeIndex === i ? "is-selected" : ""}
@@ -305,7 +274,7 @@ export default function TripDetailPage() {
         </button>)}
       </div>}
       <div className="v16-detail-day-list">
-        {(view === "list" ? days : [days[activeIndex] || days[0]]).map(day =>
+        {(view === "list" ? displayDays : [displayDays[activeIndex] || displayDays[0]]).map(day =>
           <DaySection key={day.day} value={day} onEdit={selectedDay => goNextStage("edit", selectedDay)}/>)}
       </div>
     </section>
