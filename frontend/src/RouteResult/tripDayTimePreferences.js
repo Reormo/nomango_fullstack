@@ -1,14 +1,14 @@
 // Optional per-day departure/arrival preferences are browser-local in V16.5.
 // They are not server trip-place fields; never claim cross-device persistence.
 function key(tripId, account, day) {
-  if (!/^\\d+$/.test(String(tripId || "")) || !/^\\d+$/.test(String(day || "")) ||
+  if (!/^\d+$/.test(String(tripId || "")) || !/^\d+$/.test(String(day || "")) ||
       !account || account === "anonymous") return null;
-  const principal = String(account).replace(/:session:\\d+$/, "");
+  const principal = String(account).replace(/:session:\d+$/, "");
   let hash = 2166136261;
   for (const c of principal) hash = Math.imul(hash ^ c.charCodeAt(0), 16777619);
   return `nomango:day-times:v1:${tripId}:${day}:${(hash >>> 0).toString(16)}`;
 }
-const valid = value => value === "" || /^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(String(value));
+const valid = value => value === "" || /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(value));
 export function readDayTimes(tripId, account, day) {
   const storageKey = key(tripId, account, day);
   if (!storageKey || typeof window === "undefined") return { startTime: "", endTime: "" };
