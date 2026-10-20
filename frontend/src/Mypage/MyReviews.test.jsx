@@ -2,9 +2,9 @@ import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import MyReviews from "./MyReviews";
-import { getMyReviewsApi } from "../api/myReviewsApi";
+import { getMyReviewsApi, editMyReviewApi, deleteMyReviewApi } from "../api/myReviewsApi";
 
-jest.mock("../api/myReviewsApi", () => ({ getMyReviewsApi: jest.fn() }));
+jest.mock("../api/myReviewsApi", () => ({ getMyReviewsApi: jest.fn(), editMyReviewApi: jest.fn(), deleteMyReviewApi: jest.fn() }));
 jest.mock("../utils/useSessionKey", () => ({ __esModule: true, default: () => "account:test" }));
 jest.mock("../utils/authState", () => ({ getAuthSnapshot: () => ({ accountKey: "account:test" }) }));
 
@@ -41,4 +41,44 @@ test("paging changes the actual authenticated review query", async () => {
   fireEvent.click(screen.getByRole("button", { name: "다음" }));
   expect(await screen.findByText("후기 1")).toBeInTheDocument();
   await waitFor(() => expect(getMyReviewsApi).toHaveBeenCalledWith(1, expect.any(Object)));
+});
+
+
+test("owner edits rating and comment through verified API read-back", async () => {
+  const base = {id:7,placeId:18,placeName:"오사카성",rating:4,comment:"원본",photos:[]};
+  getMyReviewsApi.mockResolvedValueOnce({page:0,totalPages:1,totalElements:1,content:[base]})
+    .mockResolvedValue({page:0,totalPages:1,totalElements:1,content:[{...base,rating:5,comment:"수정됨"}]});
+  editMyReviewApi.mockResolvedValue();
+  view();
+  await screen.findByText("원본");
+  fireEvent.click(screen.getByRole("button",{name:"수정"}));
+  fireEvent.change(screen.getByLabelText("리뷰 내용"),{target:{value:"수정됨"}});
+  fireEvent.change(screen.getByLabelText("별점"),{target:{value:"5"}});
+  fireEvent.click(screen.getByRole("button",{name:"수정 저장"}));
+  await waitFor(() => expect(editMyReviewApi).toHaveBeenCalledWith(7,{comment:"수정됨",rating:5}));
+  expect(await screen.findByText("리뷰를 수정했어요.")).toBeInTheDocument();
+});
+
+test("delete requires explicit confirmation and re-reads server list", async () => {
+  const review = {id:7,placeId:18,placeName:"오사카성",rating:5,comment:"원본",photos:[]};
+  getMyReviewsApi.mockResolvedValueOnce({page:0,totalPages:1,totalElements:1,content:[review]})
+    .mockResolvedValue({page:0,totalPages:0,totalElements:0,content:[]});
+  deleteMyReviewApi.mockResolvedValue();
+  const confirm = jest.spyOn(window,"confirm").mockReturnValueOnce(false).mockReturnValue(true);
+  view();
+  await screen.findByText("원본");
+  fireEvent.click(screen.getByRole("button",{name:"삭제"}));
+  expect(deleteMyReviewApi).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button",{name:"삭제"}));
+  await waitFor(() => expect(deleteMyReviewApi).toHaveBeenCalledWith(7));
+  expect(await screen.findByText("아직 작성한 리뷰가 없어요.")).toBeInTheDocument();
+  confirm.mockRestore();
+});
+
+test("photo storage errors do not hide review text or the warning", async () => {
+  getMyReviewsApi.mockResolvedValue({page:0,totalPages:1,totalElements:1,
+    content:[{id:7,placeId:18,placeName:"오사카성",rating:5,comment:"글은 표시",photos:[],photosUnavailable:true}]});
+  view();
+  expect(await screen.findByText("글은 표시")).toBeInTheDocument();
+  expect(screen.getByText(/첨부 사진 주소를 확인하지 못했어요/)).toBeInTheDocument();
 });
