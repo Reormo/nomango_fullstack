@@ -58,7 +58,7 @@ function Search() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const returnFolderId = searchParams.get("folderId");
-  const canReturnToFolder = /^[1-9]\\d*$/.test(returnFolderId || "");
+  const canReturnToFolder = /^[1-9]\d*$/.test(returnFolderId || "");
   const account = useSessionKey();
   const saving = usePlaceSaving();
   const [quickAddPlace, setQuickAddPlace] = useState(null);
