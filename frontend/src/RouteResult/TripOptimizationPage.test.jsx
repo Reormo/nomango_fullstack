@@ -6,6 +6,7 @@ import useTripResult from "./useTripResult";
 import { optimizeTripDayApi } from "../api/tripApi";
 
 jest.mock("./useTripResult", () => ({ __esModule: true, default: jest.fn() }));
+jest.mock("../utils/useSessionKey", () => ({ __esModule: true, default: () => "account:test" }));
 jest.mock("../api/tripApi", () => ({ optimizeTripDayApi: jest.fn() }));
 const trip = { id: 12, title: "오사카 여행", startDate: "2026-11-12", endDate: "2026-11-13" };
 const places = [
