@@ -75,7 +75,6 @@ export default function MyReviews() {
 
   return <main className="mypage-v14 mypage-v14-subpage">
     <header className="mypage-v14-pagehead">
-      <Link to="/mypage" aria-label="마이페이지로 돌아가기">‹</Link>
       <h1>작성한 리뷰</h1>
     </header>
     {query.status === "loading" && !data && <p role="status">작성한 리뷰를 불러오는 중...</p>}
@@ -109,11 +108,18 @@ export default function MyReviews() {
               </div>
             </div>
             {edit?.id === review.id ? <form className="mypage-v14-review-edit" onSubmit={submitEdit}>
-              <label htmlFor={`rating-${review.id}`}>별점</label>
-              <select id={`rating-${review.id}`} value={edit.rating} disabled={busy}
-                onChange={e=>setEdit(old => ({ ...old, rating: Number(e.target.value) }))}>
-                {stars.map(n=><option key={n} value={n}>{n}점</option>)}
-              </select>
+              <fieldset className="mypage-v14-edit-stars" disabled={busy}>
+                <legend>별점 선택</legend>
+                <div className="mypage-v14-edit-star-buttons" role="group" aria-label="별점 선택">
+                  {stars.map(n=><button key={n} type="button"
+                    className={n <= edit.rating ? "selected" : ""}
+                    aria-label={`${n}점`} aria-pressed={edit.rating === n}
+                    onClick={()=>setEdit(old=>({...old,rating:n}))}>
+                    <span aria-hidden="true">{n <= edit.rating ? "★" : "☆"}</span>
+                  </button>)}
+                </div>
+                <p>{edit.rating}점 선택됨</p>
+              </fieldset>
               <label htmlFor={`comment-${review.id}`}>리뷰 내용</label>
               <textarea id={`comment-${review.id}`} value={edit.comment}
                 maxLength={255} rows={4} disabled={busy}
