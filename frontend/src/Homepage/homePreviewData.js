@@ -25,13 +25,18 @@ const DEMO_PLACE_NAMES = [
   ["서울", "광장시장"],
 ];
 
+// Deterministic, visibly DEMO-only activity. It is never mixed into real DB totals.
+const DEMO_TRIP_COUNTS = [21, 18, 16, 14, 12, 10, 8, 7, 5, 3];
+const DEMO_LIKES = [42, 36, 30, 25, 19, 14, 9];
+const DEMO_REVIEWS = [14, 12, 10, 9, 8, 5, 3];
+
 const findVerified = (region, name) =>
   verifiedImages.find(record => record.region === region && record.placeName === name && record.imageUrl);
 
-export const previewCities = DEMO_CITY_NAMES.map(([code, name, countryName, photoName]) => {
+export const previewCities = DEMO_CITY_NAMES.map(([code, name, countryName, photoName], index) => {
   const photo = photoName ? findVerified(name, photoName) : null;
   return {
-    code, name, countryName,
+    code, name, countryName, tripCount: DEMO_TRIP_COUNTS[index], isPreview: true,
     previewPhoto: photo ? { src: `${process.env.PUBLIC_URL || ""}${photo.imageUrl}`, source: photo.imageSource } : null,
   };
 });
@@ -41,6 +46,8 @@ export const previewHotPlaces = DEMO_PLACE_NAMES.map(([region, name], index) => 
   return {
     // Preview ID is purely for keyed rendering; preview cards never link to a real place.
     placeId: `demo-${index + 1}`, name, region, isPreview: true,
+    likeCount: DEMO_LIKES[index], reviewCount: DEMO_REVIEWS[index],
+    engagementCount: DEMO_LIKES[index] + DEMO_REVIEWS[index],
     imageUrl: photo ? `${process.env.PUBLIC_URL || ""}${photo.imageUrl}` : null,
     previewPhotoSource: photo?.imageSource || null,
   };
