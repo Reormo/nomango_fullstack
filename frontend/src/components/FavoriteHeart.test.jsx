@@ -19,3 +19,19 @@ test("pending favorite confirmation keeps the button disabled", () => {
   }} />);
   expect(screen.getByRole("button", { name: "장소 좋아요 추가" })).toBeDisabled();
 });
+
+test("unlike in favorites asks confirmation; cancel never sends write", () => {
+  const saving = { isLiked:()=>true,toggleFavorite:jest.fn(),favoriteBlocked:false };
+  const confirm = jest.spyOn(window,"confirm").mockReturnValueOnce(false).mockReturnValue(true);
+  const { rerender } = render(<FavoriteHeart place={{id:19,name:"오사카성"}} saving={saving} confirmUnlike />);
+  fireEvent.click(screen.getByRole("button",{name:"오사카성 좋아요 해제"}));
+  expect(confirm).toHaveBeenCalledWith(expect.stringContaining("좋아하는 장소"));
+  expect(saving.toggleFavorite).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button",{name:"오사카성 좋아요 해제"}));
+  expect(saving.toggleFavorite).toHaveBeenCalledTimes(1);
+  rerender(<FavoriteHeart place={{id:19,name:"오사카성"}} saving={saving} />);
+  fireEvent.click(screen.getByRole("button",{name:"오사카성 좋아요 해제"}));
+  expect(confirm).toHaveBeenCalledTimes(2);
+  expect(saving.toggleFavorite).toHaveBeenCalledTimes(2);
+  confirm.mockRestore();
+});
