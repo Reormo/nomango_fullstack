@@ -198,7 +198,9 @@ describe("V12 personalized home and real rankings", () => {
 
 test("ticket perforations use a real two-sided alpha mask instead of fake colored circles", () => {
   const css = fs.readFileSync(path.join(__dirname, "Home.css"), "utf8");
-  expect(css).toContain("True transparent cutouts");
+  // Match the actual mask geometry, not a comment that may change during styling.
+  expect(css).toContain("radial-gradient(circle at 0 var(--home-notch-center)");
+  expect(css).toContain("radial-gradient(circle at 100% var(--home-notch-center)");
   expect(css).toContain("mask-composite: intersect");
   // The drop shadow now belongs to the outer boarding-pass card,
   // not the masked cutout; no artificial CSS circles may reappear.

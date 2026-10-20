@@ -433,3 +433,8 @@
 - Source correction: share notch mask/stroke geometry and lock footer height, center-snap ticket rail with symmetric gutters; remove visible preview labels and headings, restore numbers 1~10. When editorial fallback content fills slots, headings describe **travel destinations/recommendations** rather than falsely claim measured popularities; genuine API ranks are still first and synthetic counts are never shown as real engagement or written to DB.
 - Folder card blank background is an accessible open button while title is content-width-only rename trigger, including keyboard focus. Persist last confirmed engagement counts and sorted card list through a favorite post-write refresh to prevent temporary unmount/flicker.
 - GitHub commit only at this stage: changed frontend logic/CSS/Jest expectations and state documentation. **Post-change local Jest/build/browser QA NOT_RUN** pending user pull and test. No backend, DB, main, deployment, or data modification.
+
+### V14 direct feedback follow-up: stale Jest assertion after notch CSS revision (2026-10-20)
+- User confirmed a clean fast-forward pull to `be469456`. Post-commit frontend Jest: **100/101 suites PASS, 709/710 tests PASS**, one failure in `Home.test.jsx` checking deleted CSS comment `True transparent cutouts`. Because of fail-fast, **production build NOT_RUN**; browser QA remains NOT_VERIFIED.
+- Fix replaces comment text assertion with actual left/right notch radial-mask CSS assertions. No product component, backend, data, or DB changes in this correction.
+- New Jest/build success must be established by user local rerun after pulling this commit; do **not** mark PASS until that log is received.
