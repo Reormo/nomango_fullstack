@@ -4,6 +4,8 @@ import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useDroppable,
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import useTripResult from "./useTripResult";
+import useSessionKey from "../utils/useSessionKey";
+import { readDayTimes, saveDayTimes } from "./tripDayTimePreferences";
 import { tripDays } from "./tripDetailModel";
 import { clockLabel, defaultStay, edgeKey, estimatedMinutes, evaluatePlan, initializeOptimization, minutesOf,
   placeKey, quickOrder, reorderSegmentPlace, sourceSignature, travelTime } from "./tripOptimizationModel";
@@ -117,6 +119,7 @@ export default function TripOptimizationPage() {
   const [params] = useSearchParams();
   const id = params.get("id");
   const navigate = useNavigate();
+  const account = useSessionKey();
   const result = useTripResult(id);
   const days = useMemo(() => tripDays(result.trip, result.places, {}), [result.trip, result.places]);
   const [day, setDay] = useState(() => Math.max(1, Number(params.get("day")) || 1));
@@ -138,18 +141,21 @@ export default function TripOptimizationPage() {
   const byId = useMemo(() => Object.fromEntries(places.map(p => [placeKey(p), p])), [places]);
   useEffect(() => {
     if (result.status !== "success") return;
-    setSegments(initializeOptimization(places, { startTime, endTime }).segments);
+    const saved = readDayTimes(id, account, day);
+    const preferredStart = saved.startTime || "09:00";
+    setStartTime(preferredStart); setEndTime(saved.endTime);
+    setSegments(initializeOptimization(places, { startTime: preferredStart, endTime: saved.endTime }).segments);
     setStays({}); setOverrides({}); setEditing(null); setTravelZone(null); setMovedIndex(null);
     setStage("setup"); setNotice("");
     // Only reset on a different day or actual server source revision, not local edits.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [day, signature, result.status, id]);
+  }, [day, signature, result.status, id, account]);
   const initial = useMemo(() => initializeOptimization(places, { startTime, endTime }), [places, startTime, endTime]);
   const order = mode === "quick" ? quickOrder(places) :
     segments.length ? [segments[0].from, ...segments.flatMap(s => [...s.items, s.to])] : null;
-  const plan = useMemo(() => order ? evaluatePlan({
+  const plan = order ? evaluatePlan({
     places, segments, order, stays, travelOverrides: overrides, startTime, endTime,
-  }) : null, [places, segments, order?.join("|"), stays, overrides, startTime, endTime]);
+  }) : null;
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor));
   const handleDragEnd = ({ active, over }) => {
@@ -177,7 +183,7 @@ export default function TripOptimizationPage() {
   const before = [...places].sort((a, b) => a.visitOrder - b.visitOrder);
   const save = () => {
     if (!plan || !order || !canPlan) return;
-    if (!saveOptimizedDay(id, result.account || "anonymous", result.places, day,
+    if (!saveOptimizedDay(id, account, result.places, day,
       { order, rows: plan.rows, warnings: plan.warnings })) {
       setNotice("최적화안을 이 브라우저에 보관하지 못했어요. 저장 공간을 확인해 주세요.");
       return;
@@ -199,13 +205,13 @@ export default function TripOptimizationPage() {
       <div className="v165-mode-tabs" role="group" aria-label="최적화 방식">
         <button type="button" aria-pressed={mode === "quick"} onClick={() => setMode("quick")}>
           <strong>⚡ 빠르게 정렬</strong><small>출발·도착만 고정하고 거리 기준 정렬</small></button>
-        <button type="button" aria-pressed={mode === "careful"} onClick={() => setMode("careful")}>
+        <button type="button" aria-pressed={mode === "careful"} onClick={() => { setMode("careful"); setSegments(initializeOptimization(places, { startTime, endTime }).segments); }}>
           <strong>◷ 꼼꼼한 최적화</strong><small>예약 기준점과 시간까지 고려</small></button>
       </div>
       <div className="v165-time-fields">
-        <label>출발 시간<input type="time" value={startTime} onChange={e => setStartTime(e.target.value)}/></label>
+        <label>출발 시간<input type="time" value={startTime} onChange={e => { setStartTime(e.target.value); saveDayTimes(id, account, day, { startTime: e.target.value, endTime }); }}/></label>
         <label>마지막 도착 희망 시각 <small>선택</small>
-          <input type="time" value={endTime} onChange={e => setEndTime(e.target.value)}/></label>
+          <input type="time" value={endTime} onChange={e => { setEndTime(e.target.value); saveDayTimes(id, account, day, { startTime, endTime: e.target.value }); }}/></label>
       </div>
       {!canPlan ? <div className="v165-error" role="status">{initial.error || "일정에 장소를 추가해 주세요."}</div> :
         mode === "careful" ? <>
@@ -224,7 +230,7 @@ export default function TripOptimizationPage() {
           <p>시작 장소와 마지막 장소를 고정하고 나머지를 이동 거리 위주로 정렬해요.</p>
           {places.some(p => p.isFixed) && <p className="v165-warning">예약 시각은 고려하지 않아요. 예약이 있다면 꼼꼼한 최적화를 선택해 주세요.</p>}
         </div>}
-      <button className="v165-primary" type="button" disabled={!canPlan || !plan}
+      <button className="v165-primary" type="button" disabled={!canPlan || !plan || !plan.rows.length}
         onClick={() => { setStage("preview"); setPreviewMode("after"); setNotice(""); }}>상세 일정 미리보기 →</button>
     </> : <>
       <div className="v165-switch" role="group" aria-label="일정 버전 미리보기">
