@@ -181,16 +181,6 @@ function SavedPlacesContent() {
   useEffect(() => { if (foldersQuery.data) counts.current = { account, folders: foldersQuery.data }; }, [account, foldersQuery.data]);
   const openedFolder = folders.find(folder => String(folder.id) === String(folderIdFromUrl)) || null;
   const placesQuery = useReadQuery(account + ":folder-places:" + folderIdFromUrl, async signal => getArrayData((await api.get(getFolderPlacesUrl(folderIdFromUrl), { signal })).data).map(normalizeFolderPlace), Boolean(folderIdFromUrl) && account !== "anonymous", () => getAuthSnapshot().accountKey === account);
-  // A favorite removed in this view must disappear from the system folder after
-  // server confirmation; no transient toast or fake optimistic removal.
-  useEffect(() => {
-    if (openedFolder?.systemType === "FAVORITES" && saving.favoriteStatus === "success") {
-      void placesQuery.read();
-      void foldersQuery.read();
-    }
-  // Only a new completed favorite mutation triggers the read-back, not data rerenders.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [saving.favoriteStatus, folderIdFromUrl]);
   const openedFolderPlaces = placesQuery.data || EMPTY_ITEMS;
   const isLoadingFolders = foldersQuery.status === "loading" && !foldersQuery.data;
   const isLoadingPlaces = placesQuery.status === "loading" && !placesQuery.data;
@@ -218,6 +208,18 @@ function SavedPlacesContent() {
     signal => getPlaceEngagementApi(placeIds, { signal }),
     Boolean(folderIdFromUrl) && placesQuery.status === "success" && placeIds.length > 0 && account !== "anonymous",
     () => getAuthSnapshot().accountKey === account);
+  // Refresh the actual folder list and like totals only AFTER favorite server read-back.
+  // The heart itself already paints the pending state immediately in usePlaceSaving.
+  useEffect(() => {
+    if (saving.favoriteStatus !== "success" || !folderIdFromUrl) return;
+    if (openedFolder?.systemType === "FAVORITES") {
+      void placesQuery.read();
+      void foldersQuery.read();
+    }
+    if (placeIds.length) void engagementQuery.read();
+  // One completed mutation triggers refresh; do not couple to query rerenders.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saving.favoriteStatus, folderIdFromUrl]);
   // Hook and dependencies are initialized before rendering any sort control.
   const sortingUnavailable = activeSort !== "기본순" &&
     placeIds.length > 0 && engagementQuery.status !== "success";
