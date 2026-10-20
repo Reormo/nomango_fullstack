@@ -112,3 +112,14 @@
 .mypage-v14-review-edit>select,.mypage-v14-review-edit>textarea{width:100%;padding:10px;border:1px solid var(--color-border);background:var(--color-page);border-radius:10px;font:inherit;font-size:14px;color:var(--color-text)}
 .mypage-v14-review-edit>textarea{resize:vertical;min-height:96px}
 .mypage-v14-review-edit>small{font-size:11px;color:var(--color-text-muted)}
+
+
+/* Review editing matches the five clickable stars on ReviewWrite. */
+.mypage-v14-edit-stars{margin:2px 0 8px;padding:0;border:0;min-width:0}
+.mypage-v14-edit-stars legend{font-size:12px;font-weight:800;color:var(--color-text-muted);padding:0 0 7px}
+.mypage-v14-edit-star-buttons{display:flex;align-items:center;gap:4px}
+.mypage-v14-edit-star-buttons button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:9px;background:transparent;font-size:30px;line-height:1;color:#b7c1cc;cursor:pointer}
+.mypage-v14-edit-star-buttons button.selected{color:#e8a526}
+.mypage-v14-edit-star-buttons button:focus-visible{outline:2px solid var(--color-focus);outline-offset:1px}
+.mypage-v14-edit-star-buttons button:disabled{opacity:.55;cursor:not-allowed}
+.mypage-v14-edit-stars p{margin:4px 0 0!important;font-size:12px!important;color:var(--color-text-muted)!important}
