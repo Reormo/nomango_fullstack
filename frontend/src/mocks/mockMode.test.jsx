@@ -53,7 +53,7 @@ test.each(["구글 로그인", "카카오 로그인"])("%s uses existing return 
   render(<App />);
   fireEvent.click(await screen.findByRole("button", { name: button }));
   // Return routing is independent of whether a fixed fixture trip is still upcoming.
-  expect(await screen.findByRole("heading", { name: /다가오는 일정/ })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "내 여행 일정" })).toBeInTheDocument();
   expect(window.location.pathname).toBe("/my-schedule");
   expect(sessionStorage.getItem("oauth_state_google")).toBeNull();
   expect(sessionStorage.getItem("oauth_state_kakao")).toBeNull();
