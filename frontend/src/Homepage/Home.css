@@ -509,7 +509,7 @@ html[data-theme="dark"] .travel-list {
   display:block; position:relative; flex:0 0 88%; min-height:168px; padding:0;
   border:0; border-radius:20px; overflow:visible; background:transparent; box-shadow:none;
   /* Shadow belongs to the whole clipped ticket silhouette, not its notches. */
-  filter:drop-shadow(0 3px 6px rgba(24,52,76,.16));
+  filter:drop-shadow(2px 5px 5px rgba(24,52,76,.14));
 }
 .home-single-rail > .home-boarding-pass-shadow { flex-basis:100%; }
 .home-pass-main { flex:1; padding-bottom:14px; }
@@ -552,9 +552,9 @@ html[data-theme="dark"] .travel-list {
   pointer-events: none;
   background:
     radial-gradient(circle at 0 calc(100% - 48px),
-      transparent 0 11.5px, #9fbcca 12.5px 13.8px, transparent 14.5px),
+      transparent 0 11.5px, #9fbcca 12.05px 12.95px, transparent 13.1px),
     radial-gradient(circle at 100% calc(100% - 48px),
-      transparent 0 11.5px, #9fbcca 12.5px 13.8px, transparent 14.5px);
+      transparent 0 11.5px, #9fbcca 12.05px 12.95px, transparent 13.1px);
 }
 
 /* Reserve vertical breathing room so the whole-ticket shadow is not cropped by the rail. */
