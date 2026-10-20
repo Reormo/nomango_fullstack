@@ -33,6 +33,11 @@ test("manual drag may order places within a segment and move them into another",
   expect(moved[1].items).toEqual(["2", "7"]);
   expect(all[0].items).toEqual(["2", "4"]);
 });
+test("dragging an item downwards within a segment changes its position", () => {
+  const segments = [{ id: "segment-0", index: 0, from: "start", to: "end", items: ["2","3","4"] }];
+  expect(reorderSegmentPlace(segments, "2", 0, "4")[0].items).toEqual(["3","4","2"]);
+  expect(segments[0].items).toEqual(["2","3","4"]);
+});
 test("time calculation is read-only and manual travel changes arrivals", () => {
   const initial = initializeOptimization(sample, { startTime: "09:00" }).segments;
   const order = [initial[0].from, ...initial.flatMap(s => [...s.items, s.to])];
