@@ -139,8 +139,9 @@ test("folder entry animates forward without a redundant in-page back button", as
     url==="/api/folders" ? [{id:13,name:"도쿄 모음",count:1}] :
     [{id:71,name:"도쿄 장소",region:"도쿄",placeCategory:"LANDMARK"}]}));
   setup(<SavedPlaces />, "/saved-places");
-  const folderButton = (await screen.findByText("도쿄 모음")).closest("button");
-  expect(folderButton).toHaveClass("v14-saved-folder");
+  await screen.findByText("도쿄 모음");
+  const folderButton = screen.getByRole("button",{name:"도쿄 모음 폴더로 이동"});
+  expect(folderButton).toHaveClass("v14-saved-folder-forward");
   fireEvent.click(folderButton);
   expect(document.querySelector(".v14-saved-view")).toHaveClass("v14-saved-view--forward");
   expect(screen.queryByRole("button",{name:/^폴더 목록$/})).not.toBeInTheDocument();
@@ -250,15 +251,15 @@ test("ordinary folders can be renamed, but favorites cannot", async () => {
   });
   setup(<SavedPlaces />, "/saved-places");
   await screen.findByText("오사카 여행");
-  expect(screen.queryByRole("button", {name:"좋아하는 장소 폴더 이름 변경"})).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button",{name:"오사카 여행 폴더 이름 변경"}));
-  const input = screen.getByRole("dialog").querySelector("input");
+  expect(screen.queryByRole("button",{name:"좋아하는 장소 폴더 이름 수정"})).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button",{name:"오사카 여행 폴더 이름 수정"}));
+  const input = screen.getByRole("textbox",{name:"오사카 여행 새 폴더 이름"});
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   fireEvent.change(input,{target:{value:"일본 여행"}});
-  fireEvent.click(screen.getByRole("button",{name:"이름 변경"}));
+  fireEvent.click(screen.getByRole("button",{name:"폴더 이름 저장"}));
   await waitFor(() => expect(api.patch).toHaveBeenCalledWith("/api/folders/3",{name:"일본 여행"}));
-  expect(await screen.findByText("폴더 이름을 변경했어요.")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button",{name:"닫기"}));
-  expect(await screen.findByText("일본 여행")).toBeInTheDocument();
+  expect(await screen.findByRole("button",{name:"일본 여행 폴더 이름 수정"})).toBeInTheDocument();
+  expect(screen.getByRole("button",{name:"일본 여행 폴더로 이동"})).toBeInTheDocument();
 });
 
 test("folder details cycle the same default, likes and reviews sort controls as DestinationExplore", async () => {
