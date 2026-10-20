@@ -347,3 +347,11 @@
 - `information_schema.STATISTICS` returned **zero rows** for `idx_saved_place_created_at_place` and `idx_review_created_at_place`.
 - These checks establish no target-named column/index conflicts but do not independently confirm table existence, engines, other schema dependencies, or backup health. Further read-only table/engine inventory is needed.
 - **No DDL, DML, migration, backup creation or backend restart has occurred in this verification turn.** Before any `ALTER TABLE`, inspect `information_schema.TABLES`, create and verify a usable backup, and obtain user approval. Avoid JPA `update` default against valuable data.
+
+
+### V14 local DB tables and logical backup verified (2026-10-20, 18:21 KST)
+- User's read-only `information_schema.TABLES` query confirmed both `review` and `saved_place` EXIST in `noman_go` and use **InnoDB**.
+- Earlier read-only preflight confirmed both `created_at` columns and both planned `idx_*_created_at_place` indexes were absent.
+- User ran MySQL 8.4 `mysqldump.exe` with `--single-transaction --quick --routines --triggers --events --no-tablespaces --set-gtid-purged=OFF --databases noman_go`; process completed with exit code 0.
+- Local SQL backup generated outside the repository in `nomango-db-backups`, timestamp `20261020_182138`, length **235519 bytes**, SHA-256 **A6A76965F764535FCB1D50608014AB9BBFC2465D956CF91C38C5FAD2C9709A88** (hash reported by user; not independently rehashed here). No database writes or schema changes were performed by assistant.
+- Backup existence/hash alone do **not** prove restorable validity. Because dump includes `--databases noman_go`, never replay it into the original server for validation. Preferred next action: inspect whether separate isolated MySQL/Docker restore target is available, validate restore there, then seek explicit user signoff for the manual migration. `JPA_DDL_AUTO=update` against source remains disallowed pending schema approval.
