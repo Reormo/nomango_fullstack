@@ -318,11 +318,13 @@ test("icon-only search sort orders ALL results before pagination and retains URL
   const names = () => [...document.querySelectorAll(".search-results-list h3")].map(el => el.textContent);
   expect(names()).toEqual(["A 장소", "B 장소", "C 장소"]);
   const likes = screen.getByRole("button", {name:"기본순 정렬, 누르면 좋아요순"});
+  expect(screen.getByText("기본순", { selector: ".search-sort-current" })).toBeInTheDocument();
   expect(likes.querySelector("svg")).not.toBeNull();
   expect(likes.querySelector("span")).toBeNull();
   fireEvent.click(likes);
   await waitFor(() => expect(names()).toEqual(["B 장소", "C 장소", "A 장소"]));
   expect(screen.getByLabelText("현재 검색 URL")).toHaveTextContent("sort=likes");
+  expect(screen.getByText("좋아요순", { selector: ".search-sort-current" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", {name:"좋아요순 정렬, 누르면 리뷰순"}));
   await waitFor(() => expect(names()).toEqual(["C 장소", "A 장소", "B 장소"]));
   fireEvent.click(screen.getByRole("button", {name:"리뷰순 정렬, 누르면 기본순"}));
