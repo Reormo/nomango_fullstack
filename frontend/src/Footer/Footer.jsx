@@ -18,7 +18,7 @@ const Footer = () => {
   const actions = detailFooter?.actions;
 
   const getActiveTab = (pathname) => {
-    if (pathname === "/home") return "home";
+    if (pathname === "/home" || pathname === "/popular-all") return "home";
     if (pathname.startsWith("/search")) return "search";
     if (pathname.startsWith("/destinations/")) {
       return new URLSearchParams(location.search).get("from") === "recommend" ? "recommend" : "search";
@@ -39,7 +39,8 @@ const Footer = () => {
     if (
       pathname.startsWith("/mypage") ||
       pathname.startsWith("/saved-places") ||
-      pathname.startsWith("/my-schedule")
+      pathname.startsWith("/my-schedule") ||
+      pathname.startsWith("/inquiry")
     ) {
       return "mypage";
     }
