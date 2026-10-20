@@ -211,15 +211,15 @@ function SavedPlacesContent() {
   const availableCategories = CATEGORIES.filter(code =>
     openedFolderPlaces.some(place => place.placeCategory === code));
   const nextSort = SORT_ORDER[(SORT_ORDER.indexOf(activeSort) + 1) % SORT_ORDER.length];
-  // Never display unsorted cards under a popularity-sort label.
-  const sortingUnavailable = activeSort !== "기본순" &&
-    placeIds.length > 0 && engagementQuery.status !== "success";
   const placeIds = [...new Set(openedFolderPlaces.map(place => place.placeId))];
   const engagementKey = placeIds.join(",");
   const engagementQuery = useReadQuery(account + ":folder-engagement:" + folderIdFromUrl + ":" + engagementKey,
     signal => getPlaceEngagementApi(placeIds, { signal }),
     Boolean(folderIdFromUrl) && placesQuery.status === "success" && placeIds.length > 0 && account !== "anonymous",
     () => getAuthSnapshot().accountKey === account);
+  // Hook and dependencies are initialized before rendering any sort control.
+  const sortingUnavailable = activeSort !== "기본순" &&
+    placeIds.length > 0 && engagementQuery.status !== "success";
   const countsById = useMemo(() => {
     const counts = new Map();
     (engagementQuery.data || []).forEach(row => counts.set(String(row.placeId), row));
@@ -348,7 +348,7 @@ function SavedPlacesContent() {
         message={validation || createTask.message}
         closeLabel={createTask.status === "success" ? "닫기" : "취소"}
         onRetry={["refreshError", "unknown"].includes(createTask.status) ? createTask.retryRead : null} />
-      <PlaceSavingFeedback saving={saving} suppressFolderLoading />
+      <PlaceSavingFeedback saving={saving} suppressFolderLoading suppressFavoriteSuccess />
       <PlaceSaveModal saving={saving} />
 
       <div key={folderIdFromUrl || "folder-list"} className={`v14-saved-view v14-saved-view--${folderDirection}`}>
@@ -448,6 +448,7 @@ function SavedPlacesContent() {
               <div className="v14-saved-card-normal" inert={selectionMode}
                 aria-hidden={selectionMode}>
                 <PlaceExploreCard place={place} saving={saving}
+                  confirmFavoriteRemoval={openedFolder.systemType === "FAVORITES"}
                   onDetail={handlePlaceClick} onSchedule={handleAddToSchedule}
                   likeCount={engagementQuery.status==="success"
                     ? countsById.get(String(place.placeId))?.likeCount : undefined} />
