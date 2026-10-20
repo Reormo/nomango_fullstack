@@ -33,6 +33,8 @@ class TripResponseDtoTest {
         assertEquals("홍콩", response.getDestination());
         assertEquals(LocalDate.of(2026, 10, 26), response.getStartDate());
         assertEquals(LocalDate.of(2026, 10, 29), response.getEndDate());
+        assertNull(response.getLatitude());
+        assertNull(response.getLongitude());
         assertNull(response.getMapType());
         assertNull(response.getRouteUrl());
     }
@@ -52,6 +54,8 @@ class TripResponseDtoTest {
     @Test
     void 국내_실제_좌표가_있으면_기존_카카오_지도_링크를_유지한다() {
         TripResponseDto response = new TripResponseDto(trip("서울", 37.5665, 126.9780));
+        assertEquals(Double.valueOf(37.5665), response.getLatitude());
+        assertEquals(Double.valueOf(126.9780), response.getLongitude());
         assertEquals("KAKAO", response.getMapType());
         assertTrue(response.getRouteUrl().startsWith("https://map.kakao.com/link/to/"));
     }
