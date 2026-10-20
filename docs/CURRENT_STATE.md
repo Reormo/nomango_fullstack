@@ -331,3 +331,11 @@
 - Console contains `Request failed` logs from error-path tests and `act(...)` warnings (SavedPlacesContent, Search, ReviewWrite and suspended effects). These are quality-warning follow-ups, not failed tests.
 - The user's previous `npm run build` at `50286d5` succeeded with lint, Browserslist and Node deprecation warnings; it was not rerun for this docs/test-only change. No application runtime code changed in `ac30ed2` or `e83d570`.
 - **Latest backend Gradle suite, local DB migration and real 30-day ranking/booking/photo/browser verification are still pending**. No DB migration performed or approved. Preserve the last production-unverified state until authenticated browser and data checks complete.
+
+
+### V14 follow-up: user-verified backend Gradle test green (2026-10-20, 18:14 KST)
+- User checked clean working tree and fast-forward pulled docs-only change `e83d570..90112cb` on feature branch `feat/destination-place-model`.
+- User executed `backend/.\\gradlew.bat test` locally: **BUILD SUCCESSFUL in 12s**, five actionable tasks (four executed, one up-to-date). `compileTestJava` emitted three existing `@MockBean` removal/deprecation warnings, plus a JVM class data sharing warning. The Gradle log does not state how many backend tests executed, so no test count is inferred. No failed tests reported.
+- Prior user-provided frontend rerun at `e83d570`: **101/101 suites and 708/708 tests PASS**; user-reported frontend production build previously succeeded with warnings.
+- Verified automated-test stage passed on these commit versions. **Database schema preflight, safe backup, manual `saved_place/review.created_at` migration, real local backend/browser, review R2 media and 30-day aggregation remain pending.** Do not start with default `JPA_DDL_AUTO=update` against valuable data. The timestamp migration is not automatically applied or approved here.
+- Next proposed action is READ-ONLY MySQL preflight of target schema, created_at columns and index existence, followed by backup/restore validation and explicit user approval before any DDL. Do not mark V14 browser integrated/completed on test success alone.
