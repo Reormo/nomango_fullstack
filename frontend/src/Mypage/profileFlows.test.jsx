@@ -129,14 +129,47 @@ test("an unconfirmed folder list does not display a real zero count", async () =
   expect(screen.getByText('폴더 목록을 불러오지 못했어요.')).toBeInTheDocument();
   expect(screen.queryByText('총 0개의 장소를 저장했습니다')).not.toBeInTheDocument();
 });
+test("favorite folder stays first and protected in bulk delete mode", async () => {
+  let folders = [
+    {id:1,name:"일반 폴더 A",systemType:null,count:0},
+    {id:2,name:"일반 폴더 B",systemType:null,count:0},
+    {id:3,name:"좋아하는 장소",systemType:"FAVORITES",count:0},
+  ];
+  api.get.mockImplementation(async url => ({data:
+    url === "/api/folders" ? folders : []}));
+  const confirm = jest.spyOn(window, "confirm").mockReturnValue(true);
+  api.delete.mockImplementation(async url => {
+    const id = Number(url.split("/").pop());
+    folders = folders.filter(folder => folder.id !== id);
+    return {data:"삭제 완료"};
+  });
+  setup(<SavedPlaces />, "/saved-places");
+  await screen.findByText("좋아하는 장소");
+  const list = document.querySelector(".v14-saved-folders");
+  expect(list.firstElementChild).toHaveClass("is-favorites");
+  expect(list.firstElementChild).toHaveTextContent("좋아하는 장소");
+  expect(screen.queryByRole("button", {name:"좋아하는 장소 폴더 삭제"})).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button",{name:"폴더 삭제 선택"}));
+  expect(screen.getByRole("checkbox",{name:"좋아하는 장소 폴더 선택"})).toBeDisabled();
+  fireEvent.click(screen.getByRole("checkbox",{name:"일반 폴더 A 폴더 선택"}));
+  fireEvent.click(screen.getByRole("checkbox",{name:"일반 폴더 B 폴더 선택"}));
+  fireEvent.click(screen.getByRole("button",{name:"선택한 폴더 삭제 (2)"}));
+  await waitFor(() => expect(api.delete).toHaveBeenCalledTimes(2));
+  expect(api.delete.mock.calls.map(([url])=>url))
+    .toEqual(["/api/folders/1","/api/folders/2"]);
+  confirm.mockRestore();
+});
+
 test("selection delete removes only checked places within the folder", async () => {
   let places=[{id:71,name:'서울 장소',placeCategory:'LANDMARK',placeCategoryLabel:'명소'}];
   api.get.mockImplementation(async url=>({data:url==='/api/folders'?[{id:1,name:'폴더 A',count:1}]:url.includes('/engagement')?[{placeId:71,likeCount:2,reviewCount:1}]:places}));
   api.delete.mockImplementation(async()=>{places=[];return{data:{}};});
   const confirm=jest.spyOn(window,'confirm').mockReturnValue(true);
   setup(<SavedPlaces />, '/saved-places?folderId=1');
-  expect(await screen.findByRole('button',{name:/정렬 기본순/})).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button',{name:'선택 삭제'}));
+  expect(await screen.findByRole('button',{name:'기본순 정렬, 누르면 좋아요순'})).toBeInTheDocument();
+  expect(screen.getByRole('button',{name:'+ 새 장소 추가'})).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'장소 삭제 선택'}));
+  expect(document.querySelector('.v14-saved-card-shell.is-selecting')).not.toBeNull();
   fireEvent.click(screen.getByRole('checkbox',{name:'서울 장소 선택'}));
   fireEvent.click(screen.getByRole('button',{name:'선택한 장소 삭제 (1)'}));
   await waitFor(()=>expect(api.delete).toHaveBeenCalledWith('/api/folders/1/places/71'));
