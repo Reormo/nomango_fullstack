@@ -6,7 +6,7 @@ import "./PlaceExploreCard.css";
 
 // Shared card: the same places and actions look the same in search and destination explore.
 // Action buttons stay separate from the detail action for keyboard and pointer users.
-export default function PlaceExploreCard({ place, saving, onDetail, onSchedule, likeCount }) {
+export default function PlaceExploreCard({ place, saving, onDetail, onSchedule, likeCount, confirmFavoriteRemoval = false }) {
   const folderBlocked = saving.blocked ||
     (saving.folders.account !== "anonymous" && saving.folders.status === "loading");
   return <article className="destination-place-card place-explore-card">
@@ -17,7 +17,7 @@ export default function PlaceExploreCard({ place, saving, onDetail, onSchedule, 
       <div className="destination-place-topline place-explore-topline">
         <span className="destination-place-kind">{place.region || "지역 미제공"} · {place.placeCategoryLabel || getPlaceCategoryLabel(place.placeCategory)}</span>
         <div className="place-explore-favorite-stack">
-          <FavoriteHeart place={place} saving={saving} />
+          <FavoriteHeart place={place} saving={saving} confirmUnlike={confirmFavoriteRemoval} />
           {Number.isSafeInteger(likeCount) && likeCount >= 0 &&
             <span className="place-explore-like-count" aria-label={`${place.name} 좋아요 ${likeCount}개`}>
               {likeCount.toLocaleString("ko-KR")}
