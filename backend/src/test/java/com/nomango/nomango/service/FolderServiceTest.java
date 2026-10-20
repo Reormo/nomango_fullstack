@@ -143,4 +143,26 @@ class FolderServiceTest {
         verifyNoInteractions(userRepository);
         verify(folderRepository, never()).save(any());
     }
+
+    @Test
+    void owner_can_rename_only_normal_folder() {
+        when(folderRepository.findById(1L)).thenReturn(Optional.of(folder));
+        folderService.renameFolder("owner@example.com", 1L, " 새 폴더 이름 ");
+        assertEquals("새 폴더 이름", folder.getName());
+        verify(folderRepository, never()).delete(any());
+    }
+
+    @Test
+    void renamed_folder_is_protected_by_same_owner_and_system_rules_as_delete() {
+        Folder favorite = new Folder("좋아하는 장소", owner, FolderSystemType.FAVORITES);
+        when(folderRepository.findById(1L)).thenReturn(Optional.of(favorite));
+        assertThrows(IllegalArgumentException.class,
+                () -> folderService.renameFolder("owner@example.com", 1L, "변경"));
+        assertEquals("좋아하는 장소", favorite.getName());
+        assertThrows(AccessDeniedException.class,
+                () -> folderService.renameFolder("intruder@example.com", 1L, "침입자"));
+        assertThrows(IllegalArgumentException.class,
+                () -> folderService.renameFolder("owner@example.com", 1L, " "));
+    }
+
 }
