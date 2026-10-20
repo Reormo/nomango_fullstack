@@ -125,11 +125,14 @@ export default function TripDetailPage() {
   }, [id, account]);
 
   const goNextStage = (kind, day) => {
-    setNotice(kind === "map"
-      ? "지도 전용 화면은 다음 단계에서 연결할 예정이에요."
-      : day ? day + "일차 장소 추가는 일정 편집 페이지에서 연결할 예정이에요."
-        : "일정 편집 페이지는 다음 단계에서 연결할 예정이에요.");
+    if (kind === "map") {
+      setNotice("지도 전용 화면은 다음 단계에서 연결할 예정이에요.");
+      return;
+    }
+    const chosen = day || (view === "tabs" ? activeIndex + 1 : 1);
+    navigate("/route-edit?id=" + encodeURIComponent(id) + "&day=" + chosen);
   };
+
   const startTitleEdit = () => {
     if (titleSaving || result.status !== "success") return;
     setTitleDraft(result.trip.title);
