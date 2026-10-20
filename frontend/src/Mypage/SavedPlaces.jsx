@@ -8,6 +8,11 @@ import useSessionKey from "../utils/useSessionKey";
 import { getAuthSnapshot } from "../utils/authState";
 import InputDialog from "../components/InputDialog";
 import useMutationTask from "../utils/useMutationTask";
+import usePlaceSaving from "../utils/usePlaceSaving";
+import PlaceSavingFeedback, { PlaceSaveModal } from "../components/PlaceSavingFeedback";
+import PlaceExploreCard from "../components/PlaceExploreCard";
+import { getPlaceEngagementApi } from "../api/placeEngagementApi";
+import { getPlaceCategoryLabel } from "../utils/placeCategory";
 
 import folderFilledIcon from "../img/파랑색폴더.png";
 
@@ -145,7 +150,12 @@ function SavedPlacesContent() {
   const [searchParams, setSearchParams] = useSearchParams();
   const folderIdFromUrl = searchParams.get("folderId");
 
-  const [activeSort, setActiveSort] = useState("전체보기");
+  const [activeSort, setActiveSort] = useState("기본순");
+  const [term, setTerm] = useState("");
+  const [category, setCategory] = useState("ALL");
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const saving = usePlaceSaving();
   const { syncSavedPlaces } = useSavedPlaces();
   const counts = useRef({ account, folders: [] });
   if (counts.current.account !== account) counts.current = { account, folders: [] };
@@ -170,13 +180,42 @@ function SavedPlacesContent() {
   const [validation, setValidation] = useState("");
   const createTask = useMutationTask(account + ":create-folder");
   const removeTask = useMutationTask(account + ":remove:" + folderIdFromUrl);
+  const deleteFolderTask = useMutationTask(account + ":delete-folder");
+  const bulkTask = useMutationTask(account + ":bulk-remove:" + folderIdFromUrl);
   const currentFolder = useRef(folderIdFromUrl); currentFolder.current = folderIdFromUrl;
   const loadFolders = async () => { const next = await foldersQuery.read(); if (!next) throw new Error("폴더 목록 확인 실패"); return next; };
-  const totalSavedCount = foldersQuery.data && folders.every(folder => folder.count !== null && !folder.countUnknown) ? folders.reduce((sum, folder) => sum + folder.count, 0) : null;
-  const sortedFolders = useMemo(() => sortByTab(folders, activeSort, folder => folder.title), [folders, activeSort]);
-  const sortedOpenedFolderPlaces = useMemo(() => sortByTab(openedFolderPlaces, activeSort, place => place.title), [openedFolderPlaces, activeSort]);
-  const openFolder = folder => { if (folder?.id) { setActiveSort("전체보기"); setSearchParams({ folderId: String(folder.id) }); } };
-  const handleCloseFolder = () => { setActiveSort("전체보기"); setSearchParams({}); };
+  const sortedFolders = useMemo(() => [...folders].sort((a,b) => a.name.localeCompare(b.name, "ko")), [folders]);
+  const placeIds = openedFolderPlaces.map(place => place.placeId);
+  const engagementKey = placeIds.join(",");
+  const engagementQuery = useReadQuery(account + ":folder-engagement:" + folderIdFromUrl + ":" + engagementKey,
+    signal => getPlaceEngagementApi(placeIds, { signal }),
+    Boolean(folderIdFromUrl) && placesQuery.status === "success" && placeIds.length > 0 && account !== "anonymous",
+    () => getAuthSnapshot().accountKey === account);
+  const countsById = useMemo(() => {
+    const counts = new Map();
+    (engagementQuery.data || []).forEach(row => counts.set(String(row.placeId), row));
+    return counts;
+  }, [engagementQuery.data]);
+  const matchingPlaces = useMemo(() => {
+    const q = term.trim().toLocaleLowerCase("ko");
+    const rows = openedFolderPlaces.filter(place =>
+      (category === "ALL" || place.placeCategory === category) &&
+      (!q || [place.name, place.address, place.region].some(value =>
+        String(value || "").toLocaleLowerCase("ko").includes(q))));
+    if (activeSort === "기본순" || engagementQuery.status !== "success") return rows;
+    const field = activeSort === "좋아요순" ? "likeCount" : "reviewCount";
+    return [...rows].sort((a,b) =>
+      (countsById.get(String(b.placeId))?.[field] ?? -1) -
+      (countsById.get(String(a.placeId))?.[field] ?? -1));
+  }, [openedFolderPlaces, category, term, activeSort, engagementQuery.status, countsById]);
+  const resetFolderView = () => {
+    setActiveSort("기본순"); setTerm(""); setCategory("ALL");
+    setSelectionMode(false); setSelectedIds([]);
+  };
+  const openFolder = folder => {
+    if (folder?.id) { resetFolderView(); setSearchParams({ folderId: String(folder.id) }); }
+  };
+  const handleCloseFolder = () => { resetFolderView(); setSearchParams({}); };
 
   const handleAddFolderClick = () => { createTask.reset(); setValidation(""); setCreateOpen(true); };
   const submitFolder = async () => {
@@ -221,6 +260,63 @@ function SavedPlacesContent() {
       refreshFailure: "장소는 제거됐지만 최신 목록을 불러오지 못했어요.",
     });
   };
+
+  const handleDeleteFolder = async (event, folder) => {
+    event.stopPropagation();
+    if (deleteFolderTask.blocked || folder.systemType === "FAVORITES") return;
+    if (!window.confirm(`"${folder.name}" 폴더와 그 안의 저장 기록을 삭제할까요?\n장소 자체는 삭제되지 않습니다.`)) return;
+    const deletedId = folder.id;
+    await deleteFolderTask.run(
+      () => api.delete(`${FOLDERS_API}/${encodeURIComponent(deletedId)}`),
+      async () => {
+        const next = await loadFolders();
+        if (getAuthSnapshot().accountKey !== account) throw new Error("계정 변경");
+        const snapshot = await readSavedFolderSnapshot();
+        syncSavedPlaces?.(snapshot.places, snapshot.complete);
+        return { confirmed: !next.some(item => String(item.id) === String(deletedId)) };
+      }, { failure:"폴더를 삭제하지 못했어요.",success:"폴더를 삭제했어요.",
+        refreshFailure:"삭제 요청 후 폴더 목록을 확인하지 못했어요." });
+  };
+  const toggleSelected = id => setSelectedIds(old =>
+    old.includes(id) ? old.filter(item => item !== id) : [...old, id]);
+  const handleBulkRemove = async () => {
+    if (bulkTask.blocked || !openedFolder || !selectedIds.length) return;
+    const folderId = openedFolder.id;
+    const targetIds = [...selectedIds];
+    if (!window.confirm(`선택한 ${targetIds.length}개 장소를 이 폴더에서 제거할까요?`)) return;
+    await bulkTask.run(async () => {
+      // Stop at first failure; never automatically resubmit uncertain DELETEs.
+      for (const id of targetIds) await api.delete(getFolderPlaceDeleteUrl(folderId, id));
+    }, async () => {
+      const places = await placesQuery.read();
+      if (!Array.isArray(places) || currentAccount.current !== account ||
+          String(currentFolder.current) !== String(folderId)) throw new Error("장소 목록 확인 실패");
+      await loadFolders();
+      const snapshot = await readSavedFolderSnapshot();
+      if (getAuthSnapshot().accountKey !== account) throw new Error("계정 변경");
+      syncSavedPlaces?.(snapshot.places, snapshot.complete);
+      const missing = targetIds.every(id => !places.some(place => String(place.placeId) === String(id)));
+      if (missing) { setSelectedIds([]); setSelectionMode(false); }
+      return { confirmed: missing };
+    }, {
+      failure:"선택 삭제가 중단됐어요. 이미 제거된 장소가 있을 수 있으므로 최신 목록을 확인해 주세요.",
+      success:"선택한 장소를 이 폴더에서 제거했어요.",
+      refreshFailure:"삭제 요청 후 최신 장소 목록을 확인하지 못했어요.",
+    });
+  };
+  const handleAddToSchedule = place => {
+    const routePlace = {
+      ...place, placeId: place.placeId || place.id,
+      sourceId: place.sourceId || `folder-${place.placeId || place.id}`,
+      title: place.name, desc: place.address || "", thumb: place.image || "",
+      latitude: place.latitude ?? null, longitude: place.longitude ?? null,
+    };
+    localStorage.setItem("routeSelectedPlace", JSON.stringify(routePlace));
+    localStorage.setItem("routeDraftPlaces", JSON.stringify([routePlace]));
+    navigate(`/route-create?placeId=${encodeURIComponent(routePlace.placeId)}`, {
+      state: { selectedPlace: routePlace, routePlaces: [routePlace] },
+    });
+  };
   const handleDiscoverPlacesClick = () => {
     if (!openedFolder?.id) return;
 
@@ -235,13 +331,12 @@ function SavedPlacesContent() {
         message={validation || createTask.message}
         closeLabel={createTask.status === "success" ? "닫기" : "취소"}
         onRetry={["refreshError", "unknown"].includes(createTask.status) ? createTask.retryRead : null} />
+      <PlaceSavingFeedback saving={saving} suppressFolderLoading />
+      <PlaceSaveModal saving={saving} />
 
       <header className="v14-saved-heading">
-        <span>나의 여행 기록</span>
-        <h1>{openedFolder ? openedFolder.title : "저장한 장소"}</h1>
-        <p>{openedFolder
-          ? (placesQuery.data ? `${openedFolderPlaces.length}개의 장소` : "장소를 확인하는 중이에요.")
-          : (totalSavedCount === null ? "저장한 장소를 확인하는 중이에요." : `저장한 장소 ${totalSavedCount}개`)}</p>
+        <h1>{openedFolder ? openedFolder.name : "저장한 장소"}</h1>
+        {openedFolder && <p>폴더에 저장한 장소를 확인하고 정리해 보세요.</p>}
       </header>
 
       {foldersQuery.status === "error" && <div className="v14-saved-notice" role="alert">
@@ -252,47 +347,71 @@ function SavedPlacesContent() {
         <p>일부 폴더의 장소 개수를 확인하지 못했어요.</p>
         <button type="button" onClick={foldersQuery.retry}>장소 개수 다시 확인</button>
       </div>}
+      {deleteFolderTask.message && <div className="v14-saved-notice" role="status">
+        {deleteFolderTask.message}
+        {["unknown","refreshError"].includes(deleteFolderTask.status) &&
+          <button type="button" onClick={deleteFolderTask.retryRead}>폴더 목록 다시 확인</button>}
+      </div>}
       {folderIdFromUrl && placesQuery.status === "error" && <div className="v14-saved-notice" role="alert">
         <p>이 폴더의 장소 목록을 불러오지 못했어요.</p>
         <button type="button" onClick={placesQuery.retry}>장소 목록 다시 불러오기</button>
       </div>}
-      {removeTask.message && <div className="v14-saved-notice" role="status">
-        <p>{removeTask.message}</p>
-        {["refreshError","unknown"].includes(removeTask.status) &&
-          <button type="button" onClick={removeTask.retryRead}>최신 목록 다시 확인</button>}
+      {bulkTask.message && <div className="v14-saved-notice" role="status">
+        {bulkTask.message}
+        {["unknown","refreshError"].includes(bulkTask.status) &&
+          <button type="button" onClick={bulkTask.retryRead}>최신 목록 다시 확인</button>}
       </div>}
 
       {openedFolder ? <>
         <button className="v14-saved-back" type="button" onClick={handleCloseFolder}>
           <BackIcon /> 폴더 목록
         </button>
+        <label className="v14-saved-search">
+          <span className="sr-only">저장한 장소 검색</span>
+          <input type="search" value={term} onChange={event=>setTerm(event.target.value)}
+            placeholder="이 폴더에서 장소 검색" aria-label="저장한 장소 검색" />
+        </label>
+        <div className="v14-saved-categories" role="group" aria-label="장소 분류">
+          {["ALL","LANDMARK","CULTURE","NATURE","FOOD","SHOPPING","EXPERIENCE","STAY"].map(code =>
+            <button key={code} type="button" className={category===code?"is-active":""}
+              aria-pressed={category===code} onClick={()=>setCategory(code)}>
+              {code==="ALL"?"전체":getPlaceCategoryLabel(code)}
+            </button>)}
+        </div>
+        <div className="v14-saved-toolbar">
+          <button type="button" onClick={() => setActiveSort(
+            old => old === "기본순" ? "좋아요순" : old === "좋아요순" ? "리뷰순" : "기본순"
+          )} disabled={openedFolderPlaces.length>0 && engagementQuery.status!=="success"}
+            aria-label={`정렬 ${activeSort}`}>정렬 · {activeSort} ↻</button>
+          <button type="button" disabled={bulkTask.blocked || removeTask.blocked}
+            onClick={()=>{setSelectionMode(old=>!old);setSelectedIds([]);}}>
+            {selectionMode?"선택 취소":"선택 삭제"}</button>
+        </div>
+        {engagementQuery.status === "error" && <div className="v14-saved-notice" role="alert">
+          좋아요·리뷰 정렬 정보를 불러오지 못했어요.
+          <button type="button" onClick={engagementQuery.retry}>다시 조회</button>
+        </div>}
         {isLoadingPlaces && <p role="status" className="v14-saved-loading">장소를 불러오는 중...</p>}
-        {placesQuery.status === "success" && sortedOpenedFolderPlaces.length === 0 &&
-          <p className="v14-saved-empty">이 폴더에 저장된 장소가 없습니다.</p>}
+        {placesQuery.status==="success" && matchingPlaces.length===0 &&
+          <p className="v14-saved-empty">조건에 맞는 저장 장소가 없어요.</p>}
         <ul className="v14-saved-items">
-          {sortedOpenedFolderPlaces.map(place => <li key={place.id}>
-            <article className="v14-saved-place" role="button" tabIndex={0}
-              aria-label={`${place.title} 상세 보기`}
-              onClick={() => handlePlaceClick(place)}
-              onKeyDown={event => {
-                if (event.target === event.currentTarget && ["Enter"," "].includes(event.key)) {
-                  event.preventDefault(); handlePlaceClick(place);
-                }
-              }}>
-              <span className="place-photo-frame v14-saved-photo">
-                <PlacePhoto place={place} src={place.image} alt={place.title} className="place-photo-frame-image" />
-              </span>
-              <span className="v14-saved-place-content">
-                <small>{place.placeCategoryLabel}</small>
-                <strong>{place.title}</strong>
-                <span>{place.address}</span>
-                {place.rating !== null && <span className="v14-saved-rating">★ {place.rating}</span>}
-              </span>
-              <button type="button" className="v14-saved-remove" aria-label="장소 삭제"
-                disabled={removeTask.blocked} onClick={event => handlePlaceMoreClick(event,place)}>삭제</button>
-            </article>
+          {matchingPlaces.map(place=><li key={place.id} className={selectionMode?"v14-saved-select-row":""}>
+            {selectionMode ? <label className="v14-saved-select">
+              <input type="checkbox" aria-label={`${place.name} 선택`}
+                checked={selectedIds.includes(place.placeId)}
+                onChange={()=>toggleSelected(place.placeId)} />
+              <span>{place.name}</span>
+            </label> : <PlaceExploreCard place={place} saving={saving}
+              onDetail={handlePlaceClick} onSchedule={handleAddToSchedule}
+              likeCount={engagementQuery.status==="success"
+                ? countsById.get(String(place.placeId))?.likeCount : undefined} />}
           </li>)}
         </ul>
+        {selectionMode && <div className="v14-saved-bulkbar">
+          <span>{selectedIds.length}개 선택됨</span>
+          <button type="button" disabled={!selectedIds.length || bulkTask.blocked}
+            onClick={handleBulkRemove}>선택한 장소 삭제 ({selectedIds.length})</button>
+        </div>}
         <button type="button" className="v14-saved-add" onClick={handleDiscoverPlacesClick}>
           + 이 폴더에 새 장소 추가
         </button>
@@ -300,20 +419,24 @@ function SavedPlacesContent() {
         <button type="button" className="v14-saved-add" onClick={handleAddFolderClick}>+ 새 폴더 만들기</button>
         {isLoadingFolders && <p role="status" className="v14-saved-loading">폴더를 불러오는 중...</p>}
         <ul className="v14-saved-folders">
-          {sortedFolders.map(folder => <li key={folder.id}>
-            <button type="button" className="v14-saved-folder" onClick={() => openFolder(folder)}>
+          {sortedFolders.map(folder => <li key={folder.id} className="v14-saved-folder-row">
+            <button type="button" className="v14-saved-folder" onClick={()=>openFolder(folder)}>
               <span className="v14-saved-folder-icon" aria-hidden="true">
                 <img src={folder.icon} alt="" />
               </span>
               <span className="v14-saved-folder-copy">
                 <strong>{folder.title}</strong>
-                <small>{folder.countUnknown || folder.count === null ? "개수 미확인" : `${folder.count} 장소`}</small>
+                <small>{folder.countUnknown || folder.count===null ? "개수 미확인" : `${folder.count} 장소`}</small>
               </span>
               <span aria-hidden="true" className="v14-saved-arrow">›</span>
             </button>
+            {folder.systemType!=="FAVORITES" &&
+              <button type="button" className="v14-saved-delete-folder"
+                aria-label={`${folder.name} 폴더 삭제`} disabled={deleteFolderTask.blocked}
+                onClick={event=>handleDeleteFolder(event,folder)}>삭제</button>}
           </li>)}
         </ul>
-        {foldersQuery.status === "success" && sortedFolders.length === 0 &&
+        {foldersQuery.status==="success" && sortedFolders.length===0 &&
           <p className="v14-saved-empty">아직 생성된 폴더가 없습니다.</p>}
       </>}
     </main>

@@ -231,3 +231,9 @@
 - Inquiry: requested write action is now near top of existing inquiry list, modest outlined styling, no pictogram; existing inquiry data/actions untouched.
 - Next: saved-folder filters, selection deletion, safe owned-folder delete; review visibility requires live authentication and API response diagnostics. No signup/OAuth schema or policy changes.
 - Source-only GitHub implementation; Jest/Gradle/build/runtime/browser NOT_RUN.
+  
+### V14-B saved-folder filtering, selection removal and folder deletion (2026-10-20)
+- SavedPlaces folder screen now uses shared PlaceExploreCard with real place data; in-folder search, seven category chips plus All, cyclic default->likes->reviews sorting using validated /api/places/engagement counts, and explicit multi-checkbox selection removal. Unverified engagement never substitutes fake zero and disables count-based sorting; requery available.
+- Folder list now supports removing user-owned normal folders only, with confirmation; backend DELETE /api/folders/{folderId} checks ownership and rejects system FAVORITES. Cascade on Folder.savedPlaces removes memberships but not shared Place objects. No production deletion was executed.
+- Mutation status after uncertain write or unverified response blocks repeated writes; read-back and retries remain separate. Bulk removal may partially apply before a failed request; message makes that explicit and does not automatically repeat.
+- Updated regression test sources; backend Jest/Gradle/build/browser/API NOT_RUN. User to review V14-B functionality after pull.

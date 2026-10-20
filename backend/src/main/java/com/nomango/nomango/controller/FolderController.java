@@ -53,6 +53,15 @@ public class FolderController {
         return ResponseEntity.ok("장소 삭제 완료");
     }
 
+    @DeleteMapping("/{folderId}")
+    public ResponseEntity<String> deleteFolder(
+            @AuthenticationPrincipal String email,
+            @PathVariable Long folderId
+    ) {
+        folderService.deleteFolder(email, folderId);
+        return ResponseEntity.ok("폴더 삭제 완료");
+    }
+
     @GetMapping("/{folderId}/places")
     public ResponseEntity<List<PlaceResponseDto>> getPlaces(
             @AuthenticationPrincipal String email,

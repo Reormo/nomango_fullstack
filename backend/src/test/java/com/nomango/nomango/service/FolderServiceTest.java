@@ -110,6 +110,30 @@ class FolderServiceTest {
     }
 
     @Test
+    void user_can_delete_their_own_normal_folder_only() {
+        when(folderRepository.findById(1L)).thenReturn(Optional.of(folder));
+        folderService.deleteFolder("owner@example.com", 1L);
+        verify(folderRepository).delete(folder);
+    }
+
+    @Test
+    void another_user_cannot_delete_the_folder() {
+        when(folderRepository.findById(1L)).thenReturn(Optional.of(folder));
+        assertThrows(AccessDeniedException.class,
+                () -> folderService.deleteFolder("stranger@example.com", 1L));
+        verify(folderRepository, never()).delete(any());
+    }
+
+    @Test
+    void system_favorites_folder_cannot_be_deleted() {
+        Folder favorite = new Folder("좋아하는 장소", owner, FolderSystemType.FAVORITES);
+        when(folderRepository.findById(1L)).thenReturn(Optional.of(favorite));
+        assertThrows(IllegalArgumentException.class,
+                () -> folderService.deleteFolder("owner@example.com", 1L));
+        verify(folderRepository, never()).delete(any());
+    }
+
+    @Test
     void 빈_폴더_이름은_생성할_수_없다() {
         assertThrows(
                 IllegalArgumentException.class,

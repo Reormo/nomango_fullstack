@@ -45,6 +45,16 @@ public class FolderService {
         savedPlaceRepository.insertIfAbsent(folderId, placeId);
     }
 
+    public void deleteFolder(String email, Long folderId) {
+        Folder folder = getOwnedFolder(folderId, email);
+        if (folder.getSystemType() != null) {
+            throw new IllegalArgumentException("기본 좋아요 폴더는 삭제할 수 없습니다.");
+        }
+        // Folder.savedPlaces is cascade=ALL. Removing one user-owned folder
+        // removes its membership rows only, never the shared Place records.
+        folderRepository.delete(folder);
+    }
+
     public void deleteSavedPlace(String email, Long folderId, Long placeId) {
         getOwnedFolder(folderId, email);
 

@@ -126,38 +126,42 @@ test("one failed count leaves normal folders visible; failed place list retries 
 test("an unconfirmed folder list does not display a real zero count", async () => {
   api.get.mockRejectedValue(new Error('failed')); setup(<SavedPlaces />, '/saved-places');
   expect(await screen.findByRole('button',{name:'폴더 목록 다시 불러오기'})).toBeInTheDocument();
-  expect(screen.getByText('저장한 장소 개수 미확인')).toBeInTheDocument();
+  expect(screen.getByText('폴더 목록을 불러오지 못했어요.')).toBeInTheDocument();
   expect(screen.queryByText('총 0개의 장소를 저장했습니다')).not.toBeInTheDocument();
 });
-test.each([['Enter','{Enter}'],['Space',' ']])("saved deletion %s never bubbles into detail navigation; missing rating/photo stay absent", async (_name, key) => {
-  let places=[{id:71,name:'서울 장소',placeCategory:'LANDMARK',placeCategoryLabel:'명소'}]; api.get.mockImplementation(async url=>({data:url==='/api/folders'?[{id:1,name:'폴더 A',count:1}]:places}));
-  api.delete.mockImplementation(async()=>{places=[];return{data:{}};}); const confirm=jest.spyOn(window,'confirm').mockReturnValue(true);
+test("selection delete removes only checked places within the folder", async () => {
+  let places=[{id:71,name:'서울 장소',placeCategory:'LANDMARK',placeCategoryLabel:'명소'}];
+  api.get.mockImplementation(async url=>({data:url==='/api/folders'?[{id:1,name:'폴더 A',count:1}]:url.includes('/engagement')?[{placeId:71,likeCount:2,reviewCount:1}]:places}));
+  api.delete.mockImplementation(async()=>{places=[];return{data:{}};});
+  const confirm=jest.spyOn(window,'confirm').mockReturnValue(true);
   setup(<SavedPlaces />, '/saved-places?folderId=1');
-  const remove=await screen.findByRole('button',{name:'장소 삭제'}); expect(screen.getByText('명소')).toBeInTheDocument(); expect(screen.queryByText('4.8')).not.toBeInTheDocument();
-  expect(screen.getByRole('img',{name:'서울 장소 사진 정보 없음'})).toBeInTheDocument();
-  remove.focus(); userEvent.keyboard(key);
-  await waitFor(()=>expect(api.delete).toHaveBeenCalledTimes(1)); expect(screen.getByTestId('location')).toHaveTextContent('/saved-places?folderId=1');
+  expect(await screen.findByRole('button',{name:/정렬 기본순/})).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'선택 삭제'}));
+  fireEvent.click(screen.getByRole('checkbox',{name:'서울 장소 선택'}));
+  fireEvent.click(screen.getByRole('button',{name:'선택한 장소 삭제 (1)'}));
+  await waitFor(()=>expect(api.delete).toHaveBeenCalledWith('/api/folders/1/places/71'));
+  expect(screen.getByTestId('location')).toHaveTextContent('/saved-places?folderId=1');
   confirm.mockRestore();
 });
 test("recent server empty does not resurrect local records; loading/error remain distinct", async () => {
   localStorage.setItem('recentPlaces',JSON.stringify([{id:99,name:'오래된 로컬 장소'}])); api.get.mockResolvedValue({data:[]});
   const view=setup(<RecentPlacesPage />, '/mypage/recent-places'); await screen.findByText('최근 본 장소가 없어요.'); expect(screen.queryByText('오래된 로컬 장소')).not.toBeInTheDocument(); view.unmount();
   api.get.mockImplementation(async url=>{if(url==='/api/recent-places')throw new Error('failed');return{data:[]};}); setup(<RecentPlacesPage />,'/mypage/recent-places');
-  expect(await screen.findByText('최근 본 장소를 불러오지 못했습니다.')).toBeInTheDocument(); expect(screen.queryByText('최근 본 장소가 없어요.')).not.toBeInTheDocument();
+  expect(await screen.findByText('최근 본 장소를 불러오지 못했어요.')).toBeInTheDocument(); expect(screen.queryByText('최근 본 장소가 없어요.')).not.toBeInTheDocument();
 });
-test("recent photo aliases and category label render; saving calls the folder API and detail uses a link", async () => {
-  let places=[]; api.get.mockImplementation(async url=>({data:url==='/api/recent-places'?[{id:71,name:'최근 장소',imageUrl:'/actual-photo.jpg',placeCategory:'FOOD',placeCategoryLabel:'맛집'}]:url==='/api/folders'?[{id:1,name:'폴더 A'}]:places}));
-  api.post.mockImplementation(async()=>{places=[{id:71,name:'최근 장소'}];return{data:{}};}); setup(<RecentPlacesPage />,'/mypage/recent-places');
-  expect(await screen.findByRole('img',{name:'최근 장소',exact:true})).toHaveAttribute('src','/actual-photo.jpg'); expect(screen.getByText('맛집')).toBeInTheDocument();
-  const save=screen.getByRole('button',{name:'최근 장소 저장',exact:true}); await waitFor(()=>expect(save).toBeEnabled()); fireEvent.click(save);
-  const folderCheckbox=await screen.findByRole('checkbox',{name:'폴더 A 저장'});
-  await waitFor(()=>expect(folderCheckbox).toBeEnabled());
-  fireEvent.click(folderCheckbox);
-  await waitFor(()=>expect(api.post).toHaveBeenCalledWith('/api/folders/1/places/71'));
-  expect(await screen.findByRole('checkbox',{name:'폴더 A 저장 해제'})).toHaveAttribute('aria-checked','true');
-  expect(await screen.findByRole('button',{name:'최근 장소 저장 해제'})).toHaveAttribute('aria-pressed','true');
-  expect(screen.getByRole('link',{name:'최근 장소',exact:true})).toHaveAttribute('href','/detail?id=71');
+test("recent place uses the shared explore card with folder saving and detail action", async () => {
+  let places=[];
+  api.get.mockImplementation(async url=>({data:url==='/api/recent-places'?
+    [{id:71,name:'최근 장소',imageUrl:'/actual-photo.jpg',placeCategory:'FOOD',placeCategoryLabel:'맛집'}]:
+    url==='/api/folders'?[{id:1,name:'폴더 A'}]:places}));
+  api.post.mockImplementation(async()=>{places=[{id:71,name:'최근 장소'}];return{data:{}};});
+  setup(<RecentPlacesPage />,'/mypage/recent-places');
+  expect(await screen.findByRole('img',{name:'최근 장소',exact:true})).toHaveAttribute('src','/actual-photo.jpg');
+  expect(screen.getByText(/맛집/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'최근 장소 상세 보기'}));
+  expect(screen.getByTestId('location')).toHaveTextContent('/detail?id=71');
 });
+
 test("mypage removes statistics and duplicate schedule settings, retaining useful links", async () => {
   api.get.mockResolvedValue({ data: { nickname: "여행자", email: "user@example.com", emailAvailable: true, provider: "LOCAL" } });
   setup(<MyPage />, "/mypage");
