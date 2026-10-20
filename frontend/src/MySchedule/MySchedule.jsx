@@ -4,65 +4,10 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom";
 import "./MySchedule.css";
 import { getTripsApi } from "../api/tripApi";
-import useSessionKey from "../utils/useSessionKey"; import { getAuthSnapshot } from "../utils/authState"; import PlacePhoto from "../components/PlacePhoto";
-
-
-
-
-
-
-const ChevronRightIcon = () => (
-  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-    <path
-      d="M9 6L15 12L9 18"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.4"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
-
-const PlusCircleIcon = () => (
-  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-    <circle
-      cx="12"
-      cy="12"
-      r="10"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-    />
-    <path
-      d="M12 8V16M8 12H16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-    />
-  </svg>
-);
-
-const PinIcon = () => (
-  <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-    <path
-      d="M12 20C12 20 6.5 14.9 6.5 10.9C6.5 7.7 9.1 5 12.2 5C15.4 5 18 7.7 18 10.9C18 14.9 12.5 20 12.5 20H12Z"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinejoin="round"
-    />
-    <circle
-      cx="12.2"
-      cy="10.8"
-      r="2"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-    />
-  </svg>
-);
+import useSessionKey from "../utils/useSessionKey";
+import { getAuthSnapshot } from "../utils/authState";
+import useHiddenTripList from "../utils/useHiddenTripList";
+import TripListCard from "../components/TripListCard";
 
 const isValidDate = (date) =>
   date instanceof Date && !Number.isNaN(date.getTime());
@@ -242,6 +187,7 @@ const getScheduleDday = (schedule) => {
     normalizeDateOnly(dates[dates.length - 1])?.getTime() || firstDate;
 
   if (today > lastDate) return "완료";
+  if (today >= firstDate) return "여행 중";
 
   const diff = Math.ceil((firstDate - today) / (1000 * 60 * 60 * 24));
 
@@ -338,14 +284,16 @@ function MySchedule() {
   const navigate = useNavigate();
   const account = useSessionKey();
   const currentAccount = useRef(account); currentAccount.current = account;
+  const hidden = useHiddenTripList(account);
 
-  const [activeTab, setActiveTab] = useState("upcoming");
   const [scheduleList, setScheduleList] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
-
+  const [notice, setNotice] = useState("");
+  const [showHidden, setShowHidden] = useState(false);
   const requestRef = useRef(null);
   const mountedRef = useRef(false);
+
   const loadSchedules = useCallback(async () => {
     if (requestRef.current) return;
     const request = new AbortController();
@@ -353,218 +301,152 @@ function MySchedule() {
     try {
       setIsLoading(true);
       setErrorMessage("");
-
       const serverTrips = await getTripsApi({ signal: request.signal });
-      if (!mountedRef.current || request.signal.aborted || getAuthSnapshot().accountKey !== account || currentAccount.current !== account || requestRef.current !== request) return;
+      if (!mountedRef.current || request.signal.aborted ||
+          getAuthSnapshot().accountKey !== account || currentAccount.current !== account ||
+          requestRef.current !== request) return;
       const scheduleMap = new Map();
-
-      serverTrips
-        .map((trip) => convertScheduleToCard(trip, "server"))
-        .filter(Boolean)
-        .forEach((card) => {
-          scheduleMap.set(String(card.routeId || card.id), card);
-        });
-
-      setScheduleList(
-        [...scheduleMap.values()].sort((a, b) => b.startTime - a.startTime),
-      );
+      serverTrips.map(trip => convertScheduleToCard(trip, "server")).filter(Boolean)
+        .forEach(card => scheduleMap.set(String(card.routeId || card.id), card));
+      setScheduleList([...scheduleMap.values()]);
     } catch (error) {
-      if (!mountedRef.current || request.signal.aborted || error.code === "ERR_CANCELED" || getAuthSnapshot().accountKey !== account || currentAccount.current !== account || requestRef.current !== request) return;
+      if (!mountedRef.current || request.signal.aborted || error?.code === "ERR_CANCELED" ||
+          getAuthSnapshot().accountKey !== account || currentAccount.current !== account ||
+          requestRef.current !== request) return;
       logSafeApiError(error, "MySchedule.jsx");
-
-
       if (error.message?.includes("Network Error")) {
         setErrorMessage("네트워크 연결을 확인한 뒤 다시 시도해주세요.");
-        return;
+      } else if (error.response?.status === 401 || error.response?.status === 403) {
+        setErrorMessage("로그인 정보가 만료되었거나 권한이 없습니다. 다시 로그인해주세요.");
+      } else {
+        setErrorMessage(getErrorMessage(error,
+          "저장된 일정을 불러오지 못했습니다. 잠시 후 다시 시도해주세요."));
       }
-
-      if (error.response?.status === 401 || error.response?.status === 403) {
-        setErrorMessage(
-          "로그인 정보가 만료되었거나 권한이 없습니다. 다시 로그인해주세요.",
-        );
-        return;
-      }
-
-      setErrorMessage(
-        getErrorMessage(
-          error,
-          "저장된 일정을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.",
-        ),
-      );
     } finally {
       if (requestRef.current === request) requestRef.current = null;
-      if (mountedRef.current && !request.signal.aborted && getAuthSnapshot().accountKey === account && currentAccount.current === account) setIsLoading(false);
+      if (mountedRef.current && !request.signal.aborted &&
+          getAuthSnapshot().accountKey === account && currentAccount.current === account) setIsLoading(false);
     }
   }, [account]);
 
   useEffect(() => {
-    setScheduleList([]); setErrorMessage("");
+    setScheduleList([]); setErrorMessage(""); setNotice("");
     mountedRef.current = true;
-    loadSchedules();
-    return () => { mountedRef.current = false; requestRef.current?.abort(); requestRef.current = null; };
+    void loadSchedules();
+    return () => {
+      mountedRef.current = false;
+      requestRef.current?.abort();
+      requestRef.current = null;
+    };
   }, [loadSchedules]);
 
   useEffect(() => {
-    const handleRefreshSchedules = () => {
-      loadSchedules();
-    };
-
-    window.addEventListener("focus", handleRefreshSchedules);
-
-    return () => {
-      window.removeEventListener("focus", handleRefreshSchedules);
-    };
+    const handleFocus = () => { void loadSchedules(); };
+    window.addEventListener("focus", handleFocus);
+    return () => window.removeEventListener("focus", handleFocus);
   }, [loadSchedules]);
 
-  const { upcomingScheduleList, pastScheduleList, undatedScheduleList } = useMemo(() => {
+  const { currentTrips, futureTrips, undatedTrips, hiddenCurrentTrips } = useMemo(() => {
     const today = normalizeDateOnly(new Date())?.getTime() || 0;
-
-    const upcoming = [];
-    const past = [];
-    const undated = [];
-
-    scheduleList.forEach((schedule) => {
-      if (!schedule.startTime || !schedule.endTime) {
-        undated.push(schedule);
-      } else if (schedule.endTime >= today) {
-        upcoming.push(schedule);
-      } else {
-        past.push(schedule);
-      }
+    const active = [], future = [], undated = [], concealed = [];
+    scheduleList.forEach(trip => {
+      if (trip.endTime && trip.endTime < today) return;
+      if (hidden.hiddenIds.includes(String(trip.id))) { concealed.push(trip); return; }
+      if (!trip.startTime || !trip.endTime) { undated.push(trip); return; }
+      if (trip.startTime <= today) active.push(trip);
+      else future.push(trip);
     });
+    active.sort((a,b) => a.endTime - b.endTime || a.id.localeCompare(b.id));
+    future.sort((a,b) => a.startTime - b.startTime || a.id.localeCompare(b.id));
+    concealed.sort((a,b) => a.startTime - b.startTime);
+    return { currentTrips: active, futureTrips: future, undatedTrips: undated,
+      hiddenCurrentTrips: concealed };
+  }, [scheduleList, hidden.hiddenIds]);
 
-    upcoming.sort((a, b) => a.startTime - b.startTime);
-    past.sort((a, b) => b.endTime - a.endTime);
-
-    return {
-      upcomingScheduleList: upcoming,
-      pastScheduleList: past,
-      undatedScheduleList: undated,
-    };
-  }, [scheduleList]);
-
-  const currentList =
-    activeTab === "upcoming" ? upcomingScheduleList : activeTab === "past" ? pastScheduleList : undatedScheduleList;
-
-  const handleOpenSchedule = (schedule) => {
-    const routeId = schedule.routeId || schedule.id;
-
-    navigate(`/route-result?id=${encodeURIComponent(routeId)}`, {
-      state: {
-        routeId,
-        tripId: routeId,
-        scheduleId: schedule.id,
-        savedRoute: schedule.route,
-      },
+  const featured = currentTrips[0] || futureTrips[0] || null;
+  const rest = [...currentTrips, ...futureTrips].filter(trip => trip.id !== featured?.id);
+  const openTrip = trip => {
+    const routeId = trip.routeId || trip.id;
+    navigate("/route-result?id=" + encodeURIComponent(routeId), {
+      state: { routeId, tripId: routeId, scheduleId: trip.id, savedRoute: trip.route },
     });
   };
-
-  const handleCreateSchedule = () => {
-    navigate("/route-create");
+  const hideTrip = trip => {
+    if (!window.confirm("'" + trip.title + "' 일정을 목록에서 삭제할까요?\n실제 여행 데이터는 삭제되지 않으며, 이 브라우저의 목록에서만 숨겨집니다.")) return;
+    setNotice(hidden.hide(trip.id) ? "목록에서 숨겼어요. 아래에서 다시 표시할 수 있어요."
+      : "목록을 변경하지 못했어요. 브라우저 저장 공간을 확인해 주세요.");
+  };
+  const restoreTrip = trip => {
+    setNotice(hidden.restore(trip.id) ? "일정을 목록에 다시 표시했어요."
+      : "일정을 다시 표시하지 못했어요.");
   };
 
-  return (
-    <div className="my-schedule-page">
-      <div className="my-schedule-tabs">
-        <button
-          type="button"
-          className={`my-schedule-tab ${
-            activeTab === "upcoming" ? "active" : ""
-          }`}
-          aria-pressed={activeTab === "upcoming"} onClick={() => setActiveTab("upcoming")}
-        >
-          다가오는 일정
-        </button>
-
-        <button
-          type="button"
-          className={`my-schedule-tab ${activeTab === "past" ? "active" : ""}`}
-          aria-pressed={activeTab === "past"} onClick={() => setActiveTab("past")}
-        >
-          지난 일정
-        </button>
-        {undatedScheduleList.length > 0 && <button type="button" className={`my-schedule-tab ${activeTab === "undated" ? "active" : ""}`} aria-pressed={activeTab === "undated"} onClick={() => setActiveTab("undated")}>날짜 미정</button>}
+  return <main className="my-schedule-page">
+    <header className="v15-schedule-heading">
+      <div><p className="v15-schedule-eyebrow">MY TRIPS</p>
+        <h1>내 여행 일정</h1>
+        <p>준비 중인 여행을 한눈에 확인하세요.</p>
       </div>
+      <button type="button" className="v15-schedule-create" aria-label="새 일정 만들기"
+        title="새 일정 만들기" onClick={() => navigate("/route-create")}>＋</button>
+    </header>
 
-      <div className="my-schedule-content">
-        <button
-          type="button"
-          className="my-schedule-create-btn"
-          onClick={handleCreateSchedule}
-        >
-          <PlusCircleIcon />
-          <span>새 일정 만들기</span>
-        </button>
+    {errorMessage && <div className="v15-schedule-notice" role="alert">
+      <p>{errorMessage}{scheduleList.length > 0 ? " 마지막으로 확인한 일정을 표시합니다." : ""}</p>
+      <button type="button" onClick={loadSchedules} disabled={isLoading}>다시 불러오기</button>
+    </div>}
+    {notice && <p className="v15-schedule-notice" role="status">{notice}</p>}
+    {isLoading && <p className="v15-schedule-substatus" role="status">
+      {scheduleList.length ? "일정을 갱신하는 중..." : "저장된 일정을 불러오는 중입니다."}
+    </p>}
 
-        <div className="my-schedule-section-header">
-          <h2>
-            {activeTab === "upcoming" ? "다가오는 일정" : activeTab === "past" ? "지난 일정" : "날짜 미정"}
-            <span>{scheduleList.length || (!isLoading && !errorMessage) ? currentList.length : "—"}</span>
-          </h2>
-        </div>
+    {featured && <section className="v15-schedule-featured" aria-label="가장 가까운 여행">
+      <div className="v15-schedule-section-title"><h2>가장 가까운 여행</h2></div>
+      <TripListCard trip={featured} featured onOpen={openTrip} onHide={hideTrip} />
+    </section>}
 
-        {errorMessage && <div className="my-schedule-empty">
-          <p role="alert">{errorMessage}{scheduleList.length > 0 && " 마지막으로 확인한 일정을 표시합니다."}</p>
-          <button type="button" onClick={loadSchedules} disabled={isLoading}>다시 불러오기</button>
-        </div>}
-        {isLoading && scheduleList.length > 0 && <p role="status">저장된 일정을 갱신하는 중입니다.</p>}
-        {isLoading && scheduleList.length === 0 ? (
-          <div className="my-schedule-empty">
-            <p>저장된 일정을 불러오는 중입니다.</p>
-          </div>
-        ) : scheduleList.length > 0 || !errorMessage ? (
-          <>
-            <div className="my-schedule-list">
-              {currentList.map((schedule) => (
-                <article
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); handleOpenSchedule(schedule); } }}
-                  key={`${schedule.source}-${schedule.id}`}
-                  className="my-schedule-card"
-                  onClick={() => handleOpenSchedule(schedule)}
-                >
-                  <span className="place-photo-frame my-schedule-thumb"><PlacePhoto place={schedule.photoPlace} src={schedule.image} alt={schedule.title} className="place-photo-frame-image" /></span>
-
-                  <div className="my-schedule-card-body">
-                    <div className="my-schedule-card-top">
-                      <span className="my-schedule-dday">{schedule.dday}</span>
-                    </div>
-
-                    <h3>{schedule.title}</h3>
-                    <p className="my-schedule-date">{schedule.dateText}</p>
-
-                    <div className="my-schedule-location">
-                      <PinIcon />
-                      <span>{schedule.location}</span>
-                    </div>
-                  </div>
-
-                  <div className="my-schedule-chevron">
-                    <ChevronRightIcon />
-                  </div>
-                </article>
-              ))}
-            </div>
-
-            {currentList.length === 0 && (
-              <div className="my-schedule-empty">
-                <p>{scheduleList.length ? (activeTab === "upcoming" ? "다가오는 일정이 없어요. 지난 일정 탭에서 확인해 주세요." : "지난 일정이 없어요. 다가오는 일정 탭에서 확인해 주세요.") : "저장된 일정이 없습니다."}</p>
-              </div>
-            )}
-          </>
-        ) : null}
-
-        <div className="my-schedule-recommend-card">
-          <h3>어디로 떠나볼까요?</h3>
-          <p>너만 오면 go가 추천하는 맞춤형 여행 코스</p>
-          <button type="button" onClick={() => navigate("/recommend")}>
-            추천 받기
-          </button>
-        </div>
+    {rest.length > 0 && <section className="v15-schedule-other" aria-label="다른 여행 목록">
+      <div className="v15-schedule-section-title"><h2>다가오는 여행</h2><span>{rest.length}개</span></div>
+      <div className="v15-schedule-cards">{rest.map(trip =>
+        <TripListCard key={trip.id} trip={trip} onOpen={openTrip} onHide={hideTrip} />)}
       </div>
-    </div>
-  );
+    </section>}
+
+    {undatedTrips.length > 0 && <section className="v15-schedule-other" aria-label="날짜 확인 필요">
+      <div className="v15-schedule-section-title"><h2>날짜 확인 필요</h2><span>{undatedTrips.length}개</span></div>
+      <p className="v15-schedule-substatus">저장된 날짜가 확인되지 않은 일정을 표시합니다.</p>
+      <div className="v15-schedule-cards">{undatedTrips.map(trip =>
+        <TripListCard key={trip.id} trip={trip} onOpen={openTrip} onHide={hideTrip} />)}
+      </div>
+    </section>}
+
+    {!isLoading && !errorMessage && !featured && undatedTrips.length === 0 &&
+      <section className="v15-schedule-empty">
+        <span aria-hidden="true">✈</span>
+        <h2>준비 중인 여행이 없어요</h2>
+        <p>저장된 일정이 없습니다.</p>
+        <button type="button" onClick={() => navigate("/route-create")}>새 여행 계획하기</button>
+      </section>}
+
+    {hiddenCurrentTrips.length > 0 && <section className="v15-hidden-section">
+      <button type="button" className="v15-hidden-toggle" aria-expanded={showHidden}
+        onClick={() => setShowHidden(value => !value)}>
+        {"숨긴 일정 관리 (" + hiddenCurrentTrips.length + "개)"} <span aria-hidden="true">{showHidden ? "⌃" : "⌄"}</span>
+      </button>
+      {showHidden && <ul className="v15-hidden-list">{hiddenCurrentTrips.map(trip =>
+        <li key={trip.id}><span>{trip.title}</span>
+          <button type="button" onClick={() => restoreTrip(trip)}>{trip.title + " 다시 표시"}</button>
+        </li>)}</ul>}
+    </section>}
+
+    <nav className="v15-schedule-past-nav" aria-label="지난 여행 바로가기">
+      <button type="button" onClick={() => navigate("/mypage/past-trips")}>
+        <span className="v15-schedule-past-icon" aria-hidden="true">↺</span>
+        <span><strong>지난 여행 보기</strong><small>예전에 계획했던 여행 확인하기</small></span>
+        <span className="v15-schedule-past-arrow" aria-hidden="true">›</span>
+      </button>
+    </nav>
+  </main>;
 }
 
 export default MySchedule;

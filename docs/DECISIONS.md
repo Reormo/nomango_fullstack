@@ -139,3 +139,28 @@
 
 **Supersedes**
 - 2026-10-20 '마이페이지 전면 개편 및 탈퇴 시 전체 삭제'의 지난 여행 **구현 시점 보류 조항만** 대체한다.
+
+### 2026-10-20 — V15 upcoming/past travel dashboards and reversible list hiding
+
+**Status:** APPROVED
+
+**Decision**
+- Schedule tab owns upcoming/ongoing journeys; past journey planning is shown on a separate My Page route. Both screens have a visible link to the other.
+- Do not add an undated schedule tab because schedule creation requires dates.
+- Add a list-removal action on each page. Its initial, explicitly non-destructive implementation hides the trip only in this browser and lets the user restore it. Never map this button to the permanent DELETE /api/trips endpoint.
+- Plan/create/result subpages will be designed after both list pages are reviewed.
+
+**Reason**
+- Keep current travel planning prominent, avoid duplicated past-trip lists, and prevent accidental deletion of complete itineraries.
+
+**Alternatives Considered**
+- Duplicated past-trip tab, undated tab, permanent API deletion for a list-only request.
+
+**Impact**
+- Client-local hiding does not synchronize across devices. A server-backed archive feature requires separate data/API design.
+
+**Approved By / Evidence**
+- User's V15 two-page redesign instruction and list-only deletion follow-up (2026-10-20).
+
+**Supersedes**
+- None

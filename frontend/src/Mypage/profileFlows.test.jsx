@@ -362,10 +362,12 @@ test("admin role states deny user and unknown, allow ADMIN", async () => {
   getMockUser.mockReturnValue({}); setup(<AdminAccessGuard><p>관리자 내용</p></AdminAccessGuard>,'/admin'); expect(await screen.findByRole('heading',{name:'관리자 권한을 확인하지 못했습니다'})).toBeInTheDocument();
   expect(roleFromUser({authorities:[{authority:'ROLE_ADMIN'}]})).toBe('admin');
 });
-test("undated trips are separate from upcoming and use no fabricated photo", async () => {
+test("undated server record remains accessible without a date-unknown tab or fake D-day", async () => {
   api.get.mockResolvedValue({data:[{id:1,title:'날짜 없는 일정'}]}); setup(<MySchedule />,'/my-schedule');
-  fireEvent.click(await screen.findByRole('button',{name:'날짜 미정'}));
-  expect(await screen.findByRole('heading',{name:'날짜 없는 일정'})).toBeInTheDocument(); expect(screen.queryByText('D-Day')).not.toBeInTheDocument();
+  expect(await screen.findByRole('heading',{name:'날짜 없는 일정'})).toBeInTheDocument();
+  expect(screen.getByRole('heading',{name:'날짜 확인 필요'})).toBeInTheDocument();
+  expect(screen.queryByRole('button',{name:'날짜 미정'})).not.toBeInTheDocument();
+  expect(screen.queryByText('D-Day')).not.toBeInTheDocument();
 });
 test("schedule refresh failure retains the same account's confirmed list", async () => {
   api.get.mockResolvedValue({data:[{id:1,title:'확인된 일정',selectedDates:['2099-01-01']}]}); setup(<MySchedule />,'/my-schedule');
