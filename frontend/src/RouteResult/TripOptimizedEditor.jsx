@@ -37,9 +37,7 @@ function OptimizedVisit({ place, index, active, disabled, selected, deleteMode,
           {place.placeName}
         </button>
         {showSummary && <div className="v16-inline-place-meta">
-          <span>방문 {place.arrivalTime || "--:--"}</span>
-          <span aria-hidden="true">·</span>
-          <span>머무르기 {Number(place.stayDuration) > 0 ? place.stayDuration : "--"}분</span>
+          <span>방문 {place.arrivalTime || "--:--"} · 머무르기 {Number(place.stayDuration) > 0 ? place.stayDuration : "--"}분</span>
         </div>}
         {place.memo && !active && <p className="v16-detail-memo">{place.memo}</p>}
       </div>
