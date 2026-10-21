@@ -3,7 +3,7 @@ import { render } from "@testing-library/react";
 import MyPageIcon from "./MyPageIcon";
 
 test.each([
-  "luggage", "bookmark", "history", "review", "message",
+  "luggage", "bookmark", "folder", "history", "review", "message",
   "user-edit", "lock", "logout", "settings", "avatar", "chevron",
 ])("%s is a decorative, font-independent outlined SVG", name => {
   const { container } = render(<MyPageIcon name={name} />);

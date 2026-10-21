@@ -68,7 +68,7 @@ describe("V12 personalized home and real rankings", () => {
     expect(firstTicket.closest(".home-boarding-pass-shadow")).toBeInTheDocument();
     expect(rail.querySelectorAll(":scope > .home-boarding-pass-shadow")).toHaveLength(2);
     expect(screen.getByRole("slider", { name: "내 여행 목록 가로 이동" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "전체 일정" })).toHaveAttribute("href", "/my-schedule");
+    expect(screen.getByRole("link", { name: "전체 일정" })).toHaveAttribute("href", "/schedule");
   });
 
   it("never offers an already-ended trip as continue planning", async () => {
@@ -124,7 +124,7 @@ describe("V12 personalized home and real rankings", () => {
     expect(screen.queryByText("샘플 포함")).not.toBeInTheDocument();
     expect(screen.getByLabelText("인기 도시 순위 가로 스크롤").children).toHaveLength(10);
     expect(screen.getByLabelText("최근 인기 장소 자동 순환 가로 스크롤").querySelectorAll(".home-hot-card")).toHaveLength(21);
-    expect(screen.queryByRole("button", { name: /상세 보기/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "1위 오사카성 상세 보기" })).toBeInTheDocument();
     expect(screen.getByRole("slider", { name: "인기 도시 가로 이동" })).toBeInTheDocument();
     expect(screen.getByText("1위")).toBeInTheDocument();
     expect(screen.getByRole("slider", { name: "지금 뜨는 장소 가로 이동" })).toBeInTheDocument();
@@ -219,4 +219,19 @@ test("ticket perforations use a real two-sided alpha mask instead of fake colore
   expect(css).toContain(".home-trip-card.home-boarding-pass-shadow");
   expect(css).toContain("-webkit-mask-composite: source-in");
   expect(css).toMatch(/\.home-boarding-pass \.home-ticket-perforation::before,[\s\S]*?content:none/);
+});
+
+it("click-only interaction does not steal the ticket Link pointer before drag",async()=>{
+  useSessionKey.mockReturnValue("account:tester");
+  getAuthSnapshot.mockReturnValue({accountKey:"account:tester"});
+  getTripsApi.mockResolvedValue([{id:21,title:"예정 여행",destination:"홍콩",startDate:"2999-01-01",endDate:"2999-01-05"}]);
+  mount();
+  const rail=await screen.findByLabelText("내 여행 일정 목록");
+  Object.defineProperties(rail,{
+    scrollWidth:{configurable:true,value:900},clientWidth:{configurable:true,value:350},
+    setPointerCapture:{configurable:true,value:jest.fn()}
+  });
+  fireEvent.pointerDown(rail,{pointerType:"mouse",button:0,pointerId:1,clientX:220});
+  expect(rail.setPointerCapture).not.toHaveBeenCalled();
+  expect(within(rail).getByRole("link",{name:"계속하기"})).toHaveAttribute("href","/route-result?id=21");
 });

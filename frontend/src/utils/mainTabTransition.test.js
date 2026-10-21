@@ -26,3 +26,9 @@ test("bottom tab switches animate after leaving a nested page", () => {
   expect(getMainTabTransition("/mypage/profile", "/mypage")).toBe("");
   expect(getMainTabTransition("/inquiry", "/mypage")).toBe("");
 });
+
+test("home planning and schedule detail routes enter from the right",()=>{
+  expect(getMainTabTransition("/home","/route-create")).toBe("route-transition--tab-from-right");
+  expect(getMainTabTransition("/home","/schedule")).toBe("route-transition--tab-from-right");
+  expect(getMainTabTransition("/home","/my-schedule")).toBe("route-transition--tab-from-right");
+});
