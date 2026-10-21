@@ -10,6 +10,13 @@ import { placeKey } from "./tripOptimizationModel";
 import "./TripInlineEditor.css";
 
 const timeLabel = raw => String(raw || "").slice(0, 5);
+const addMinutes = (value, amount) => {
+  const match = /^(\d{2}):(\d{2})$/.exec(value || "");
+  if (!match) return "09:00";
+  const total = (Number(match[1]) * 60 + Number(match[2]) + amount + 1440) % 1440;
+  return String(Math.floor(total / 60)).padStart(2, "0") + ":" +
+    String(total % 60).padStart(2, "0");
+};
 const initialDraft = p => ({ time: timeLabel(p?.arrivalTime), fixed: Boolean(p?.isFixed), memo: p?.memo || "" });
 
 function SortableVisit({ place, index, open, onToggle, onPlaceDetail, children, disabled, deleteMode, checked, onSelect }) {
@@ -154,15 +161,17 @@ export default function TripInlineEditor({
     if (draft.fixed && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(draft.time)) {
       setNotice("예약 시간으로 고정하려면 방문 시각을 입력해 주세요."); return;
     }
-    const changedSchedule = draft.fixed !== Boolean(selected.isFixed) ||
-      (draft.time !== "" && draft.time !== timeLabel(selected.arrivalTime));
+    const changedTime = draft.time !== timeLabel(selected.arrivalTime);
+    const changedSchedule = draft.fixed !== Boolean(selected.isFixed) || changedTime;
     const changedMemo = draft.memo !== (selected.memo || "");
     if (!changedSchedule && !changedMemo) { setEditing(null); return; }
     const visitId = placeKey(selected);
     void execute(async () => {
       if (changedSchedule) await updateTripPlaceScheduleApi({
         tripId, day: day.day, tripPlaceId: visitId,
-        schedule: { fixed: draft.fixed, ...(draft.time ? { arrivalTime: draft.time } : {}) },
+        schedule: { fixed: draft.fixed, ...(draft.time ?
+          { arrivalTime: draft.time } : { clearArrivalTime: true }),
+          reorderByVisitTime: changedTime },
       });
       if (changedMemo) await updateTripPlaceMemoApi({
         tripId, day: day.day, tripPlaceId: visitId, memo: draft.memo,
@@ -175,9 +184,6 @@ export default function TripInlineEditor({
     const from = ids.indexOf(source), to = ids.indexOf(target);
     if (from < 0 || to < 0) return;
     const reordered = arrayMove(ids, from, to);
-    if (reordered[0] !== ids[0] && places.find(p => placeKey(p) === reordered[0])?.isFixed) {
-      setNotice("예약 시간이 고정된 장소는 하루의 시작점으로 옮길 수 없어요."); return;
-    }
     setOrderDraft(reordered);
     void execute(async () => {
       await updateTripPlaceManualOrderApi({ tripId, day: day.day, tripPlaceIds: reordered });
@@ -212,15 +218,39 @@ export default function TripInlineEditor({
                   <strong>방문 정보</strong>
                 </div>
                 <div className="v16-inline-fields">
-                  <label className="v16-inline-clock-field">방문 시각
-                    <input type="time" value={draft.time} disabled={busy || blocked}
-                      onChange={event => setDraft(d => ({ ...d, time: event.target.value }))}/>
-                  </label>
-                  <label className="v16-inline-check">
-                    <input type="checkbox" aria-label="이 시간에 꼭 방문" checked={draft.fixed} disabled={busy || blocked || place.isStartPoint}
-                      onChange={event => setDraft(d => ({ ...d, fixed: event.target.checked }))}/>
-                    <span>이 시간에 꼭 방문<small>예약·공연일 때만 선택</small></span>
-                  </label>
+                  <div className="v16-inline-time-group">
+                    <label className="v16-inline-clock-field">방문 시각
+                      <input type="time" value={draft.time} disabled={busy || blocked}
+                        onChange={event => setDraft(d => ({ ...d,
+                          time: event.target.value,
+                          fixed: event.target.value ? d.fixed : false }))}/>
+                    </label>
+                    <div className="v16-inline-time-quick">
+                      <button type="button" disabled={busy || blocked} onClick={() =>
+                        setDraft(d => ({ ...d, time:"09:00" }))}>오전 9시</button>
+                      <button type="button" disabled={busy || blocked} onClick={() =>
+                        setDraft(d => ({ ...d, time:"12:00" }))}>낮 12시</button>
+                      <button type="button" disabled={busy || blocked} onClick={() =>
+                        setDraft(d => ({ ...d, time:addMinutes(d.time, 30) }))}>+30분</button>
+                      <button type="button" className="v16-inline-time-clear"
+                        disabled={busy || blocked || !draft.time} onClick={() =>
+                          setDraft(d => ({ ...d, time:"", fixed:false }))}>시간 지우기</button>
+                    </div>
+                  </div>
+                  <div className="v16-inline-fixed-setting">
+                    <label className="v16-inline-check">
+                      <input type="checkbox" aria-label="이 시간에 꼭 방문" checked={draft.fixed}
+                        disabled={busy || blocked}
+                        onChange={event => setDraft(d => ({ ...d, fixed:event.target.checked }))}/>
+                      <span>이 시간에 꼭 방문</span>
+                    </label>
+                    <span className="v16-inline-help-wrap">
+                      <button type="button" aria-label="고정 방문 시간 설명" className="v16-inline-help-trigger"
+                        aria-describedby={"v16-fixed-help-" + placeKey(place)}>?</button>
+                      <span id={"v16-fixed-help-" + placeKey(place)} className="v16-inline-help-tooltip"
+                        role="tooltip">예약이나 공연처럼 방문 시간을 반드시 지켜야 할 때 체크하세요. 시작 장소도 고정할 수 있어요.</span>
+                    </span>
+                  </div>
                 </div>
                 <label className="v16-inline-memo-field">메모
                   <textarea rows={2} maxLength={500} value={draft.memo} disabled={busy || blocked}
