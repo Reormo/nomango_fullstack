@@ -62,6 +62,14 @@ test("quick mode pins first and last, and source signature notices changes", () 
     p.tripPlaceId === 2 ? { ...p, stayDuration: 90 } : p)));
   expect(clockLabel(9 * 60 + 5)).toBe("09:05");
 });
+test("a fixed first stop is treated as a departure-time anchor", () => {
+  const fixedStart = sample.map((place,i) => i === 0 ?
+    {...place,isFixed:true,arrivalTime:"10:30"} : place);
+  const { segments } = initializeOptimization(fixedStart,{startTime:"09:00"});
+  const order = fixedStart.map(p => String(p.tripPlaceId));
+  const plan = evaluatePlan({places:fixedStart,segments,order,startTime:"09:00"});
+  expect(plan.rows[0].time).toBe(630);
+});
 test("browser-local version does not mutate originals and detects stale source", () => {
   window.localStorage.clear();
   const order = sample.map(p => String(p.tripPlaceId));
