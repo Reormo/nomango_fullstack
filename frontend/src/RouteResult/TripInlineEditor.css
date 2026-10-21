@@ -91,3 +91,14 @@
 .v16-inline-help-wrap:hover .v16-inline-help-tooltip,.v16-inline-help-wrap:focus-within .v16-inline-help-tooltip{visibility:visible;opacity:1;transform:translateY(0);transition:opacity 130ms ease,transform 130ms ease}
 @media(prefers-reduced-motion:reduce){.v16-inline-help-tooltip{transition:none}}
 
+
+/* Per-place stay duration is set on the source itinerary, never in quick sorting. */
+.v16-inline-stay{display:grid;gap:8px;margin:10px 0 12px}
+.v16-inline-stay>label{display:flex;align-items:baseline;flex-wrap:wrap;gap:7px;font-size:11px;font-weight:800;color:var(--color-text)}
+.v16-inline-stay>label span{font-size:10px;font-weight:450;color:var(--color-text-muted)}
+.v16-inline-stay-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.v16-inline-stay-controls>input{flex:0 0 68px;width:68px;min-height:34px;border:1px solid var(--color-border);border-radius:8px;padding:6px;background:var(--color-surface);color:var(--color-text);font:inherit;font-size:12px;text-align:center}
+.v16-inline-stay-presets{display:flex;gap:5px;flex-wrap:wrap;min-width:0}
+.v16-inline-stay-presets button{border:1px solid var(--color-border);border-radius:7px;padding:6px 8px;min-height:32px;background:var(--color-surface);color:var(--color-text);font:inherit;font-size:10px}
+.v16-inline-stay-presets button[aria-pressed="true"]{border-color:#7eace1;background:#eaf4ff;color:#206dbd;font-weight:800}
+.v16-inline-stay-presets button:disabled{opacity:.55;cursor:not-allowed}
