@@ -228,3 +228,18 @@ test("manual time overrides remain authoritative after fallback calibration",()=
   expect(without.travelMinutes).not.toBe(29);
   expect(withOverride.travelMinutes).toBe(29);
 });
+
+test("changing saved visit dwell invalidates the associated optimization snapshot",()=>{
+  window.localStorage.clear();
+  const order=sample.map(placeKey);
+  expect(saveOptimizedDay(12,"account:example",sample,1,{
+    mode:"careful",order,rows:[],warnings:[],
+  })).toBe(true);
+  const original=readOptimizedVersions(12,"account:example",sample)["1"];
+  expect(original.stale).toBe(false);
+  expect(original.mode).toBe("careful");
+  const changed=sample.map(place=>place.tripPlaceId===2
+    ? {...place,stayDuration:90} : place);
+  expect(readOptimizedVersions(12,"account:example",changed)["1"].stale).toBe(true);
+  window.localStorage.clear();
+});
