@@ -2,6 +2,7 @@ package com.nomango.nomango.controller;
 
 import com.nomango.nomango.dto.TimelineResponseDto;
 import com.nomango.nomango.dto.TripPlaceMemoRequestDto;
+import com.nomango.nomango.dto.TripPlaceDeleteRequestDto;
 import com.nomango.nomango.dto.TripPlaceOrderRequestDto;
 import com.nomango.nomango.dto.TripPlaceResponseDto;
 import com.nomango.nomango.dto.TripPlaceScheduleRequestDto;
@@ -79,6 +80,16 @@ public class TripPlaceController {
             @AuthenticationPrincipal String email
     ) {
         return tripPlaceService.updateMemo(tripId, day, tripPlaceId, request, email);
+    }
+
+    @DeleteMapping("/{tripId}/days/{day}/places")
+    public List<TripPlaceResponseDto> deleteDayPlaces(
+            @PathVariable Long tripId,
+            @PathVariable int day,
+            @RequestBody TripPlaceDeleteRequestDto request,
+            @AuthenticationPrincipal String email
+    ) {
+        return tripPlaceService.deleteDayPlaces(tripId, day, request, email);
     }
 
     @PatchMapping("/{tripId}/days/{day}/places/order")
