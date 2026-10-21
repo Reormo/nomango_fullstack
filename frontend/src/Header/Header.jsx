@@ -153,14 +153,18 @@ const Header = () => {
       const query = new URLSearchParams(location.search);
       const tripId = query.get("id");
       const day = Number(query.get("day")) || 1;
+      const optimized = query.get("version") === "optimized" ? "&version=optimized" : "";
+      const origin = query.get("origin") === "past" ? "&origin=past" : "";
       navigate(tripId && /^[1-9]\d*$/.test(tripId)
-        ? "/route-result?id=" + encodeURIComponent(tripId) + "&edit=1&day=" + day
+        ? "/route-result?id=" + encodeURIComponent(tripId) + "&edit=1&day=" + day + optimized + origin
         : "/schedule");
     } else if (path === "/route-result") {
       const query = new URLSearchParams(location.search);
       const tripId = query.get("id");
+      const past = query.get("origin") === "past" || location.state?.from === "/mypage/past-trips";
       navigate(query.get("edit") === "1" && tripId
-        ? "/route-result?id=" + encodeURIComponent(tripId) : "/schedule");
+        ? "/route-result?id=" + encodeURIComponent(tripId) + (past ? "&origin=past" : "")
+        : past ? "/mypage/past-trips" : "/schedule");
     } else if (path === "/detail") returnFromDetail(navigate);
     else if (path === "/saved-places") {
       // The back action must be deterministic, even after direct links or refresh.
