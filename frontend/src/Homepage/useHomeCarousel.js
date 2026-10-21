@@ -8,6 +8,7 @@ export default function useHomeCarousel(count, { loop = false, auto = false } = 
   const scrub = useRef(false);
   const drag = useRef(null);
   const suppressNextClick = useRef(false);
+  const releaseFrame = useRef(null);
   const [progress, updateProgress] = useState(0);
 
   const stepSize = el => {
@@ -110,13 +111,24 @@ export default function useHomeCarousel(count, { loop = false, auto = false } = 
       scrub.current = false;
     }
   };
+  const stopRelease = () => {
+    if (releaseFrame.current !== null) {
+      window.cancelAnimationFrame(releaseFrame.current);
+      releaseFrame.current = null;
+    }
+  };
+  useEffect(() => () => {
+    if (releaseFrame.current !== null) window.cancelAnimationFrame(releaseFrame.current);
+  }, []);
   const onPointerDown = event => {
     if (event.pointerType !== "mouse" || event.button !== 0) return;
     const el = ref.current;
     if (!el || el.scrollWidth <= el.clientWidth) return;
     pauseAutoplay();
-    drag.current = { x: event.clientX, left: el.scrollLeft,
-      snap: el.style.scrollSnapType, moved: false, id: event.pointerId };
+    stopRelease();
+    drag.current = { x: event.clientX, left: el.scrollLeft, lastX: event.clientX,
+      lastAt: Date.now(), velocity: 0, snap: el.style.scrollSnapType,
+      moved: false, id: event.pointerId };
     suppressNextClick.current = false;
     // Preserve native Link click until the pointer actually drags the rail.
   };
@@ -132,6 +144,13 @@ export default function useHomeCarousel(count, { loop = false, auto = false } = 
     el.style.scrollSnapType = "none";
     el.classList.add("is-dragging");
     el.scrollLeft = dragState.left - delta;
+    const now = Date.now();
+    const elapsed = now - dragState.lastAt;
+    if (elapsed > 0 && elapsed < 150) {
+      dragState.velocity = (dragState.lastX - event.clientX) / elapsed;
+    }
+    dragState.lastX = event.clientX;
+    dragState.lastAt = now;
     suppressNextClick.current = true;
     event.preventDefault();
     sync();
@@ -139,12 +158,41 @@ export default function useHomeCarousel(count, { loop = false, auto = false } = 
   const finishDrag = event => {
     const state = drag.current, el = ref.current;
     if (!state || !el || event.pointerId !== state.id) return;
-    el.style.scrollSnapType = state.snap;
     el.classList.remove("is-dragging");
     if (el.hasPointerCapture?.(state.id)) el.releasePointerCapture(state.id);
     drag.current = null;
-    // A click from the pointer-up must never open a card after a swipe.
-    if (state.moved) window.setTimeout(() => { suppressNextClick.current = false; }, 100);
+    if (state.moved) {
+      // Ease into the next position rather than abruptly re-enabling CSS snap.
+      // Stop at the rail boundaries and honor users who disable animation.
+      const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+      const max = Math.max(0, el.scrollWidth - el.clientWidth);
+      const start = el.scrollLeft;
+      const momentum = Date.now() - state.lastAt < 140 ? state.velocity * 125 : 0;
+      const end = Math.max(0, Math.min(max, start + momentum));
+      if (!reduced && Math.abs(end - start) >= 1 && typeof window.requestAnimationFrame === "function") {
+        const started = Date.now();
+        const duration = 300;
+        const advance = () => {
+          if (drag.current) { releaseFrame.current = null; return; }
+          const t = Math.min(1, (Date.now() - started) / duration);
+          const eased = 1 - Math.pow(1 - t, 3);
+          el.scrollLeft = start + (end - start) * eased;
+          if (t < 1) releaseFrame.current = window.requestAnimationFrame(advance);
+          else {
+            releaseFrame.current = null;
+            el.style.scrollSnapType = state.snap;
+            sync();
+          }
+        };
+        releaseFrame.current = window.requestAnimationFrame(advance);
+      } else {
+        el.style.scrollSnapType = state.snap;
+      }
+      // A click from pointer-up must never open a card after a swipe.
+      window.setTimeout(() => { suppressNextClick.current = false; }, 100);
+    } else {
+      el.style.scrollSnapType = state.snap;
+    }
     sync();
   };
   const onClickCapture = event => {
