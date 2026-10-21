@@ -94,7 +94,7 @@ export default function TripPlacePickerPage() {
   const alive = () => getAuthSnapshot().accountKey === account &&
     owner.current.account === account && String(owner.current.tripId) === String(tripId);
   const days = useMemo(() => tripDays(trip, tripPlaces, {}), [trip, tripPlaces]);
-  const actualDay = days.some(d => d.day === day) ? day : (days[0]?.day || 1);
+  const actualDay = days.length ? (days.some(d => d.day === day) ? day : days[0].day) : day;
   const known = useMemo(() => new Map(catalog.map(place => [placeIdOf(place), place])), [catalog]);
   // Every folder is read to rank its matching destination records, rather than
   // pretending the optional folder-wide count is the region count.
@@ -103,7 +103,8 @@ export default function TripPlacePickerPage() {
   const visible = useMemo(() => filterPlaceList(regional, category, query), [regional, category, query]);
   const addedIds = useMemo(() => new Set(tripPlaces.filter(p => Number(p.day) === actualDay)
     .map(p => Number(p.placeId)).filter(Number.isSafeInteger)), [tripPlaces, actualDay]);
-  const selectedIds = (cart[String(actualDay)] || []).filter(id => !addedIds.has(id));
+  const selectedIds = (cart[String(actualDay)] || []).filter(id => !addedIds.has(id) &&
+    (catalog.some(p => p.id === id) || sources.some(item => item.places.some(p => p.id === id))));
   const allKnown = useMemo(() => {
     const values = new Map(catalog.map(p => [placeIdOf(p), p]));
     sources.forEach(item => item.places.forEach(p => values.set(placeIdOf(p), p)));
@@ -175,7 +176,7 @@ export default function TripPlacePickerPage() {
   }, [status, visible.map(p => p.id).join(","), account, tripId]);
 
   const pick = id => {
-    if (saving || blocked || addedIds.has(id)) return;
+    if (saving || blocked || addedIds.has(id) || !allKnown.has(id)) return;
     setCart(current => appendDayCart(current, actualDay, id));
   };
   const openPlace = place => {
