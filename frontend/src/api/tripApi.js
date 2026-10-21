@@ -583,6 +583,22 @@ export const optimizeTripDayApi = async ({
 
 // Manual editing must preserve user-entered visit times. The legacy order API
 // recomputes timelines and remains available to legacy clients.
+export const deleteTripDayPlacesApi = async ({ tripId, day, tripPlaceIds }) => {
+  const safeTripId = assertPositiveInteger(tripId, "여행 ID가 필요합니다.");
+  const safeDay = assertPositiveInteger(day, "일차가 필요합니다.");
+  if (!Array.isArray(tripPlaceIds) || !tripPlaceIds.length) {
+    throw new Error("삭제할 장소를 선택해 주세요.");
+  }
+  const ids = tripPlaceIds.map(id => assertPositiveInteger(id, "방문 항목 ID가 필요합니다."));
+  if (new Set(ids).size !== ids.length) throw new Error("삭제 장소가 중복됐어요.");
+  const response = await api.delete(
+    `${TRIP_BASE_URL}/${safeTripId}/days/${safeDay}/places`,
+    { data: { tripPlaceIds: ids } }
+  );
+  return requireList(response.data).map(p => normalizeTripPlace(p, safeDay))
+    .sort((a, b) => a.visitOrder - b.visitOrder);
+};
+
 export const updateTripPlaceManualOrderApi = async ({ tripId, day, tripPlaceIds }) => {
   const safeTripId = assertPositiveInteger(tripId, "여행 id가 필요합니다.");
   const safeDay = assertPositiveInteger(day, "일차 day 값이 필요합니다.");
