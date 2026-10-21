@@ -210,7 +210,7 @@ export default function TripInlineEditor({ tripId, day, onRefresh, onPlaceDetail
                       onChange={event => setDraft(d => ({ ...d, time: event.target.value }))}/>
                   </label>
                   <label className="v16-inline-check">
-                    <input type="checkbox" checked={draft.fixed} disabled={busy || blocked || place.isStartPoint}
+                    <input type="checkbox" aria-label="이 시간에 꼭 방문" checked={draft.fixed} disabled={busy || blocked || place.isStartPoint}
                       onChange={event => setDraft(d => ({ ...d, fixed: event.target.checked }))}/>
                     <span>이 시간에 꼭 방문<small>예약·공연일 때만 선택</small></span>
                   </label>
