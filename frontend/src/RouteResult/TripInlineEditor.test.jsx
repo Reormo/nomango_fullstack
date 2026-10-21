@@ -1,11 +1,11 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import TripInlineEditor from "./TripInlineEditor";
-import { getTripPlacesApi, updateTripPlaceManualOrderApi,
+import { getTripPlacesApi, deleteTripDayPlacesApi, updateTripPlaceManualOrderApi,
   updateTripPlaceMemoApi, updateTripPlaceScheduleApi } from "../api/tripApi";
 
 jest.mock("../api/tripApi", () => ({
-  getTripPlacesApi: jest.fn(), updateTripPlaceManualOrderApi: jest.fn(),
+  getTripPlacesApi: jest.fn(), deleteTripDayPlacesApi: jest.fn(), updateTripPlaceManualOrderApi: jest.fn(),
   updateTripPlaceMemoApi: jest.fn(), updateTripPlaceScheduleApi: jest.fn(),
 }));
 const places = [
@@ -24,6 +24,7 @@ beforeEach(() => {
   updateTripPlaceScheduleApi.mockResolvedValue({ id:2 });
   updateTripPlaceMemoApi.mockResolvedValue({ id:2 });
   getTripPlacesApi.mockResolvedValue(places);
+  deleteTripDayPlacesApi.mockResolvedValue([]);
 });
 test("pencil opens a compact editor without route optimization or day-level time fields", () => {
   mount();
@@ -59,4 +60,43 @@ test("inline bottom add navigates to dedicated picker instead of opening an old 
   fireEvent.click(screen.getByRole("button", { name: "＋ 장소 추가" }));
   expect(onAddPlaces).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole("searchbox", { name: "추가할 장소 검색" })).not.toBeInTheDocument();
+});
+
+test("first stop start-point label sits directly under order number", () => {
+  mount();
+  const first = screen.getByRole("button", { name: "호텔 장소 상세 보기" }).closest("article");
+  const marker = first.querySelector(".v16-inline-position");
+  expect(marker.querySelector(".v16-detail-sequence")).toHaveTextContent("1");
+  expect(marker.querySelector(".v16-inline-start")).toHaveTextContent("시작");
+});
+test("day edit opens the first place's compact form immediately", () => {
+  mount({ autoOpenFirst: true });
+  expect(screen.getByRole("button", { name: "호텔 수정 닫기" })).toHaveAttribute("aria-expanded","true");
+  expect(screen.getByLabelText("방문 시각")).toHaveValue("09:00");
+});
+test("delete mode selects cards with right-side checks and cancels the animated dock", () => {
+  mount({ deleteMode: true });
+  fireEvent.click(screen.getByRole("button", { name: "오사카성 삭제 선택" }));
+  const dock = document.querySelector(".v16-inline-floating-delete");
+  expect(dock).toHaveClass("is-visible");
+  expect(screen.getByRole("button", { name: "선택한 장소 1개 삭제하기" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "오사카성 삭제 선택 해제" }));
+  expect(dock).not.toHaveClass("is-visible");
+  expect(dock).toHaveAttribute("aria-hidden","true");
+  expect(deleteTripDayPlacesApi).not.toHaveBeenCalled();
+});
+test("selected day places delete after explicit confirmation and refresh the original itinerary", async () => {
+  const onFinishDelete = jest.fn();
+  mount({ deleteMode: true, onFinishDelete });
+  fireEvent.click(screen.getByRole("button", { name: "호텔 삭제 선택" }));
+  fireEvent.click(screen.getByRole("button", { name: "오사카성 삭제 선택" }));
+  fireEvent.click(screen.getByRole("button", { name: "선택한 장소 2개 삭제하기" }));
+  expect(screen.getByRole("alertdialog", { name: "선택한 일정 장소 삭제 확인" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "삭제 확인" }));
+  await waitFor(() => expect(deleteTripDayPlacesApi).toHaveBeenCalledWith({
+    tripId: "12", day: 1, tripPlaceIds: [1,2],
+  }));
+  await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+  expect(onFinishDelete).toHaveBeenCalledTimes(1);
+  expect(document.querySelector(".v16-inline-floating-delete")).not.toHaveClass("is-visible");
 });
