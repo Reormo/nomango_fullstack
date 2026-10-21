@@ -198,9 +198,9 @@ export default function TripDetailPage() {
   useEffect(() => {
     if (editMode && editDay >= 1 && editDay <= dayCount) {
       setActiveIndex(editDay - 1);
-      if (openPlace) setView("tabs");
+      if (openPlace || optimizedEdit) setView("tabs");
     }
-  }, [editMode, editDay, dayCount, id, openPlace]);
+  }, [editMode, editDay, dayCount, id, openPlace, optimizedEdit]);
   useEffect(() => {
     mounted.current = true;
     setNotice("");
