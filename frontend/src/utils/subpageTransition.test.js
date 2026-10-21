@@ -29,3 +29,12 @@ test("initial route, same page and unrelated query changes never invent a slide"
   expect(getSubpageTransition("/detail", "/home")).toBe("");
   expect(getSubpageTransition("/home", "/search")).toBe("");
 });
+
+test("trip detail and day place picker slide right on entry, left on return", () => {
+  expect(getSubpageTransition("/route-result", "/route-add-places"))
+    .toBe("route-transition--subpage-from-right");
+  expect(getSubpageTransition("/route-add-places", "/route-result"))
+    .toBe("route-transition--subpage-from-left");
+  expect(getSubpageTransition(null, "/route-add-places")).toBe("");
+  expect(getSubpageTransition("/route-add-places", "/route-add-places")).toBe("");
+});
