@@ -433,3 +433,14 @@
 
 **Validation boundary**
 - Frontend tests authored/modified; full Jest, build, integration and real-browser validation remain NOT_RUN for this new code. Cross-device persistence and map/routing API integration not approved.
+
+### 2026-10-21 — Optimizer UX and per-segment time explanation refinement
+**Status:** approved by user for feature implementation; remote implementation done; runtime/browser validation pending.
+
+- Use a single global header for optimizer, renamed `경로 최적화`, not a second page title/back arrow.
+- Present current trip title and single-day choice compactly; quick vs careful modes use user-provided descriptions and visibly different colored icons; warn prominently whenever quick mode ignores reserved visits.
+- Use the same three-part clock arrows as the visit editor for global desired departure/arrival and for optional segment departure/arrival constraints; show the chosen day's start and last destination, with matched panel sizing. No native time picker or paid routes integration.
+- A careful mode segment is automatically arranged from **fixed/booking pinpoints** plus best-insertion of free stops, not simply copied in saved order. Users may modify both endpoint stays and optional segment departure/arrival time targets. Booking times are not editable from segment desired-time fields and remain fixed anchors. Shared interior pin dwell edits propagate to adjacent segments; final endpoint dwell does not change its arrival deadline.
+- Present actual available time vs separate start/intermediate stays + estimated transit + departure wait. An earlier segment's accumulated delay must be distinguished from the segment's own time-window deficit rather than reporting the aggregate as directly caused by the named 7-km pair.
+- Visit clock edits do not automatically re-sort manually arranged visits. Preserve the mounted itinerary during readback to reduce scroll resets; protect existing mobile/touch and keyboard behavior.
+- Continue to keep original itinerary untouched while optimizing and store proposed optimization per account/browser only. No assumed real-world ETAs or new billing. Post-commit tests/build/browser approval pending.
