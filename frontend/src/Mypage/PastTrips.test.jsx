@@ -11,16 +11,18 @@ test("past trips are based on completed dates, sorted newest first", () => {
 
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import PastTrips from "./PastTrips";
 import { getTripsApi, deleteTripApi } from "../api/tripApi";
 jest.mock("../api/tripApi", () => ({ getTripsApi: jest.fn(), deleteTripApi: jest.fn() }));
 jest.mock("../utils/useSessionKey", () => ({ __esModule: true, default: () => "account:test" }));
 jest.mock("../utils/authState", () => ({ getAuthSnapshot: () => ({ accountKey: "account:test" }) }));
+const Path = () => { const location = useLocation(); return <output>{location.pathname + location.search}</output>; };
 const setupPage = () => render(<MemoryRouter initialEntries={["/mypage/past-trips"]}>
   <Routes>
     <Route path="/mypage/past-trips" element={<PastTrips />} />
     <Route path="/schedule" element={<p>일정 화면 도착</p>} />
+    <Route path="/route-result" element={<Path />} />
   </Routes>
 </MemoryRouter>);
 beforeEach(() => {
@@ -67,4 +69,12 @@ test("past edit mode permanently deletes the selected ticket after confirmation"
     await waitFor(() => expect(screen.queryByRole("button", { name: "부산 지난 여행 일정 보기" })).not.toBeInTheDocument());
     expect(confirm.mock.calls[0][0]).toContain("영구 삭제");
   } finally { confirm.mockRestore(); }
+});
+
+test("a past-trip card marks its detail page to return to past trips", async () => {
+  getTripsApi.mockResolvedValue([{id:41,title:"부산 지난 여행",destination:"부산",
+    startDate:"2025-03-01",endDate:"2025-03-03"}]);
+  setupPage();
+  fireEvent.click(await screen.findByRole("button",{name:"부산 지난 여행 일정 보기"}));
+  expect(screen.getByText("/route-result?id=41&origin=past")).toBeInTheDocument();
 });
