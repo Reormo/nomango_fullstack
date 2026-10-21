@@ -138,7 +138,14 @@ const Header = () => {
     setIsShareOpen(false);
     setIsDeleteOpen(false);
 
-    if (path === "/detail") returnFromDetail(navigate);
+    if (path === "/route-add-places") {
+      const query = new URLSearchParams(location.search);
+      const tripId = query.get("id");
+      const day = Number(query.get("day")) || 1;
+      navigate(tripId && /^[1-9]\\d*$/.test(tripId)
+        ? "/route-result?id=" + encodeURIComponent(tripId) + "&edit=1&day=" + day
+        : "/schedule");
+    } else if (path === "/detail") returnFromDetail(navigate);
     else if (path === "/saved-places") {
       // The back action must be deterministic, even after direct links or refresh.
       const inFolder = new URLSearchParams(location.search).has("folderId");
@@ -301,6 +308,22 @@ const Header = () => {
             <h2 className="header-title">일정 만들기</h2>
           </div>
 
+          <div className="header-side" />
+        </>
+      );
+    }
+
+    if (path === "/route-add-places") {
+      return (
+        <>
+          <div className="header-side">
+            <button type="button" className="icon-btn" onClick={handleBackClick} aria-label="뒤로 가기">
+              <BackIcon />
+            </button>
+          </div>
+          <div className="header-center">
+            <h2 className="header-title">장소 추가</h2>
+          </div>
           <div className="header-side" />
         </>
       );
