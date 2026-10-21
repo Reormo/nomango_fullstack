@@ -169,7 +169,7 @@ function Segment({ segment, index, byId, stays, overrides, evaluation, expanded,
         ? "이 구간 자체에서 약 " + breakdown.localLate + "분 부족해요."
         : "이 구간 자체의 소요 시간보다 이전 지연의 영향이 커요."}
       {breakdown?.actualLate > 0 && " 누적 예상 지연은 약 " + breakdown.actualLate + "분이에요."}
-      {" "}체류·이동시간과 앞선 구간을 함께 확인해 주세요.</p>
+      {" "}체류·이동시간과 앞선 구간을 함께 확인해 주세요.</p>}
     {movedIndex === index && <p className="v165-moved">ⓘ 다른 구간에서 옮긴 장소가 있어요. 이동 시간이 더 늘어날 수 있어요.</p>}
   </section>;
 }
