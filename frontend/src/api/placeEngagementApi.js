@@ -26,7 +26,9 @@ export async function getPlaceEngagementApi(placeIds, options = {}) {
   for (const item of counts) {
     if (!expected.has(item?.placeId) || received.has(item.placeId) ||
         !Number.isSafeInteger(item.likeCount) || item.likeCount < 0 ||
-        !Number.isSafeInteger(item.reviewCount) || item.reviewCount < 0) {
+        !Number.isSafeInteger(item.reviewCount) || item.reviewCount < 0 ||
+        (item.averageRating !== undefined && item.averageRating !== null &&
+          (!Number.isFinite(item.averageRating) || item.averageRating < 1 || item.averageRating > 5))) {
       throw new Error("장소 정렬 응답을 확인할 수 없습니다.");
     }
     received.add(item.placeId);
