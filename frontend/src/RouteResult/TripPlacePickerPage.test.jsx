@@ -132,6 +132,16 @@ test("switching back to day 1 retains chosen checkmarks without saving to that d
   expect(within(screen.getByRole("list",{name:"장소 목록"})).getByRole("button",{name:"홍콩 숙소 선택 해제"})).toHaveAttribute("aria-pressed","true");
   expect(addPlaceToTripApi).not.toHaveBeenCalled();
 });
+test("success return button dismisses on scroll without navigating automatically",async()=>{
+  mount();
+  await screen.findByRole("button",{name:"홍콩 숙소 선택"});
+  fireEvent.click(screen.getByRole("button",{name:"홍콩 숙소 선택"}));
+  fireEvent.click(screen.getByRole("button",{name:"1곳 담기"}));
+  await screen.findByRole("button",{name:"✓ 일정 편집으로 돌아가기"});
+  fireEvent.scroll(window);
+  expect(screen.queryByRole("button",{name:"✓ 일정 편집으로 돌아가기"})).not.toBeInTheDocument();
+  expect(document.querySelector(".v166-cart-dock")).toHaveAttribute("aria-hidden","true");
+});
 test("duplicate same-day place requires explicit confirmation and is permitted",async()=>{
   getTripPlacesApi.mockResolvedValue([{tripPlaceId:99,placeId:1,day:1,visitOrder:1}]);
   mount();
