@@ -42,8 +42,8 @@ function SearchIcon() {
 function PlaceItem({ place, engagement, selected, already, onToggle, onDetail }) {
   const count = engagement?.likeCount;
   const reviews = engagement?.reviewCount;
-  const rating = Number.isSafeInteger(reviews) && reviews > 0 && Number.isFinite(engagement?.averageRating)
-    ? engagement.averageRating : 0;
+  const ratingLabel = reviews === 0 ? "0.0" :
+    Number.isFinite(engagement?.averageRating) ? engagement.averageRating.toFixed(1) : "—";
   return <li className="v166-place-row">
     <span className="v166-place-image">
       <PlacePhoto place={place} src={place.imageUrl || place.thumbnailUrl ||
@@ -57,8 +57,8 @@ function PlaceItem({ place, engagement, selected, already, onToggle, onDetail })
         <span className="v166-place-counts">
           {Number.isSafeInteger(count) && <span className="v166-like-count" aria-label={"좋아요 " + count + "개"}>♥ {count.toLocaleString("ko-KR")}</span>}
           {Number.isSafeInteger(reviews) && <span className="v166-rating-count"
-            aria-label={"평점 " + rating.toFixed(1) + ", 리뷰 " + reviews + "개"}>
-            ★ {rating.toFixed(1)}({reviews.toLocaleString("ko-KR")})
+            aria-label={"평점 " + ratingLabel + ", 리뷰 " + reviews + "개"}>
+            ★ {ratingLabel}({reviews.toLocaleString("ko-KR")})
           </span>}
         </span>
       </span>
