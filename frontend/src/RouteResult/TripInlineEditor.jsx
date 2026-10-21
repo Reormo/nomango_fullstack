@@ -152,6 +152,7 @@ function SortableVisit({ place, index, open, onToggle, onPlaceDetail, children, 
 export default function TripInlineEditor({
   tripId, day, onRefresh, onPlaceDetail, onAddPlaces, autoOpenFirst = false,
   deleteMode = false, onFinishDelete = () => {},
+  externalDeleteSelection = null, onExternalDeleteSelection = null, externalDeleteBusy = false,
 }) {
   const [editing, setEditing] = useState(null);
   const [draft, setDraft] = useState(initialDraft(null));
@@ -164,6 +165,8 @@ export default function TripInlineEditor({
   const openedFirst = useRef(null);
   const mutationLock = useRef(false);
   const places = day.places;
+  const controlledDelete = Array.isArray(externalDeleteSelection) && typeof onExternalDeleteSelection === "function";
+  const activeDeleteSelection = controlledDelete ? externalDeleteSelection : deleteSelected;
   const ordered = orderDraft && orderDraft.length === places.length &&
     orderDraft.every(id => places.some(p => placeKey(p) === id))
     ? orderDraft.map(id => places.find(p => placeKey(p) === id)) : places;
@@ -295,9 +298,9 @@ export default function TripInlineEditor({
           {ordered.map((place, index) =>
             <SortableVisit key={placeKey(place)} place={place} index={index}
               open={editing === placeKey(place)} onToggle={toggleEdit}
-              onPlaceDetail={onPlaceDetail} disabled={busy || blocked || deleteMode}
-              deleteMode={deleteMode} checked={deleteSelected.includes(placeKey(place))}
-              onSelect={toggleDeleteSelection}>
+              onPlaceDetail={onPlaceDetail} disabled={busy || blocked || deleteMode || externalDeleteBusy}
+              deleteMode={deleteMode} checked={activeDeleteSelection.includes(placeKey(place))}
+              onSelect={controlledDelete ? onExternalDeleteSelection : toggleDeleteSelection}>
               <div className="v16-inline-panel">
 <div className="v16-inline-fields">
                   <div className="v16-inline-time-group">
@@ -351,7 +354,7 @@ export default function TripInlineEditor({
     }}>일정 다시 조회</button>}
     <button type="button" className="v16-inline-add-bottom" disabled={busy || blocked || deleteMode}
       onClick={onAddPlaces}>＋ 장소 추가</button>
-    {createPortal(<div className={"v16-inline-floating-delete" + (
+    {!controlledDelete && createPortal(<div className={"v16-inline-floating-delete" + (
       deleteMode && deleteSelected.length > 0 ? " is-visible" : "")}
       role="region" aria-label={day.day + "일차 선택한 장소 삭제"}
       aria-hidden={!(deleteMode && deleteSelected.length)} inert={!(deleteMode && deleteSelected.length)}>
@@ -363,7 +366,7 @@ export default function TripInlineEditor({
         삭제하기 <strong>{deleteSelected.length}</strong>
       </button>
     </div>, document.body)}
-    {confirmDelete && createPortal(<div className="v16-inline-delete-overlay">
+    {!controlledDelete && confirmDelete && createPortal(<div className="v16-inline-delete-overlay">
       <div className="v16-inline-delete-dialog" role="alertdialog" aria-modal="true"
         aria-label="선택한 일정 장소 삭제 확인" aria-describedby="v16-inline-delete-message">
         <strong>선택한 장소를 삭제할까요?</strong>
