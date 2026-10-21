@@ -41,6 +41,7 @@ const mount = (entry = "/route-result?id=12") => render(<MemoryRouter initialEnt
 </Routes></MemoryRouter>);
 beforeEach(() => {
   jest.clearAllMocks();
+  window.localStorage.clear();
   reload = jest.fn();
   getTripByIdApi.mockResolvedValue(shortTrip);
   getTripsApi.mockResolvedValue([shortTrip]);
@@ -92,15 +93,15 @@ test("user-selected list/button view and day survive edit entry and completion",
   fireEvent.click(screen.getByRole("button", { name: "편집 완료" }));
   expect(screen.getByRole("button", { name: "목록형" })).toHaveAttribute("aria-pressed", "true");
 });
-test("long trip defaults to horizontal day button navigation, and user can switch to full list", () => {
+test("long trip also defaults to list unless the user previously chose buttons", () => {
   useTripResult.mockImplementation(() => data({ ...shortTrip,
     startDate: "2026-11-01", endDate: "2026-11-15" }, []));
   mount();
-  expect(screen.getByRole("button", { name: "버튼형" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "목록형" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getAllByRole("heading", { name: /일차/ })).toHaveLength(15);
+  fireEvent.click(screen.getByRole("button", { name: "버튼형" }));
   expect(within(screen.getByRole("group", { name: "일차 선택" })).getAllByRole("button")).toHaveLength(15);
   expect(screen.getAllByRole("heading", { name: /일차/ })).toHaveLength(1);
-  fireEvent.click(screen.getByRole("button", { name: "목록형" }));
-  expect(screen.getAllByRole("heading", { name: /일차/ })).toHaveLength(15);
 });
 test("new empty trip keeps CTA and moves to optimization screen without writing", () => {
   useTripResult.mockImplementation(() => data(shortTrip, []));
@@ -137,6 +138,8 @@ test("optimized preview stays separate from server itinerary and enables adjacen
     mount();
     expect(screen.getByRole("group", { name: "일정 버전 전환" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "목록형" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "직접 만든 일정" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "최적화한 일정" }));
     const day = screen.getByRole("region", { name: "1일차 일정" });
     expect(within(day).getAllByText(/도톤보리|오사카성/)[0]).toHaveTextContent("도톤보리");
     fireEvent.click(screen.getByRole("button", { name: "직접 만든 일정" }));
@@ -155,6 +158,7 @@ test("an optimized editor respects list view and returning keeps the same switch
   try {
     mount();
     expect(screen.getByRole("button", { name: "목록형" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "최적화한 일정" }));
     expect(screen.getByRole("button", { name: "최적화한 일정" })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: "편집하기" }));
     fireEvent.click(screen.getByRole("button", { name: "그래도 편집하기" }));
@@ -449,6 +453,7 @@ test("optimized departure time displays on the first visit while manual version 
   })).toBe(true);
   try{
     mount();
+    fireEvent.click(screen.getByRole("button",{name:"최적화한 일정"}));
     const day=screen.getByRole("region",{name:"1일차 일정"});
     const first=within(day).getByText("오사카성").closest("article");
     expect(first.querySelector(".v16-detail-time-left")).toHaveTextContent("09:30");
@@ -476,6 +481,7 @@ test("quick optimized itinerary asks before editing and cancellation leaves it u
   })).toBe(true);
   try {
     mount();
+    fireEvent.click(screen.getByRole("button",{name:"최적화한 일정"}));
     fireEvent.click(screen.getByRole("button",{name:"편집하기"}));
     const dialog=screen.getByRole("alertdialog",{name:"최적화한 일정 편집 경고"});
     expect(dialog.closest(".v16-detail-edit-guard-overlay")).toHaveClass("is-quick");
@@ -502,6 +508,7 @@ test("careful optimized itinerary uses a red warning but still allows user edits
   })).toBe(true);
   try {
     mount();
+    fireEvent.click(screen.getByRole("button",{name:"최적화한 일정"}));
     fireEvent.click(screen.getByRole("button",{name:"1일차 편집"}));
     const dialog=screen.getByRole("alertdialog",{name:"최적화한 일정 편집 경고"});
     expect(dialog.closest(".v16-detail-edit-guard-overlay")).toHaveClass("is-careful");
@@ -542,6 +549,7 @@ test("optimized edit shows saved planned visit time and dwell rather than origin
   })).toBe(true);
   try {
     mount();
+    fireEvent.click(screen.getByRole("button",{name:"최적화한 일정"}));
     fireEvent.click(screen.getByRole("button",{name:"편집하기"}));
     fireEvent.click(screen.getByRole("button",{name:"그래도 편집하기"}));
     const day=screen.getByRole("region",{name:"1일차 일정"});
@@ -599,6 +607,7 @@ test("once optimized visit data has actually changed, re-entering its editor ski
   })).toBe(true);
   try {
     mount();
+    fireEvent.click(screen.getByRole("button",{name:"최적화한 일정"}));
     fireEvent.click(screen.getByRole("button",{name:"편집하기"}));
     expect(screen.queryByRole("alertdialog",{name:"최적화한 일정 편집 경고"})).not.toBeInTheDocument();
     expect(screen.getByRole("group",{name:"편집 일정 버전 전환"})).toBeInTheDocument();
