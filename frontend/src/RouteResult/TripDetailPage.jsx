@@ -72,11 +72,15 @@ function PlaceTimeline({ day, onEdit, onPlaceDetail, onReview, showTimes }) {
 function DaySection({ value, onEdit, onPlaceDetail, onReview, editMode, optimizedEdit, optimizedDraft, onSaveOptimized,
   tripId, onRefresh, openFirst, openPlace,
   showTimes, onToggleTimes, deleteMode, onToggleDelete, deleteSelected, onSelectDelete, deleteBusy }) {
+  const [optimizedDeleteMode, setOptimizedDeleteMode] = useState(false);
   return <section className="v16-detail-day-card" aria-label={value.label + " 일정"}>
     <header className="v16-detail-day-heading">
       <div>
         <div className="v16-detail-day-title-line">
           <h3>{value.label}</h3>
+          {editMode && optimizedEdit && <span className="v16-optimized-mode-label">
+            {optimizedDraft?.mode === "quick" ? "빠른 정렬" : "최적화"}
+          </span>
           {!editMode && <div className="v16-detail-day-time-controls">
             <button type="button" className={"v16-detail-time-toggle" + (showTimes ? " is-on" : "")}
               aria-label={value.label + " 방문 시간 " + (showTimes ? "숨기기" : "표시하기")}
@@ -96,7 +100,17 @@ function DaySection({ value, onEdit, onPlaceDetail, onReview, editMode, optimize
         </div>
       </div>
       <div className="v16-detail-day-actions">
-        {editMode ? (optimizedEdit ? <span className="v16-optimized-mode-label">최적화안 편집</span> : <>
+        {editMode ? (optimizedEdit ? <>
+          <button type="button" className="v16-detail-day-add"
+            aria-label={value.label + "에 최적화 장소 추가"}
+            onClick={() => onEdit(value.day,true)}><Icon name="plus"/></button>
+          <button type="button" className={"v16-detail-day-trash" + (optimizedDeleteMode ? " is-active" : "")}
+            aria-label={value.label + (optimizedDeleteMode ? " 최적화 삭제 선택 완료" : " 최적화 장소 삭제 선택")}
+            aria-pressed={optimizedDeleteMode}
+            onClick={() => setOptimizedDeleteMode(v => !v)}>
+            {optimizedDeleteMode ? "완료" : <Icon name="trash"/>}
+          </button>
+        </> : <>
           <button type="button" className="v16-detail-day-add" aria-label={value.label + "에 장소 추가"}
             disabled={deleteBusy} onClick={() => onEdit(value.day, true)}><Icon name="plus"/></button>
           <button type="button" className={"v16-detail-day-trash" + (deleteMode ? " is-active" : "")}
@@ -110,7 +124,8 @@ function DaySection({ value, onEdit, onPlaceDetail, onReview, editMode, optimize
       </div>
     </header>
     {editMode && optimizedEdit ? <TripOptimizedEditor key={value.day} day={value}
-        draft={optimizedDraft} onSave={onSaveOptimized} onPlaceDetail={onPlaceDetail}/>
+        draft={optimizedDraft} onSave={onSaveOptimized} onPlaceDetail={onPlaceDetail}
+        deleteMode={optimizedDeleteMode} onDeleteModeChange={setOptimizedDeleteMode}/>
       : editMode ? <TripInlineEditor tripId={tripId} day={value} onRefresh={onRefresh}
         onPlaceDetail={onPlaceDetail} onAddPlaces={() => onEdit(value.day, true)}
         autoOpenFirst={openFirst} autoOpenPlace={openPlace} deleteMode={deleteMode}
@@ -356,7 +371,8 @@ export default function TripDetailPage() {
     }
     const chosen = day || (view === "tabs" ? activeIndex + 1 : 1);
     if (add) {
-      navigate("/route-add-places?id=" + encodeURIComponent(id) + "&day=" + chosen);
+      navigate("/route-add-places?id=" + encodeURIComponent(id) + "&day=" + chosen +
+        (editMode && optimizedEdit ? "&version=optimized" : ""));
       return;
     }
     if (editMode) return;
