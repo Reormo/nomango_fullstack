@@ -165,3 +165,21 @@ test("manual segment time targets warn but do not override fixed reservation",()
   expect(plan.warnings.some(w=>w.includes("구간 도착 희망"))).toBe(true);
   expect(plan.rows.some(r=>r.name==="점심 예약"&&r.type==="fixed")).toBe(true);
 });
+
+test("a manually chosen later segment target never moves the fixed booking time",()=>{
+  const segments=initializeOptimization(sample,{startTime:"09:00"}).segments;
+  const order=[segments[0].from,...segments.flatMap(s=>[...s.items,s.to])];
+  const custom={0:{arrivalTime:"20:00"}};
+  const plan=evaluatePlan({places:sample,segments,order,startTime:"09:00",segmentTimes:custom});
+  const info=segmentBreakdown({segment:segments[0],index:0,places:sample,
+    startTime:"09:00",segmentTimes:custom,plan});
+  expect(info.target).toBe(720);
+});
+test("last destination permits dwell adjustment without redefining its arrival time",()=>{
+  const order=sample.map(placeKey);
+  const base=evaluatePlan({places:sample,segments:[],order,stays:{"6":0}});
+  const withStay=evaluatePlan({places:sample,segments:[],order,stays:{"6":90}});
+  expect(withStay.arrival).toBe(base.arrival);
+  expect(withStay.rows.find(r=>r.id==="6").minutes).toBe(90);
+  expect(withStay.rows.find(r=>r.id==="6").end).toBe(base.arrival+90);
+});

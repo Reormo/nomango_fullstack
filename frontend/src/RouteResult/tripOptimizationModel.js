@@ -197,9 +197,11 @@ export function segmentBreakdown({ segment, index, places, stays = {}, travelOve
   const fromAnchor = index === 0
     ? (from.isFixed ? minutesOf(from.arrivalTime) : minutesOf(startTime))
     : (from.isFixed ? minutesOf(from.arrivalTime) : plan?.rows.find(r => r.id === segment.from)?.time);
-  const target = minutesOf(segmentTimes[index]?.arrivalTime) ??
-    (to.isFixed ? minutesOf(to.arrivalTime) :
-      index === (plan?.segmentsCount || 0) - 1 ? minutesOf(endTime) : null);
+  const userTarget = minutesOf(segmentTimes[index]?.arrivalTime);
+  const reservation = to.isFixed ? minutesOf(to.arrivalTime) : null;
+  const target = reservation == null
+    ? (userTarget ?? (index === (plan?.segmentsCount || 0) - 1 ? minutesOf(endTime) : null))
+    : (userTarget == null ? reservation : Math.min(userTarget, reservation));
   const departureTarget = minutesOf(segmentTimes[index]?.departureTime);
   const stayFrom = Number(stays[segment.from] ?? (index === 0 ? 0 : defaultStay(from)));
   const stopMinutes = segment.items.reduce((total, id) =>
@@ -271,10 +273,11 @@ export function evaluatePlan({ places, segments = [], order, startTime = "09:00"
       rows.push({ type: "wait", name: current.placeName, time: now, end: fixedAt, minutes: fixedAt - now });
       now = fixedAt;
     }
-    rows.push({ type: fixedAt != null ? "fixed" : i === ids.length - 1 ? "end" : "place",
+    const isLast = i === ids.length - 1;
+    const dwell = Number(stays[placeKey(current)] ?? (isLast ? 0 : defaultStay(current)));
+    rows.push({ type: fixedAt != null ? "fixed" : isLast ? "end" : "place",
       id: placeKey(current), name: current.placeName, time: now,
-      end: now + (i === ids.length - 1 ? 0 : Number(stays[placeKey(current)] ?? defaultStay(current))),
-      minutes: i === ids.length - 1 ? 0 : Number(stays[placeKey(current)] ?? defaultStay(current)) });
+      end: now + dwell, minutes: dwell });
   }
   const arrival = now;
   const deadline = minutesOf(endTime);

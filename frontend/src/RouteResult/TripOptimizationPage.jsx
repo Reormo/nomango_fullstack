@@ -7,7 +7,7 @@ import useTripResult from "./useTripResult";
 import useSessionKey from "../utils/useSessionKey";
 import { readDayTimes, saveDayTimes } from "./tripDayTimePreferences";
 import { tripDays } from "./tripDetailModel";
-import { clockLabelWithDay, defaultStay, edgeKey, evaluatePlan, initializeOptimization, minutesOf,
+import { clockLabelWithDay, defaultStay, edgeKey, evaluatePlan, initializeOptimization,
   segmentBreakdown,
   placeKey, quickOrder, reorderSegmentPlace, routeMetrics, sourceSignature, travelTime } from "./tripOptimizationModel";
 import { saveOptimizedDay } from "./tripOptimizationVersionStore";
@@ -117,6 +117,7 @@ function Segment({ segment, index, byId, stays, overrides, evaluation, expanded,
         <button type="button" className="v165-clear" onClick={()=>onSegmentClear(index,"arrivalTime")}
           disabled={!times.arrivalTime}>초기화</button>
       </div>
+      {index===segmentCount-1 && <p className="v165-booking-fixed">마지막 도착지의 체류시간은 도착 이후 시간이며, 다음 이동에는 영향을 주지 않아요.</p>}
       {to?.isFixed && <p className="v165-booking-fixed">
         <span aria-hidden="true">●</span> {to.placeName} 예약 시각 {to.arrivalTime?.slice(0,5)}은 별도로 유지돼요.
       </p>}
@@ -177,7 +178,7 @@ function PreviewRow({ row }) {
         row.type === "wait" ? `대기 ${row.minutes}분` :
           row.type === "fixed" ? `예약 시간 · 체류 ${row.minutes}분` :
             row.type === "place" ? `체류 ${row.minutes}분 · ${clockLabelWithDay(row.end)} 출발` :
-              row.type === "end" ? "마지막 장소 도착" : "여행 시작"}</small>
+              row.type === "end" ? (row.minutes > 0 ? "마지막 장소 도착 · 이후 체류 " + row.minutes + "분" : "마지막 장소 도착") : "여행 시작"}</small>
     </div>
   </div>;
 }
