@@ -207,7 +207,8 @@ test("estimated travel help is readable from the question-mark control",()=>{
   fireEvent.click(screen.getByRole("button",{name:/꼼꼼한 최적화/}));
   const section=screen.getByRole("region",{name:"구간 1"});
   const trigger=within(section).getByRole("button",{name:"구간 A 예상 이동시간 안내"});
-  const tooltip=within(section).getByRole("tooltip");
+  trigger.focus();
+  const tooltip=within(section).getByRole("tooltip",{hidden:true});
   expect(trigger).toHaveAttribute("aria-describedby",tooltip.id);
   expect(tooltip).toHaveTextContent("실제 이동 시간과 다를 수 있으니, 직접 찾아서 넣으면 더 완벽한 계획을 짤 수 있어요");
 });

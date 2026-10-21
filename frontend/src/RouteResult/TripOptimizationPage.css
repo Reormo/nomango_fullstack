@@ -169,7 +169,7 @@
 .v165-segment-clock>span{width:100%;font-size:11px;font-weight:800;color:var(--color-text)}
 .v165-segment-clock .v16-inline-clock-stepper{min-width:0;width:100%;max-width:255px}
 .v165-booking-fixed{grid-column:span 2;font-size:10px;line-height:1.5;color:#895715;padding:7px 10px;border-radius:8px;background:#fff8ea;margin:0}
-.v165-booking-fixed span{color:#c58a2a}
+.v165-booking-fixed .v165-booking-warning-symbol{color:#c58a2a}
 .v165-time-breakdown{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:8px 0}
 .v165-time-breakdown span{font-size:10px;line-height:1.3;padding:5px 7px;border-radius:7px;background:var(--color-surface-muted);color:var(--color-text-muted)}
 .v165-segment-summary{align-items:flex-start}
@@ -202,7 +202,7 @@
 .v165-segment-prediction>div strong{color:var(--color-text-strong);font-size:13px;font-variant-numeric:tabular-nums}
 .v165-segment-note{grid-column:1/-1;margin:0;font-size:10px;color:var(--color-text-muted)}
 .v165-booking-fixed{display:flex;gap:6px;align-items:flex-start}
-.v165-booking-fixed span{display:grid;place-items:center;flex:0 0 16px;width:16px;height:16px;border-radius:50%;border:1.5px solid #b77a20;font-weight:850}
+.v165-booking-fixed .v165-booking-warning-symbol{display:grid;place-items:center;flex:0 0 16px;width:16px;height:16px;border-radius:50%;border:1.5px solid #b77a20;font-weight:850}
 .v165-time-breakdown,.v165-upstream,.v165-segment-clock,.v165-day-caption,.v165-journey-heading{display:none}
 @media(min-width:540px){.v165-time-fields{grid-template-columns:minmax(0,1fr)}.v165-time-field{min-height:126px}}
 
@@ -217,3 +217,5 @@
 .v165-travel-help-trigger{display:grid;place-items:center;width:19px;height:19px;border:1.5px solid #8c9bb0;border-radius:50%;padding:0;background:transparent;color:#596b83;font-size:11px;font-weight:850}
 .v165-travel-tooltip{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);width:min(260px,65vw);z-index:20;border-radius:9px;border:1px solid #cbd9e9;background:var(--color-surface);box-shadow:0 5px 14px var(--color-shadow);padding:9px 10px;color:var(--color-text);font-size:11px;font-weight:500;line-height:1.5;opacity:0;visibility:hidden;pointer-events:none;white-space:normal;overflow-wrap:break-word}
 .v165-travel-help:focus-within .v165-travel-tooltip,.v165-travel-help:hover .v165-travel-tooltip{opacity:1;visibility:visible}
+
+.v165-booking-message{display:block;width:auto;height:auto;border:0;border-radius:0;color:#895715;flex:1 1 155px;min-width:0}
