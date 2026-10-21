@@ -540,3 +540,39 @@
 
 **Supersedes**
 - V16.7.1's session-only switch-persistence behavior and earlier automatic long-trip tabs / default optimized view.
+
+### 2026-10-22 — Home rail polish, editable trip dates, optimized editing parity and review display
+
+**Status:** APPROVED (requested UX and behavior; runtime acceptance pending)
+
+**Decision**
+- Desktop app canvas should narrow further from 374px; home horizontal rails should have no conspicuous left/right blank corners. Continuation cards should have symmetric side spacing and fine airline ticket tear-line accents without returning semicircular holes. Mouse dragging should release smoothly and respect reduced-motion.
+- The itinerary's date range should have an edit pencil and animated calendar modal, with a floating submit button when valid changed dates are selected; close by X/outside click/Escape. Date changes must preserve server-owned trip metadata and cannot orphan visits when shortening.
+- An optimized editor's day heading shows `빠른 정렬` or `최적화` based on saved mode. Its place add and delete entry points should match manual editor affordances but modify only the optimized draft. Existing optimized-place additions remain locally scoped pending safe server syncing.
+- Confirmed trip deletion should not show a count-based success toast. Do not treat focus-driven stale list refresh as authoritative after an explicit delete.
+- Reviews should identify authors to readers by their profile nickname; prevent casual repeat reviews for the same user/place with a clear edit-existing message. A server-side 409 guard is a first step, not a guarantee against concurrent requests without a separately approved constraint/migration.
+
+**Impact**
+- Frontend UI, existing owned-trip update API, review service response/guard and regression tests; no destructive migrations or deployment. All runtime verification remains outstanding for this batch.
+
+**Approved By / Evidence**
+- User's Chrome screenshots and explicit follow-up requirements (2026-10-22).
+
+### 2026-10-22 — Cross-device optimized-trip persistence architecture
+
+**Status:** PROPOSED (implementation and data rollout pending)
+
+**Decision**
+- Store optimized drafts under authenticated trip ownership on the backend so that the same account can view and edit the same optimized versions across devices. Prefer day/version-scoped server records with source snapshot fingerprint and conflict/version control, plus migration of existing local-only drafts; never silently copy an optimized edit into manual source TripPlaces.
+- Keep `list/button` and `manual/optimized` presentation preferences per browser, as already approved.
+- Final database representation, safe upgrade path, local draft reconciliation and concurrent editing policy must be verified before activation; no schema migration or auto-sync is claimed in this code batch.
+
+**Reason**
+- Users expect itinerary content to be account-owned across devices while display preference remains a personal browser setting. Conflating them would lose plans or change manual source records unexpectedly.
+
+**Impact**
+- Future owned-trip API, backend persistence, migration/data safety checks and browser upgrade. Existing V16.8 optimized edits remain browser-local until delivered.
+
+**Approved By / Evidence**
+- User explicitly requested the cross-device outcome on 2026-10-22; this exact storage design is not yet approved.
+
