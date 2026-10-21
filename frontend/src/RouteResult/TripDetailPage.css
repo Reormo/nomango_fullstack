@@ -203,3 +203,9 @@
 .v16-detail-actions .v16-detail-share-button:hover{background:#dfeefe}
 
 .v16-detail-summary h1.v16-detail-title-editing input{width:100%;max-width:100%;min-width:0;padding:0;border:0;border-bottom:1px solid #347fe8;border-radius:0;outline:none;background:transparent;color:inherit;font:inherit;font-size:inherit;font-weight:inherit;line-height:inherit}
+
+/* Date range is editable without changing the separate trip-title edit control. */
+.v167-trip-dates{display:inline-flex;align-items:center;gap:4px;border:0;background:transparent;padding:0;color:inherit;font:inherit;font-size:inherit;cursor:pointer;text-align:left}
+.v167-trip-dates svg{width:12px;height:12px;flex:0 0 12px;color:var(--color-accent-text)}
+.v167-trip-dates:hover{color:var(--color-accent-text)}
+.v167-trip-dates:focus-visible{outline:2px solid var(--color-focus);outline-offset:4px}
