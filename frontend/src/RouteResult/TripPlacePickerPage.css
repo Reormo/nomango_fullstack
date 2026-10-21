@@ -45,6 +45,10 @@
 .v166-no-results,.v166-message{padding:42px 14px;text-align:center;font-size:12px;line-height:1.7;color:var(--color-text-muted)}
 .v166-message button{display:block;margin:12px auto;border:1px solid var(--color-border);border-radius:8px;background:var(--color-surface);padding:9px 15px}
 .v166-subtle{font-size:11px;color:var(--color-text-muted)}
+.v166-cart-dock,.v166-cart-dock *{box-sizing:border-box}
+.v166-cart-dock button{cursor:pointer}
+.v166-cart-dock button:disabled{cursor:not-allowed;opacity:.5}
+.v166-cart-dock button:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
 /* Portal to document.body: not trapped inside the route transition transform.
    Align to the same viewport/footer width and respect its 70px + safe-area height. */
 .v166-cart-dock{
@@ -54,7 +58,7 @@
   width:min(100vw,var(--page-max-width,390px));
   max-height:min(50dvh,360px);
   overflow-y:auto;
-  z-index:105;
+  z-index:95;
   padding:11px 16px 12px;
   border:1px solid var(--color-border);
   border-radius:15px 15px 8px 8px;
