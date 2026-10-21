@@ -87,7 +87,6 @@ export default function TripDetailPage() {
     [result.trip, result.places, result.timelines]);
   const [view, setView] = useState("list");
   const [activeIndex, setActiveIndex] = useState(0);
-  const [addRequest, setAddRequest] = useState({ day: null, token: 0 });
   const [version, setVersion] = useState("optimized");
   const optimizedVersions = useMemo(() =>
     result.status === "success" ? readOptimizedVersions(id, account, result.places) : {},
@@ -158,7 +157,6 @@ export default function TripDetailPage() {
     navigate("/route-result?id=" + encodeURIComponent(id) + "&edit=1&day=" + chosen);
   };
   const finishEditing = () => {
-    setAddRequest({ day: null, token: 0 });
     navigate("/route-result?id=" + encodeURIComponent(id));
   };
   const goPlaceDetail = place => {
