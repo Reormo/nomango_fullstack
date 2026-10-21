@@ -317,3 +317,14 @@
 - User's explicit V16.5 repeated design feedback and instruction to stop prototypes and implement (2026-10-21).
 **Supersedes**
 - V16.4's inline direct optimizer flow, but preserves the V16.4 detail page and title actions.
+
+### 2026-10-21 — V16.5 detail-matched editing refinement
+**Status:** APPROVED
+**Decision**
+- Editing is an inline mode of the trip detail page, not another itinerary screen with near-identical optimizer controls. Preserve trip summary, date cards, list/button switch, and per-day '+'; swap only editing actions such as sortable place rows, pencil, and done.
+- Place names on detail and in edit must link to the existing place detail page using saved Place ID, not TripPlace ID. Editors should be compact, with small memo input and simple expand/save/cancel controls; do not repeat optimizer CTA or duplicate day departure/arrival fields in edit.
+- Dragging a new first place should transfer the start designation in the same atomic server update. Manual reorder should not rewrite user-entered visit clock times. Keep fixed booking/start invariant.
+**Impact**
+- `/route-result?edit=1` canonical editing, legacy `/route-edit` redirect; new manual reorder endpoint; code/test adjustments with no schema changes.
+**Evidence**
+- Explicit user follow-up requesting a seamless edit state, detail links, simplified form, removal of duplicate time controls, and first-stop drag bug fix.
