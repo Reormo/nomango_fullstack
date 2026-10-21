@@ -75,3 +75,18 @@
 .v16-inline-delete-dialog button{min-height:38px;padding:8px 13px;border:1px solid var(--color-border);border-radius:9px;background:var(--color-surface);color:var(--color-text);font:inherit;font-size:12px;cursor:pointer}
 .v16-inline-delete-dialog button:last-child{background:#d83041;border-color:#d83041;color:#fff}
 @media(prefers-reduced-motion:reduce){.v16-inline-floating-delete,.v16-inline-floating-delete.is-visible{transition:none}}
+
+/* Time-first editing: legible native picker and one-tap common choices. */
+.v16-inline-fields{grid-template-columns:minmax(0,1fr);align-items:stretch;gap:12px}
+.v16-inline-time-group{display:grid;gap:7px}
+.v16-inline-clock-field{font-size:12px;gap:7px}
+.v16-inline-clock-field input{font-size:17px;font-weight:750;min-height:44px;letter-spacing:.02em;padding:8px 11px;font-variant-numeric:tabular-nums}
+.v16-inline-time-quick{display:flex;flex-wrap:wrap;gap:5px}
+.v16-inline-time-quick button{border:1px solid var(--color-border);border-radius:7px;background:var(--color-surface);color:var(--color-text);padding:5px 8px;min-height:29px;font:inherit;font-size:10px;cursor:pointer}
+.v16-inline-time-quick button.v16-inline-time-clear{color:#ae5353}
+.v16-inline-fixed-setting{display:flex;align-items:center;gap:5px;position:relative}
+.v16-inline-help-wrap{position:relative;display:inline-flex;align-items:center}
+.v16-inline-help-trigger{width:17px;height:17px;border:1px solid var(--color-text-muted);border-radius:50%;background:transparent;color:var(--color-text-muted);font-size:10px;font-weight:700;padding:0;cursor:help}
+.v16-inline-help-tooltip{position:absolute;z-index:15;top:calc(100% + 9px);left:-112px;width:min(245px,70vw);pointer-events:none;border:1px solid var(--color-border);border-radius:10px;padding:10px 11px;background:var(--color-surface);box-shadow:0 5px 15px var(--color-shadow);color:var(--color-text);font-size:11px;line-height:1.5;font-weight:500;opacity:0;visibility:hidden;transform:translateY(-5px);transition:opacity 130ms ease,transform 130ms ease,visibility 0s linear 130ms}
+.v16-inline-help-wrap:hover .v16-inline-help-tooltip,.v16-inline-help-wrap:focus-within .v16-inline-help-tooltip{visibility:visible;opacity:1;transform:translateY(0);transition:opacity 130ms ease,transform 130ms ease}
+@media(prefers-reduced-motion:reduce){.v16-inline-help-tooltip{transition:none}}
