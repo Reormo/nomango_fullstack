@@ -188,7 +188,41 @@ export function routeMetrics(places, order, overrides = {}) {
   }
   return { distanceKm: Math.round(distance * 10) / 10, travelMinutes: travel };
 }
-export function evaluatePlan({ places, segments, order, startTime = "09:00", endTime = "", stays = {}, travelOverrides = {}, respectFixed = true }) {
+export function segmentBreakdown({ segment, index, places, stays = {}, travelOverrides = {},
+  startTime = "09:00", endTime = "", segmentTimes = {}, plan }) {
+  const byId = Object.fromEntries(places.map(p => [placeKey(p), p]));
+  const from = byId[segment.from], to = byId[segment.to];
+  if (!from || !to) return null;
+  const ids = [segment.from, ...segment.items, segment.to];
+  const fromAnchor = index === 0
+    ? (from.isFixed ? minutesOf(from.arrivalTime) : minutesOf(startTime))
+    : (from.isFixed ? minutesOf(from.arrivalTime) : plan?.rows.find(r => r.id === segment.from)?.time);
+  const target = minutesOf(segmentTimes[index]?.arrivalTime) ??
+    (to.isFixed ? minutesOf(to.arrivalTime) :
+      index === (plan?.segmentsCount || 0) - 1 ? minutesOf(endTime) : null);
+  const departureTarget = minutesOf(segmentTimes[index]?.departureTime);
+  const stayFrom = Number(stays[segment.from] ?? (index === 0 ? 0 : defaultStay(from)));
+  const stopMinutes = segment.items.reduce((total, id) =>
+    total + Number(stays[id] ?? defaultStay(byId[id])), 0);
+  let travelMinutes = 0;
+  for (let i = 1; i < ids.length; i++) {
+    const minutes = travelTime(byId[ids[i - 1]], byId[ids[i]], travelOverrides);
+    if (minutes == null) return null;
+    travelMinutes += minutes;
+  }
+  const departureWait = fromAnchor == null ? 0 :
+    Math.max(0, (departureTarget ?? 0) - fromAnchor - stayFrom);
+  const available = target == null || fromAnchor == null ? null : target - fromAnchor;
+  const required = stayFrom + stopMinutes + travelMinutes + departureWait;
+  const localLate = available == null ? null : Math.max(0, required - available);
+  const lastLeg = plan?.rows.find(r => r.type === "travel" && r.toId === segment.to);
+  const actualLate = target == null || !lastLeg ? null : Math.max(0, lastLeg.end - target);
+  return { stayFrom, stopMinutes, travelMinutes, departureWait, required, available, localLate, actualLate,
+    upstreamLate: actualLate == null || localLate == null ? null : Math.max(0, actualLate - localLate),
+    target };
+}
+export function evaluatePlan({ places, segments = [], order, startTime = "09:00", endTime = "",
+  stays = {}, travelOverrides = {}, respectFixed = true, segmentTimes = {} }) {
   const byId = Object.fromEntries(places.map(p => [placeKey(p), p]));
   const ids = order || [segments[0]?.from, ...segments.flatMap(s => [...s.items, s.to])].filter(Boolean);
   const rows = [], warnings = [];
@@ -201,9 +235,19 @@ export function evaluatePlan({ places, segments, order, startTime = "09:00", end
   for (let i = 1; i < ids.length; i++) {
     const previous = byId[ids[i - 1]], current = byId[ids[i]];
     if (!previous || !current) break;
-    const stay = i === 1 && previous.isStartPoint || i === 1 && placeKey(previous) === ids[0] ? 0 :
+    const stay = i === 1 ? Number(stays[placeKey(previous)] ?? 0) :
       Number(stays[placeKey(previous)] ?? defaultStay(previous));
     now += stay;
+    const segmentStart = segments.findIndex(s => s.from === placeKey(previous));
+    const departure = segmentStart >= 0 ? minutesOf(segmentTimes[segmentStart]?.departureTime) : null;
+    if (departure != null && now > departure) {
+      warnings.push(previous.placeName + ": 구간 출발 희망 시각보다 " +
+        (now - departure) + "분 늦을 것으로 예상돼요.");
+    }
+    if (departure != null && now < departure) {
+      rows.push({type:"wait",name:previous.placeName + " 출발",time:now,end:departure,minutes:departure-now});
+      now = departure;
+    }
     const move = travelTime(previous, current, travelOverrides);
     if (move == null) {
       warnings.push(`${current.placeName} 이동 시간을 계산할 수 없어요.`);
@@ -213,6 +257,12 @@ export function evaluatePlan({ places, segments, order, startTime = "09:00", end
     now += move;
     rows.push({ type: "travel", from: previous.placeName, to: current.placeName,
       fromId: placeKey(previous), toId: placeKey(current), time: depart, end: now, minutes: move });
+    const endSegment = segments.findIndex(s => s.to === placeKey(current));
+    const desiredArrival = endSegment >= 0 ? minutesOf(segmentTimes[endSegment]?.arrivalTime) : null;
+    if (desiredArrival != null && now > desiredArrival) {
+      warnings.push(current.placeName + ": 구간 도착 희망 시각보다 " +
+        (now - desiredArrival) + "분 늦을 것으로 예상돼요.");
+    }
     const fixedAt = respectFixed && current.isFixed ? minutesOf(current.arrivalTime) : null;
     if (fixedAt != null && now > fixedAt) {
       warnings.push(`${current.placeName}: 예약보다 ${now - fixedAt}분 늦을 것으로 예상돼요.`);
@@ -230,5 +280,5 @@ export function evaluatePlan({ places, segments, order, startTime = "09:00", end
   const deadline = minutesOf(endTime);
   if (deadline != null && arrival > deadline) warnings.push(`도착 희망 시간보다 ${arrival - deadline}분 늦을 것으로 예상돼요.`);
   if (arrival >= 1440) warnings.push("예상 일정이 자정을 넘어 다음 날까지 이어져요. 일차별 구성을 다시 확인해 주세요.");
-  return { rows, warnings, order: ids, arrival };
+  return { rows, warnings, order: ids, arrival, segmentsCount: segments.length };
 }

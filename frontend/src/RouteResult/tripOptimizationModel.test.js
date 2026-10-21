@@ -1,5 +1,5 @@
 import { clockLabel, clockLabelWithDay, distanceKm, estimatedMinutes, edgeKey, evaluatePlan,
-  initializeOptimization, placeKey, quickOrder, reorderSegmentPlace, routeMetrics, sourceSignature } from "./tripOptimizationModel";
+  initializeOptimization, segmentBreakdown, placeKey, quickOrder, reorderSegmentPlace, routeMetrics, sourceSignature } from "./tripOptimizationModel";
 import { readOptimizedVersions, saveOptimizedDay } from "./tripOptimizationVersionStore";
 
 const sample = [
@@ -138,4 +138,30 @@ test("overnight estimates are labeled and warned instead of appearing to end bef
   expect(plan.arrival).toBeGreaterThanOrEqual(1440);
   expect(clockLabelWithDay(plan.arrival)).toMatch(/다음 날/);
   expect(plan.warnings.some(w=>w.includes("자정을 넘어"))).toBe(true);
+});
+
+test("segment breakdown isolates pin-to-pin work from earlier cumulative lateness",()=>{
+  const trip=[
+    {tripPlaceId:1,placeName:"이전 장소",visitOrder:1,latitude:22.3,longitude:114.16,isStartPoint:true},
+    {tripPlaceId:2,placeName:"M+",visitOrder:2,latitude:22.302,longitude:114.158,isFixed:true,arrivalTime:"11:00"},
+    {tripPlaceId:3,placeName:"만모사원",visitOrder:3,latitude:22.285,longitude:114.15,isFixed:true,arrivalTime:"12:30"},
+    {tripPlaceId:4,placeName:"숙소",visitOrder:4,latitude:22.29,longitude:114.16},
+  ];
+  const segments=initializeOptimization(trip,{startTime:"09:00"}).segments;
+  const order=[segments[0].from,...segments.flatMap(s=>[...s.items,s.to])];
+  const plan=evaluatePlan({places:trip,order,segments,startTime:"09:00",stays:{"2":60}});
+  const idx=segments.findIndex(s=>s.from==="2");
+  const part=segmentBreakdown({segment:segments[idx],index:idx,places:trip,stays:{"2":60},startTime:"09:00",plan});
+  expect(part.available).toBe(90);
+  expect(part.stayFrom).toBe(60);
+  expect(part.travelMinutes).toBeGreaterThan(0);
+  expect(part.localLate).toBe(Math.max(0,part.required-90));
+});
+test("manual segment time targets warn but do not override fixed reservation",()=>{
+  const segments=initializeOptimization(sample,{startTime:"09:00"}).segments;
+  const order=[segments[0].from,...segments.flatMap(s=>[...s.items,s.to])];
+  const plan=evaluatePlan({places:sample,segments,order,
+    segmentTimes:{0:{departureTime:"14:00",arrivalTime:"10:00"}}});
+  expect(plan.warnings.some(w=>w.includes("구간 도착 희망"))).toBe(true);
+  expect(plan.rows.some(r=>r.name==="점심 예약"&&r.type==="fixed")).toBe(true);
 });
