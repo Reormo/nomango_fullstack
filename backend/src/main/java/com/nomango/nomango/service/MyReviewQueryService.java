@@ -52,7 +52,8 @@ public class MyReviewQueryService {
                     ? place.getPlaceCategory() : PlaceCategoryClassifier.classify(place);
             return new MyReviewDto(review.getId(), place.getId(), place.getName(),
                     review.getRating(), review.getComment(), photoUrls,
-                    place.getRegion(), category.getLabel(), photosUnavailable);
+                    place.getRegion(), category.getLabel(), photosUnavailable,
+                    place.getLatitude(), place.getLongitude(), place.getAddress());
         }).toList();
         return new MyReviewPageDto(items, result.getNumber(), result.getTotalPages(),
                 result.getTotalElements());
