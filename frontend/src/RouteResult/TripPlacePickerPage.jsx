@@ -335,8 +335,8 @@ export default function TripPlacePickerPage() {
       {visible.length ? <ul className="v166-results" aria-label="장소 목록">
         {visible.map(place => <PlaceItem key={place.id} place={place}
           engagement={engagement[place.id]} selected={selectedIds.includes(place.id)}
-          already={selectedDays.length > 0 && selectedDays.includes(actualDay) &&
-             tripPlaces.some(visit => Number(visit.day) === actualDay && Number(visit.placeId) === Number(place.id))} onToggle={pick} onDetail={openPlace}/>)}
+          already={selectedDays.length > 0 && selectedDays.every(targetDay =>
+             tripPlaces.some(visit => Number(visit.day) === targetDay && Number(visit.placeId) === Number(place.id)))} onToggle={pick} onDetail={openPlace}/>)}
       </ul> : <div className="v166-no-results">
         {query ? "해당 지역에서 검색된 장소가 없어요." :
           source === "all" ? destination.name + "에 등록된 장소가 없어요." :

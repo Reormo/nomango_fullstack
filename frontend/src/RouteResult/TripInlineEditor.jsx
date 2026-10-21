@@ -32,9 +32,9 @@ function SortableVisit({ place, index, open, onToggle, onPlaceDetail, children, 
         aria-label={place.placeName + " 순서 이동"} {...attributes} {...listeners} title="드래그하여 방문 순서 이동">
         <svg viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 6h12M4 10h12M4 14h12"/></svg>
       </button>
-      <span className="v16-inline-position">
+      <span className={"v16-inline-position" + (place.isFixed ? " is-fixed" : "")}>
         <span className="v16-detail-sequence">{index + 1}</span>
-        {place.isStartPoint && <span className="v16-inline-start">시작</span>}
+        {place.isFixed && <span className="v16-inline-pin-label">고정</span>}
       </span>
       <div className="v16-inline-visit-content">
         <button type="button" className="v16-inline-place-link" disabled={!place.placeId}
@@ -43,8 +43,11 @@ function SortableVisit({ place, index, open, onToggle, onPlaceDetail, children, 
           {place.placeId && <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>}
         </button>
         <div className="v16-inline-place-meta">
-          {place.isFixed && <span className="v16-inline-fixed">시간 고정</span>}
-          {place.arrivalTime && <time>{timeLabel(place.arrivalTime)}</time>}
+          {(place.arrivalTime || Number(place.stayDuration) > 0) && <>
+            <span>방문 {place.arrivalTime ? timeLabel(place.arrivalTime) : "--:--"}</span>
+            <span aria-hidden="true">·</span>
+            <span>머무르기 {Number(place.stayDuration) > 0 ? place.stayDuration : "--"}분</span>
+          </>}
         </div>
         {place.memo && !open && <p className="v16-detail-memo">{place.memo}</p>}
       </div>
@@ -55,10 +58,7 @@ function SortableVisit({ place, index, open, onToggle, onPlaceDetail, children, 
       </button> : <button type="button" className={"v16-inline-edit-trigger" + (open ? " is-open" : "")}
         aria-label={place.placeName + (open ? " 수정 닫기" : " 방문 정보 수정")} aria-expanded={open}
         onClick={() => onToggle(placeKey(place))} title={open ? "수정 닫기" : "방문 정보 수정"}>
-        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" strokeWidth="1.8" aria-hidden="true">
-          {open ? <path d="M6 6l12 12M18 6 6 18"/> :
-            <path d="M12 20h9M16.5 3.5l4 4L9 19H5v-4z"/>}
-        </svg>
+        {open ? "닫기" : "수정"}
       </button>
       }
     </div>

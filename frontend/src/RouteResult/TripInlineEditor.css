@@ -102,3 +102,9 @@
 .v16-inline-stay-presets button{border:1px solid var(--color-border);border-radius:7px;padding:6px 8px;min-height:32px;background:var(--color-surface);color:var(--color-text);font:inherit;font-size:10px}
 .v16-inline-stay-presets button[aria-pressed="true"]{border-color:#7eace1;background:#eaf4ff;color:#206dbd;font-weight:800}
 .v16-inline-stay-presets button:disabled{opacity:.55;cursor:not-allowed}
+
+/* Shared source/optimized editor visit presentation. */
+.v16-inline-position.is-fixed .v16-detail-sequence{background:#fff1b8;color:#8a5b0d;border:1px solid #e9c66c}
+.v16-inline-position .v16-inline-pin-label{display:block;font-size:9px;line-height:1.2;font-weight:800;color:#ab7517;text-align:center}
+.v16-inline-visit .v16-inline-edit-trigger{display:flex;align-items:center;justify-content:center;flex:0 0 auto;width:auto;min-width:41px;height:31px;padding:4px 8px;border:1px solid var(--color-border);border-radius:8px;background:var(--color-surface);font-size:11px;font-weight:800;color:var(--color-text)}
+.v16-inline-visit .v16-inline-edit-trigger.is-open{background:#eaf4ff;color:#2476cc;border-color:#91bbee}
