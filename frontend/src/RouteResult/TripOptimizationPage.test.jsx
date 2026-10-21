@@ -125,3 +125,13 @@ test("missing coordinates block estimation instead of synthesizing a location", 
   expect(screen.getByText(/좌표가 없는 장소/)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "상세 일정 미리보기 →" })).toBeDisabled();
 });
+
+test("quick mode with pinned reservations requires explicit acknowledgment before apply",()=>{
+  mount();
+  fireEvent.click(screen.getByRole("button",{name:"상세 일정 미리보기 →"}));
+  fireEvent.click(screen.getByRole("button",{name:"최적화안 적용"}));
+  expect(screen.getByRole("alertdialog",{name:"최적화 경고 확인"})).toBeInTheDocument();
+  expect(screen.getByText(/고정 방문·예약 시간을 고려하지 않아요/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button",{name:"취소"}));
+  expect(screen.queryByText("/route-result?id=12")).not.toBeInTheDocument();
+});

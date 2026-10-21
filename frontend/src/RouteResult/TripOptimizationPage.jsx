@@ -7,7 +7,7 @@ import useTripResult from "./useTripResult";
 import useSessionKey from "../utils/useSessionKey";
 import { readDayTimes, saveDayTimes } from "./tripDayTimePreferences";
 import { tripDays } from "./tripDetailModel";
-import { clockLabel, defaultStay, edgeKey, evaluatePlan, initializeOptimization, minutesOf,
+import { clockLabelWithDay, defaultStay, edgeKey, evaluatePlan, initializeOptimization, minutesOf,
   placeKey, quickOrder, reorderSegmentPlace, routeMetrics, sourceSignature, travelTime } from "./tripOptimizationModel";
 import { saveOptimizedDay } from "./tripOptimizationVersionStore";
 import "./TripOptimizationPage.css";
@@ -124,13 +124,13 @@ function Segment({ segment, index, byId, stays, overrides, evaluation, expanded,
 }
 function PreviewRow({ row }) {
   return <div className={"v165-time-row type-" + row.type}>
-    <span className="v165-clock">{clockLabel(row.time)}</span>
+    <span className="v165-clock">{clockLabelWithDay(row.time)}</span>
     <div><strong>{row.type === "travel" ? row.from + " → " + row.to :
       row.type === "wait" ? row.name + " 예약 전 대기" : row.name}</strong>
-      <small>{row.type === "travel" ? `이동 ${row.minutes}분 · ${clockLabel(row.end)} 도착` :
+      <small>{row.type === "travel" ? `이동 ${row.minutes}분 · ${clockLabelWithDay(row.end)} 도착` :
         row.type === "wait" ? `대기 ${row.minutes}분` :
           row.type === "fixed" ? `예약 시간 · 체류 ${row.minutes}분` :
-            row.type === "place" ? `체류 ${row.minutes}분 · ${clockLabel(row.end)} 출발` :
+            row.type === "place" ? `체류 ${row.minutes}분 · ${clockLabelWithDay(row.end)} 출발` :
               row.type === "end" ? "마지막 장소 도착" : "여행 시작"}</small>
     </div>
   </div>;
@@ -225,6 +225,8 @@ export default function TripOptimizationPage() {
   const canPlan = places.length >= 2 && initial.error === "";
   const before = [...places].sort((a, b) => a.visitOrder - b.visitOrder);
   const warnings = plan?.warnings || [];
+  const skippedReservations = mode === "quick" && places.some(place => place.isFixed);
+  const requiresConfirmation = warnings.length > 0 || skippedReservations;
   const save = () => {
     if (!plan || !order || !canPlan || plan.rows.filter(row => row.id).length !== places.length) return;
     if (!saveOptimizedDay(id, account, result.places, day,
@@ -305,7 +307,7 @@ export default function TripOptimizationPage() {
         {beforeMetrics && afterMetrics && <div className="v165-preview-stats" role="group" aria-label="최적화 효과 요약">
           <div><span>예상 이동 거리</span><strong>{afterMetrics.distanceKm.toFixed(1)} km</strong></div>
           <div><span>예상 이동 시간</span><strong>{afterMetrics.travelMinutes}분</strong></div>
-          <div><span>예상 마지막 도착</span><strong>{clockLabel(plan?.arrival)}</strong></div>
+          <div><span>예상 마지막 도착</span><strong>{clockLabelWithDay(plan?.arrival)}</strong></div>
         </div>}
         {mode === "quick" && places.some(p => p.isFixed) &&
           <p className="v165-warning">빠르게 정렬은 예약 시각을 반영하지 않아요. 예약이 있다면 꼼꼼한 최적화를 선택해 주세요.</p>}
@@ -316,15 +318,18 @@ export default function TripOptimizationPage() {
       {notice && <p className="v165-error" role="alert">{notice}</p>}
       <p className="v165-note">원본은 유지되고 최적화안은 현재 브라우저에 별도로 보관돼요. 다른 기기와 동기화되지는 않아요.</p>
       <button className="v165-primary" type="button"
-        onClick={() => warnings.length ? setConfirmApply(true) : save()}
+        onClick={() => requiresConfirmation ? setConfirmApply(true) : save()}
         disabled={!canPlan || !plan || previewMode !== "after"}>최적화안 적용</button>
       {previewMode === "before" && <p className="v165-note">최적화한 일정(After)을 선택하면 적용할 수 있어요.</p>}
       {confirmApply && <div className="v165-confirm-overlay">
         <div role="alertdialog" aria-modal="true" aria-label="최적화 경고 확인"
           aria-describedby="v165-confirm-desc" className="v165-confirm-dialog">
-          <strong>시간 관련 경고가 있어요.</strong>
-          <p id="v165-confirm-desc">예상 예약 지연이나 도착 시간 초과가 있어요. 원본 일정은 유지되지만, 이 최적화안을 별도 적용할까요?</p>
-          <ul>{warnings.map((item, i) => <li key={i}>{item}</li>)}</ul>
+          <strong>최적화 주의사항을 확인해 주세요.</strong>
+          <p id="v165-confirm-desc">예약 시간 미반영, 예상 지연 또는 일정 초과 가능성이 있어요. 원본 일정은 유지되지만 이 최적화안을 별도로 적용할까요?</p>
+          <ul>
+            {skippedReservations && <li>빠르게 정렬은 고정 방문·예약 시간을 고려하지 않아요.</li>}
+            {warnings.map((item, i) => <li key={i}>{item}</li>)}
+          </ul>
           <div>
             <button type="button" onClick={() => setConfirmApply(false)}>취소</button>
             <button type="button" onClick={save}>경고 확인 후 적용</button>

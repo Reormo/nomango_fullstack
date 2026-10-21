@@ -32,6 +32,13 @@ export const minutesOf = raw => {
 };
 export const clockLabel = m => m == null ? "—" :
   `${String(Math.floor(((m % 1440) + 1440) % 1440 / 60)).padStart(2, "0")}:${String(((m % 60) + 60) % 60).padStart(2, "0")}`;
+// Use this only for UI: day-scoped estimates can cross midnight.
+export const clockLabelWithDay = minutes => {
+  if (!Number.isFinite(minutes)) return "—";
+  const day = Math.floor(minutes / 1440);
+  return (day > 0 ? (day === 1 ? "다음 날 " : day + "일 후 ") :
+    day < 0 ? "전날 " : "") + clockLabel(minutes);
+};
 export function sourceSignature(places) {
   return JSON.stringify([...places].sort((a, b) => placeKey(a).localeCompare(placeKey(b))).map(p =>
     [placeKey(p), p.day, p.visitOrder, p.isFixed, p.isNextDay, p.arrivalTime, p.stayDuration, p.isStartPoint, p.latitude, p.longitude, p.placeName]));
@@ -222,5 +229,6 @@ export function evaluatePlan({ places, segments, order, startTime = "09:00", end
   const arrival = now;
   const deadline = minutesOf(endTime);
   if (deadline != null && arrival > deadline) warnings.push(`도착 희망 시간보다 ${arrival - deadline}분 늦을 것으로 예상돼요.`);
+  if (arrival >= 1440) warnings.push("예상 일정이 자정을 넘어 다음 날까지 이어져요. 일차별 구성을 다시 확인해 주세요.");
   return { rows, warnings, order: ids, arrival };
 }

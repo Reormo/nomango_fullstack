@@ -1,4 +1,4 @@
-import { clockLabel, distanceKm, estimatedMinutes, edgeKey, evaluatePlan,
+import { clockLabel, clockLabelWithDay, distanceKm, estimatedMinutes, edgeKey, evaluatePlan,
   initializeOptimization, placeKey, quickOrder, reorderSegmentPlace, routeMetrics, sourceSignature } from "./tripOptimizationModel";
 import { readOptimizedVersions, saveOptimizedDay } from "./tripOptimizationVersionStore";
 
@@ -130,4 +130,12 @@ test("quick order never worsens direct-line total distance when original anchors
   expect(optimized[optimized.length-1]).toBe("6");
   expect(optimizedMetric.distanceKm).toBeLessThanOrEqual(originalMetric.distanceKm);
   expect(new Set(optimized).size).toBe(sample.length);
+});
+
+test("overnight estimates are labeled and warned instead of appearing to end before departure",()=>{
+  const order=sample.map(placeKey);
+  const plan=evaluatePlan({places:sample,order,segments:[],startTime:"23:00",respectFixed:false});
+  expect(plan.arrival).toBeGreaterThanOrEqual(1440);
+  expect(clockLabelWithDay(plan.arrival)).toMatch(/다음 날/);
+  expect(plan.warnings.some(w=>w.includes("자정을 넘어"))).toBe(true);
 });
