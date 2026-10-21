@@ -191,3 +191,42 @@ test("changing a visit time does not request automatic visit-order changes",asyn
     expect.objectContaining({schedule:expect.objectContaining({reorderByVisitTime:false})})));
   expect(updateTripPlaceManualOrderApi).not.toHaveBeenCalled();
 });
+
+test("visit dwell saves through schedule API without changing booking or manual order",async()=>{
+  mount();
+  fireEvent.click(screen.getByRole("button",{name:"오사카성 방문 정보 수정"}));
+  expect(screen.getByRole("spinbutton",{name:"머무르기 (분)"})).toHaveValue(60);
+  fireEvent.click(screen.getByRole("button",{name:"90분"}));
+  expect(screen.getByRole("spinbutton",{name:"머무르기 (분)"})).toHaveValue(90);
+  fireEvent.click(screen.getByRole("button",{name:"저장"}));
+  await waitFor(()=>expect(updateTripPlaceScheduleApi).toHaveBeenCalledWith({
+    tripId:"12",day:1,tripPlaceId:"2",schedule:{stayDuration:90},
+  }));
+  expect(updateTripPlaceMemoApi).not.toHaveBeenCalled();
+  expect(updateTripPlaceManualOrderApi).not.toHaveBeenCalled();
+  expect(refresh).toHaveBeenCalledTimes(1);
+});
+test("dwell outside backend 1 to 1440 minute range is rejected before writing",()=>{
+  mount();
+  fireEvent.click(screen.getByRole("button",{name:"오사카성 방문 정보 수정"}));
+  const duration=screen.getByRole("spinbutton",{name:"머무르기 (분)"});
+  fireEvent.change(duration,{target:{value:"1441"}});
+  fireEvent.click(screen.getByRole("button",{name:"저장"}));
+  expect(screen.getByText("머무르는 시간은 1~1440분 사이로 입력해 주세요.")).toBeInTheDocument();
+  expect(updateTripPlaceScheduleApi).not.toHaveBeenCalled();
+  fireEvent.change(duration,{target:{value:"0"}});
+  fireEvent.click(screen.getByRole("button",{name:"저장"}));
+  expect(updateTripPlaceScheduleApi).not.toHaveBeenCalled();
+});
+test("visit time and dwell saved together keep explicitly disabled automatic reordering",async()=>{
+  mount();
+  fireEvent.click(screen.getByRole("button",{name:"오사카성 방문 정보 수정"}));
+  fireEvent.click(screen.getByRole("button",{name:"+30분"}));
+  fireEvent.change(screen.getByRole("spinbutton",{name:"머무르기 (분)"}),
+    {target:{value:"75"}});
+  fireEvent.click(screen.getByRole("button",{name:"저장"}));
+  await waitFor(()=>expect(updateTripPlaceScheduleApi).toHaveBeenCalledWith({
+    tripId:"12",day:1,tripPlaceId:"2",
+    schedule:{fixed:false,arrivalTime:"10:30",reorderByVisitTime:false,stayDuration:75},
+  }));
+});
