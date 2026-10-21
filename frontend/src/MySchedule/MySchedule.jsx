@@ -291,11 +291,16 @@ function MySchedule() {
   const [editing, setEditing] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
   const { deleteTrips, pendingId, busy, notice } = useTripDeletion(account, id => {
+    // A focus-triggered list fetch started before DELETE must not restore a removed ticket.
+    requestRef.current?.abort();
+    requestRef.current = null;
+    lastRefreshAt.current = Date.now();
     setScheduleList(previous => previous.filter(trip => String(trip.id) !== id));
     setSelectedIds(previous => previous.filter(selected => selected !== id));
   });
   const requestRef = useRef(null);
   const mountedRef = useRef(false);
+  const lastRefreshAt = useRef(0);
 
   const loadSchedules = useCallback(async () => {
     if (requestRef.current) return;
@@ -312,6 +317,7 @@ function MySchedule() {
       serverTrips.map(trip => convertScheduleToCard(trip, "server")).filter(Boolean)
         .forEach(card => scheduleMap.set(String(card.routeId || card.id), card));
       setScheduleList([...scheduleMap.values()]);
+      lastRefreshAt.current = Date.now();
     } catch (error) {
       if (!mountedRef.current || request.signal.aborted || error?.code === "ERR_CANCELED" ||
           getAuthSnapshot().accountKey !== account || currentAccount.current !== account ||
@@ -345,10 +351,13 @@ function MySchedule() {
   }, [loadSchedules]);
 
   useEffect(() => {
-    const handleFocus = () => { void loadSchedules(); };
+    const handleFocus = () => {
+      // Dialog dismissal and clicking the window must not flash the list with a fresh loader.
+      if (!editing && !busy && Date.now() - lastRefreshAt.current > 30000) void loadSchedules();
+    };
     window.addEventListener("focus", handleFocus);
     return () => window.removeEventListener("focus", handleFocus);
-  }, [loadSchedules]);
+  }, [loadSchedules, editing, busy]);
 
   const { currentTrips, futureTrips, undatedTrips } = useMemo(() => {
     const today = normalizeDateOnly(new Date())?.getTime() || 0;
