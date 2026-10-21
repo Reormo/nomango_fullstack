@@ -131,14 +131,16 @@ export default function TripInlineEditor({
   const execute = async (operation, success, { keepEditor = false } = {}) => {
     if (mutationLock.current || blocked) return false;
     mutationLock.current = true; setBusy(true); setNotice("");
+    let wrote = false;
     try {
       await operation();
+      wrote = true;
       await onRefresh();
       if (!keepEditor) setEditing(null);
       setNotice(success);
       return true;
     } catch (error) {
-      if (uncertainMutation(error)) {
+      if (wrote || uncertainMutation(error)) {
         setBlocked(true);
         setNotice("저장 결과를 확인하지 못했어요. 중복 실행하지 않고 다시 조회해 주세요.");
       } else setNotice(error?.message || "저장할 수 없어요. 다시 시도해 주세요.");
