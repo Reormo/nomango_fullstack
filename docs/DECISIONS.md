@@ -610,3 +610,20 @@
 
 **Impact**
 - Home carousel and CSS, detail/picker/header routing, personal review DTO/query/thumbnail. Runtime visual acceptance remains pending.
+
+### 2026-10-22 — Home scrollbar motion and ticket cutouts
+
+**Status:** APPROVED (source committed; browser acceptance pending)
+
+**Decision**
+- Mouse dragging cards and dragging or operating their horizontal range scrollbars share a damped spring-like settling animation to the correct card snap point. The scrollbar thumb follows its user's pointer directly while the photos/itinerary cards ease to the thumb target. Native touch behavior, no-animations accessibility preference and click-versus-drag handling must remain intact.
+- Boarding pass cards in **이어서 계획하기** again use symmetric semicircular edge punch-outs, with their center precisely on the seam between an upper pale-blue area and a lower white ticket footer. Render the dashed tear line at that same physical seam without shifting the flex layout. Retain equal outer horizontal card margins.
+
+**Reason**
+- Smooth, predictable scrollbar interaction should feel consistent with direct card dragging, and the ticket's visual perforation and edge cutouts must correspond exactly to its two-tone color boundary.
+
+**Impact**
+- Home carousel hook, Home CSS and Home tests only. An unrelated previously failing assertion is aligned to the existing optimized-version independence policy. No backend, API, migrations, deployment or manual/optimized itinerary changes.
+
+**Approved By / Evidence**
+- User request and latest uploaded test/build logs (2026-10-22).
