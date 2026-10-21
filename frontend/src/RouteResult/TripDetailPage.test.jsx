@@ -9,7 +9,7 @@ jest.mock("../utils/useSessionKey", () => ({ __esModule: true, default: () => "a
 jest.mock("../utils/authState", () => ({ getAuthSnapshot: () => ({ accountKey: "account:test" }) }));
 jest.mock("../api/tripApi", () => ({ getTripByIdApi: jest.fn(), getTripPlacesApi: jest.fn(), optimizeTripDayApi: jest.fn(), renameTripTitleApi: jest.fn(),
   addPlaceToTripApi: jest.fn(), updateTripPlaceManualOrderApi: jest.fn(), updateTripPlaceScheduleApi: jest.fn(),
-  updateTripPlaceMemoApi: jest.fn() }));
+  updateTripPlaceMemoApi: jest.fn(), deleteTripDayPlacesApi: jest.fn() }));
 jest.mock("../api/placeApi", () => ({ searchPlacesApi: jest.fn(), getFoldersApi: jest.fn(), getFolderPlacesApi: jest.fn() }));
 
 const shortTrip = { id: 12, title: "오사카 여행", destination: "오사카",
@@ -29,6 +29,7 @@ const mount = () => render(<MemoryRouter initialEntries={["/route-result?id=12"]
   <Route path="/route-edit" element={<Locator/>}/>
   <Route path="/route-add-places" element={<Locator/>}/>
   <Route path="/detail" element={<Locator/>}/>
+  <Route path="/detail/review" element={<Locator/>}/>
 </Routes></MemoryRouter>);
 beforeEach(() => {
   jest.clearAllMocks();
@@ -112,26 +113,41 @@ test("optimized preview stays separate from server itinerary and enables adjacen
     expect(within(day).getAllByText(/도톤보리|오사카성/)[0]).toHaveTextContent("오사카성");
   } finally { window.localStorage.clear(); }
 });
-test("day card adds a per-day plus and displays the count beside the date", () => {
+test("detail day edit button opens first stop editor with unchanged detail layout", () => {
   mount();
   const day = screen.getByRole("region", { name: "1일차 일정" });
   expect(within(day).getByText("2곳")).toBeInTheDocument();
-  fireEvent.click(within(day).getByRole("button", { name: "1일차에 장소 추가" }));
-  expect(screen.getByText("/route-add-places?id=12&day=1")).toBeInTheDocument();
+  fireEvent.click(within(day).getByRole("button", { name: "1일차 편집" }));
+  expect(screen.getByText("/route-result?id=12&edit=1&day=1&open=first")).toBeInTheDocument();
+  expect(within(day).getByRole("button", { name: "오사카성 수정 닫기" })).toBeInTheDocument();
+  expect(within(day).getByRole("button", { name: "1일차에 장소 추가" })).toBeInTheDocument();
+  expect(within(day).getByRole("button", { name: "1일차 장소 삭제 선택" })).toBeInTheDocument();
 });
-test("empty day also retains its own accessible plus", () => {
+test("empty detail day opens edit mode without inventing a place", () => {
   useTripResult.mockImplementation(() => data(shortTrip, []));
   mount();
   const day = screen.getByRole("region", { name: "3일차 일정" });
   expect(within(day).getByText("0곳")).toBeInTheDocument();
-  fireEvent.click(within(day).getByRole("button", { name: "3일차에 장소 추가" }));
-  expect(screen.getByText("/route-add-places?id=12&day=3")).toBeInTheDocument();
+  fireEvent.click(within(day).getByRole("button", { name: "3일차 편집" }));
+  expect(screen.getByText("/route-result?id=12&edit=1&day=3&open=first")).toBeInTheDocument();
+  expect(within(day).getByRole("button", { name: "3일차에 장소 추가" })).toBeInTheDocument();
 });
 test("detail place name navigates to the existing place detail route", () => {
   useTripResult.mockImplementation(() => data(shortTrip, places.map((p,i) => ({ ...p, placeId: 100 + i }))));
   mount();
   fireEvent.click(screen.getByRole("button", { name: "오사카성 장소 상세 보기" }));
   expect(screen.getByText("/detail?id=100")).toBeInTheDocument();
+});
+test("timeline clock is left of number, and star goes directly to review writer", () => {
+  useTripResult.mockImplementation(() => data(shortTrip, places.map((p,i) => ({
+    ...p, placeId: 100+i, arrivalTime: i ? "11:20" : "09:00" }))));
+  mount();
+  const day = screen.getByRole("region", { name: "1일차 일정" });
+  const row = within(day).getByRole("button", { name: "오사카성 장소 상세 보기" }).closest("article");
+  expect(row.querySelector(".v16-detail-time-left")).toHaveTextContent("09:00");
+  expect(row.querySelector(".v16-detail-sequence")).toHaveTextContent("1");
+  fireEvent.click(within(day).getByRole("button", { name: "오사카성 리뷰 작성" }));
+  expect(screen.getByText("/detail/review?id=100")).toBeInTheDocument();
 });
 test("edit button keeps the same title, day card and toolbar while switching controls", () => {
   useTripResult.mockImplementation(() => data(shortTrip, places.map((p,i) => ({ ...p, placeId: 100 + i }))));
