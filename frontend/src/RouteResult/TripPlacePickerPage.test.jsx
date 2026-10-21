@@ -48,7 +48,7 @@ beforeEach(()=>{
   getFoldersApi.mockResolvedValue(folders);
   getFolderPlacesApi.mockImplementation(async id=>paths[id]||[]);
   getPlaceEngagementApi.mockImplementation(async ids=>ids.map(id=>({
-    placeId:id, likeCount:id+10, reviewCount:id, averageRating:id===1?4.5:null,
+    placeId:id, likeCount:id+10, reviewCount:id===3?0:id, averageRating:id===1?4.5:id===2?5.0:null,
   })));
   addPlaceToTripApi.mockImplementation(async ({placeId})=>({tripPlaceId:placeId}));
 });
@@ -67,6 +67,8 @@ test("opens all regional places by default, then favorites and region-ranked fol
   expect(within(group).getByRole("button",{name:"홍콩 여행"})).not.toHaveClass("is-unrelated");
   expect(within(group).getByRole("button",{name:"일본 여행"})).toHaveClass("is-unrelated");
   expect(await screen.findByText("★ 4.5(1)")).toBeInTheDocument();
+  expect(screen.getByText("★ 5.0(2)")).toBeInTheDocument();
+  expect(screen.getByText("★ 0.0(0)")).toBeInTheDocument();
 
   fireEvent.click(within(group).getByRole("button",{name:"좋아하는 장소"}));
   expect(screen.getByRole("button",{name:"레이디스 마켓 선택"})).toBeInTheDocument();
