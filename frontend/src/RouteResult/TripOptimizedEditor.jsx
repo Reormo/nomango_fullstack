@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -58,6 +58,7 @@ export default function TripOptimizedEditor({ day, draft, onSave, onPlaceDetail,
   const [notice, setNotice] = useState("");
   const [hiddenHint, setHiddenHint] = useState({});
   const [selected, setSelected] = useState([]);
+  useEffect(() => { if (!deleteMode) setSelected([]); }, [deleteMode]);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint:{distance:6} }),
     useSensor(KeyboardSensor),
