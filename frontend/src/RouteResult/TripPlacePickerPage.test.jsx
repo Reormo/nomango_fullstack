@@ -96,21 +96,31 @@ test("region-limited search overrides current folder; category uses existing sev
   fireEvent.click(within(screen.getByRole("group",{name:"장소 분류"})).getByRole("button",{name:"맛집"}));
   expect(screen.getByText("해당 지역에서 검색된 장소가 없어요.")).toBeInTheDocument();
 });
-test("checks persist across day switching and target day receives all selected places",async()=>{
+test("selected places are saved to multiple selected days and page stays open",async()=>{
   mount();
   await screen.findByRole("button",{name:"홍콩 숙소 선택"});
   fireEvent.click(within(screen.getByRole("group",{name:"내 장소 목록"})).getByRole("button",{name:"좋아하는 장소"}));
   fireEvent.click(screen.getByRole("button",{name:"레이디스 마켓 선택"}));
-  expect(document.querySelector(".v166-cart-dock")).toHaveClass("is-visible");
-  fireEvent.click(within(screen.getByRole("region",{name:"추가 날짜 선택"})).getByRole("button",{name:/2일차/}));
-  expect(within(screen.getByRole("list",{name:"장소 목록"})).getByRole("button",{name:"레이디스 마켓 선택 해제"})).toHaveAttribute("aria-pressed","true");
-  expect(screen.getByRole("button",{name:"2일차에 1개 장소 담기"})).toBeInTheDocument();
+  const dayGroup = screen.getByRole("region",{name:"추가 날짜 선택"});
+  fireEvent.click(within(dayGroup).getByRole("button",{name:/2일차/}));
+  expect(within(dayGroup).getByRole("button",{name:/1일차/})).toHaveAttribute("aria-pressed","true");
+  expect(within(dayGroup).getByRole("button",{name:/2일차/})).toHaveAttribute("aria-pressed","true");
   fireEvent.click(screen.getByRole("button",{name:"빅토리아 하버 선택"}));
-  expect(screen.getByRole("button",{name:"2일차에 2개 장소 담기"})).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button",{name:"2일차에 2개 장소 담기"}));
-  await waitFor(()=>expect(addPlaceToTripApi).toHaveBeenCalledTimes(2));
-  expect(addPlaceToTripApi.mock.calls.map(([args])=>[args.placeId,args.visitOrder,args.day])).toEqual([[2,1,2],[3,2,2]]);
-  expect(await screen.findByText("/route-result?id=12&edit=1&day=2")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button",{name:"2곳 담기"}));
+  await waitFor(()=>expect(addPlaceToTripApi).toHaveBeenCalledTimes(4));
+  expect(addPlaceToTripApi.mock.calls.map(([args])=>[args.placeId,args.visitOrder,args.day]))
+    .toEqual([[2,1,1],[3,2,1],[2,1,2],[3,2,2]]);
+  expect(await screen.findByRole("button",{name:"✓ 일정 편집으로 돌아가기"})).toBeInTheDocument();
+  expect(screen.queryByText("/route-result?id=12&edit=1&day=2")).not.toBeInTheDocument();
+});
+test("the success return button navigates only when user taps it",async()=>{
+  mount();
+  await screen.findByRole("button",{name:"홍콩 숙소 선택"});
+  fireEvent.click(screen.getByRole("button",{name:"홍콩 숙소 선택"}));
+  fireEvent.click(screen.getByRole("button",{name:"1곳 담기"}));
+  const back=await screen.findByRole("button",{name:"✓ 일정 편집으로 돌아가기"});
+  fireEvent.click(back);
+  expect(screen.getByText("/route-result?id=12&edit=1&day=1")).toBeInTheDocument();
 });
 test("switching back to day 1 retains chosen checkmarks without saving to that day",async()=>{
   mount();
@@ -122,16 +132,18 @@ test("switching back to day 1 retains chosen checkmarks without saving to that d
   expect(within(screen.getByRole("list",{name:"장소 목록"})).getByRole("button",{name:"홍콩 숙소 선택 해제"})).toHaveAttribute("aria-pressed","true");
   expect(addPlaceToTripApi).not.toHaveBeenCalled();
 });
-test("selected place already added on a new day remains checked but cannot be duplicated",async()=>{
-  getTripPlacesApi.mockResolvedValue([{tripPlaceId:99,placeId:1,day:2,visitOrder:1}]);
+test("duplicate same-day place requires explicit confirmation and is permitted",async()=>{
+  getTripPlacesApi.mockResolvedValue([{tripPlaceId:99,placeId:1,day:1,visitOrder:1}]);
   mount();
   await screen.findByRole("button",{name:"홍콩 숙소 선택"});
   fireEvent.click(screen.getByRole("button",{name:"홍콩 숙소 선택"}));
-  fireEvent.click(within(screen.getByRole("region",{name:"추가 날짜 선택"})).getByRole("button",{name:/2일차/}));
-  expect(within(screen.getByRole("list",{name:"장소 목록"})).getByRole("button",{name:"홍콩 숙소 선택 해제"})).toHaveAttribute("aria-pressed","true");
-  expect(screen.getByRole("button",{name:"선택한 장소가 이미 이 날짜에 있어요"})).toBeDisabled();
-  fireEvent.click(within(screen.getByRole("list",{name:"장소 목록"})).getByRole("button",{name:"홍콩 숙소 선택 해제"}));
-  expect(document.querySelector(".v166-cart-dock")).not.toHaveClass("is-visible");
+  fireEvent.click(screen.getByRole("button",{name:"1곳 담기"}));
+  expect(await screen.findByRole("alertdialog",{name:"중복 장소 추가 확인"})).toBeInTheDocument();
+  expect(addPlaceToTripApi).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button",{name:"중복 포함 추가"}));
+  await waitFor(()=>expect(addPlaceToTripApi).toHaveBeenCalledWith({
+    tripId:"12",placeId:1,day:1,visitOrder:2,
+  }));
 });
 test("picker selection uses icon-only plus and animated check with accessible state", async()=>{
   mount();
@@ -157,10 +169,12 @@ test("does not show unconfirmed destination and never mixes another region",asyn
   expect(getDestinationPlacesApi).not.toHaveBeenCalled();
   expect(addPlaceToTripApi).not.toHaveBeenCalled();
 });
-test("already-added place is disabled in the same day, but selectable in another",async()=>{
+test("an existing stay from a trip is included in My Hotels even outside a saved folder",async()=>{
   getTripPlacesApi.mockResolvedValue([{ tripPlaceId:99, placeId:1, day:1, visitOrder:1 }]);
+  getFolderPlacesApi.mockResolvedValue([]);
   mount();
-  expect(await screen.findByRole("button",{name:"홍콩 숙소 이미 추가됨"})).toBeDisabled();
-  fireEvent.click(within(screen.getByRole("region",{name:"추가 날짜 선택"})).getByRole("button",{name:/2일차/}));
-  expect(screen.getByRole("button",{name:"홍콩 숙소 선택"})).not.toBeDisabled();
+  await screen.findByRole("button",{name:"홍콩 숙소 선택"});
+  fireEvent.click(within(screen.getByRole("group",{name:"내 장소 목록"}))
+    .getByRole("button",{name:"내 숙소"}));
+  expect(screen.getByRole("button",{name:"홍콩 숙소 선택"})).toBeInTheDocument();
 });
