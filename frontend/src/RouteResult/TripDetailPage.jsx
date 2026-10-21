@@ -153,6 +153,7 @@ export default function TripDetailPage() {
         ({ visitOrder: place.visitOrder, arrivalTime: place.arrivalTime })) } };
   }), [days, optimizedVersions, version]);
   const [notice, setNotice] = useState("");
+  const [editWarning, setEditWarning] = useState(null);
   const [bulkDeleteMode, setBulkDeleteMode] = useState(false);
   const [bulkSelected, setBulkSelected] = useState([]);
   const [bulkConfirm, setBulkConfirm] = useState(false);
@@ -191,6 +192,7 @@ export default function TripDetailPage() {
   useEffect(() => {
     mounted.current = true;
     setNotice("");
+    setEditWarning(null);
     setTitleEditing(false);
     setTitleDraft("");
     setTitleSaving(false);
@@ -274,6 +276,12 @@ export default function TripDetailPage() {
       if (alive()) setBulkBusy(false);
     }
   };
+  const enterEditor = (chosen, first = false) => {
+    setVersion("manual");
+    if (view === "tabs") setActiveIndex(Math.max(0, chosen - 1));
+    navigate("/route-result?id=" + encodeURIComponent(id) + "&edit=1&day=" + chosen +
+      (first ? "&open=first" : ""));
+  };
   const goNextStage = (kind, day, add = false, first = false) => {
     if (bulkBusy) return;
     if (kind === "map") {
@@ -285,13 +293,24 @@ export default function TripDetailPage() {
       navigate("/route-add-places?id=" + encodeURIComponent(id) + "&day=" + chosen);
       return;
     }
-    setVersion("manual");
-    if (view === "tabs") setActiveIndex(Math.max(0, chosen - 1));
     if (editMode) return;
-    navigate("/route-result?id=" + encodeURIComponent(id) + "&edit=1&day=" + chosen + (first ? "&open=first" : ""));
+    if (version === "optimized") {
+      const valid = Object.entries(optimizedVersions).filter(([, draft]) => !draft.stale);
+      if (valid.length) {
+        const selected = optimizedVersions[String(chosen)];
+        const target = selected && !selected.stale ? selected : null;
+        // Old browser-local snapshots lack a mode; prefer the stronger warning.
+        const isCareful = target ? target.mode !== "quick" :
+          valid.some(([, draft]) => draft.mode !== "quick");
+        setEditWarning({ chosen, first, isCareful });
+        return;
+      }
+    }
+    enterEditor(chosen, first);
   };
   const finishEditing = () => {
     if (bulkBusy) return;
+    setVersion("optimized");
     navigate("/route-result?id=" + encodeURIComponent(id));
   };
   const goPlaceDetail = place => {
