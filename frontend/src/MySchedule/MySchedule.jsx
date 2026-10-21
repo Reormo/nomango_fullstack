@@ -295,6 +295,7 @@ function MySchedule() {
     requestRef.current?.abort();
     requestRef.current = null;
     lastRefreshAt.current = Date.now();
+    setIsLoading(false);
     setScheduleList(previous => previous.filter(trip => String(trip.id) !== id));
     setSelectedIds(previous => previous.filter(selected => selected !== id));
   });
