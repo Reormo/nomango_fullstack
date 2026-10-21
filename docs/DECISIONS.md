@@ -497,3 +497,25 @@
 
 ### 2026-10-22 — Confirmed folder feedback on place detail
 - FolderSelectModal creation/membership success notices fade, but place-detail **persistent bottom success** lives independently in `PlaceSavingFeedback`. Both must fade; failure, unknown mutation result, and retry controls never auto-dismiss. Editorial rank photos can open name search; synthetic demo IDs must never be used for detail routes.
+
+### 2026-10-22 — Keep itinerary display and version selections stable
+
+**Status:** APPROVED
+
+**Decision**
+- On the same trip, the list/button display and manual/optimized itinerary version retain the user's explicit choice when entering or finishing editing. Editor navigation, data refresh, and bulk-delete selection must not silently change these switches.
+- The existing safety fallback remains: when a selected day has no saved, valid optimized version, its editing workspace is the manual source editor, but leaving that editor must restore the user's previously selected detail version. Explicit in-editor version changes persist only when the user commits the switch; cancelling an optimized edit warning leaves the choice unchanged.
+- An external deep link to edit one reserved visit may initially reveal that visit's day in the tab view when no display preference has been chosen.
+- Same-trip `/route-result` query changes must preserve the mounted page; switching to another trip ID must reset the route boundary.
+
+**Reason**
+- Editing is a workflow operation, not consent to change the user's display or itinerary-version preference.
+
+**Impact**
+- Frontend state, route boundary key, and regression tests only; no persisted TripPlace API writes, optimized snapshot schema changes, or backend/DB changes.
+
+**Approved By / Evidence**
+- User's explicit switch-persistence bug-fix request (2026-10-22).
+
+**Supersedes**
+- Automatic list/tab/version resets within the earlier V16.6/V16.7 edit navigation implementation.
