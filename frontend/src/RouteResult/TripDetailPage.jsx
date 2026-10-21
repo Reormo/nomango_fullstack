@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { createPortal } from "react-dom";
 import useTripResult from "./useTripResult";
 import useSessionKey from "../utils/useSessionKey";
 import { getAuthSnapshot } from "../utils/authState";
-import { getTripByIdApi, renameTripTitleApi } from "../api/tripApi";
+import { getTripByIdApi, getTripPlacesApi, deleteTripDayPlacesApi, renameTripTitleApi } from "../api/tripApi";
 import { uncertainMutation } from "../utils/useMutationTask";
 import { defaultDetailView, formatTripDate, tripDays, tripStayLabel } from "./tripDetailModel";
 import { readOptimizedVersions } from "./tripOptimizationVersionStore";
@@ -63,8 +64,7 @@ function PlaceTimeline({ day, onEdit, onPlaceDetail, onReview, showTimes }) {
 }
 
 function DaySection({ value, onEdit, onPlaceDetail, onReview, editMode, tripId, onRefresh, openFirst,
-  showTimes, onToggleTimes }) {
-  const [deleteMode, setDeleteMode] = useState(false);
+  showTimes, onToggleTimes, deleteMode, onToggleDelete, deleteSelected, onSelectDelete, deleteBusy }) {
   return <section className="v16-detail-day-card" aria-label={value.label + " 일정"}>
     <header className="v16-detail-day-heading">
       <div>
@@ -91,11 +91,11 @@ function DaySection({ value, onEdit, onPlaceDetail, onReview, editMode, tripId, 
       <div className="v16-detail-day-actions">
         {editMode ? <>
           <button type="button" className="v16-detail-day-add" aria-label={value.label + "에 장소 추가"}
-            onClick={() => onEdit(value.day, true)}><Icon name="plus"/></button>
+            disabled={deleteBusy} onClick={() => onEdit(value.day, true)}><Icon name="plus"/></button>
           <button type="button" className={"v16-detail-day-trash" + (deleteMode ? " is-active" : "")}
             aria-label={value.label + (deleteMode ? " 삭제 선택 완료" : " 장소 삭제 선택")}
             aria-pressed={deleteMode}
-            onClick={() => setDeleteMode(prev => !prev)}>
+            onClick={onToggleDelete} disabled={deleteBusy}>
             {deleteMode ? "완료" : <Icon name="trash"/>}
           </button>
         </> : <button type="button" className="v16-detail-day-edit" aria-label={value.label + " 편집"}
@@ -104,7 +104,9 @@ function DaySection({ value, onEdit, onPlaceDetail, onReview, editMode, tripId, 
     </header>
     {editMode ? <TripInlineEditor tripId={tripId} day={value} onRefresh={onRefresh}
         onPlaceDetail={onPlaceDetail} onAddPlaces={() => onEdit(value.day, true)}
-        autoOpenFirst={openFirst} deleteMode={deleteMode} onFinishDelete={() => setDeleteMode(false)}/> : <>
+        autoOpenFirst={openFirst} deleteMode={deleteMode}
+        externalDeleteSelection={deleteSelected} onExternalDeleteSelection={onSelectDelete}
+        externalDeleteBusy={deleteBusy}/> : <>
       {value.optimizedStale && <p className="v16-detail-timeline-warning">원본 일정이 변경돼 이전 최적화안을 표시하지 않았어요. 다시 최적화해 주세요.</p>}
       {value.timeline?.status === "error" && <p className="v16-detail-timeline-warning">방문 시간은 확인되지 않았어요. 저장된 장소 순서는 그대로 표시합니다.</p>}
       <PlaceTimeline day={value} onEdit={() => onEdit(value.day, true)}
@@ -149,6 +151,18 @@ export default function TripDetailPage() {
         ({ visitOrder: place.visitOrder, arrivalTime: place.arrivalTime })) } };
   }), [days, optimizedVersions, version]);
   const [notice, setNotice] = useState("");
+  const [bulkDeleteMode, setBulkDeleteMode] = useState(false);
+  const [bulkSelected, setBulkSelected] = useState([]);
+  const [bulkConfirm, setBulkConfirm] = useState(false);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkBlocked, setBulkBlocked] = useState(false);
+  const [bulkNotice, setBulkNotice] = useState("");
+  const bulkLock = useRef(false);
+  const bulkGroups = days.map(day => ({
+    day: day.day, label: day.label,
+    ids: day.places.filter(place => bulkSelected.includes(placeKey(place)))
+      .map(place => Number(placeKey(place))),
+  })).filter(group => group.ids.length > 0);
   const [titleEditing, setTitleEditing] = useState(false);
   const [titleDraft, setTitleDraft] = useState("");
   const [titleSaving, setTitleSaving] = useState(false);
@@ -179,10 +193,86 @@ export default function TripDetailPage() {
     setTitleSaving(false);
     setTitleUnknown(false);
     setTitleNotice("");
+    setBulkDeleteMode(false);
+    setBulkSelected([]);
+    setBulkConfirm(false);
+    setBulkBlocked(false);
+    setBulkNotice("");
     return () => { mounted.current = false; };
   }, [id, account]);
 
+  const toggleBulkDelete = () => {
+    if (bulkBusy || bulkBlocked) return;
+    if (!bulkDeleteMode) setView("list"); // Expose every day's checkmarks at once.
+    setBulkDeleteMode(!bulkDeleteMode);
+    setBulkSelected([]);
+    setBulkConfirm(false);
+    setBulkNotice("");
+  };
+  const toggleBulkSelection = visitId => {
+    if (!bulkDeleteMode || bulkBusy || bulkBlocked) return;
+    setBulkSelected(current => current.includes(visitId) ?
+      current.filter(item => item !== visitId) : [...current, visitId]);
+  };
+  const performBulkDelete = async () => {
+    if (!bulkDeleteMode || bulkLock.current || bulkBlocked || !bulkGroups.length) return;
+    const groups = bulkGroups.map(group => ({ ...group, ids: [...group.ids] }));
+    bulkLock.current = true;
+    setBulkBusy(true);
+    setBulkConfirm(false);
+    setBulkNotice("");
+    let startedWriting = false;
+    let completed = 0;
+    const alive = () => mounted.current && latest.current.id === id &&
+      latest.current.account === account && getAuthSnapshot().accountKey === account;
+    try {
+      // Recheck the day-scoped trip-place associations before any deletion.
+      const fresh = await getTripPlacesApi(id);
+      if (!alive()) return;
+      if (!Array.isArray(fresh) || groups.some(group => group.ids.some(visitId =>
+        !fresh.some(place => Number(place.day) === group.day &&
+          Number(placeKey(place)) === visitId)))) {
+        throw new Error("일정이 변경되었어요. 다시 조회한 뒤 삭제할 장소를 선택해 주세요.");
+      }
+      for (const group of groups) {
+        if (!alive()) return;
+        startedWriting = true;
+        const remaining = await deleteTripDayPlacesApi({
+          tripId: id, day: group.day, tripPlaceIds: group.ids,
+        });
+        completed++;
+        if (!Array.isArray(remaining) || remaining.some(place =>
+          group.ids.includes(Number(placeKey(place))))) {
+          throw new Error("삭제 결과를 확인하지 못했어요.");
+        }
+      }
+      const after = await getTripPlacesApi(id);
+      if (!alive()) return;
+      if (!Array.isArray(after) || groups.some(group => group.ids.some(visitId =>
+        after.some(place => Number(place.day) === group.day &&
+          Number(placeKey(place)) === visitId)))) {
+        throw new Error("삭제 후 저장 상태를 확인하지 못했어요.");
+      }
+      await result.retry();
+      if (!alive()) return;
+      setBulkSelected([]);
+      setBulkDeleteMode(false);
+      setBulkNotice("선택한 " + groups.reduce((total, group) => total + group.ids.length, 0) + "곳을 일정에서 삭제했어요.");
+    } catch (error) {
+      if (!alive()) return;
+      if (completed > 0 || (startedWriting && uncertainMutation(error))) {
+        setBulkBlocked(true);
+        setBulkNotice("일부 삭제 결과를 확인하지 못했어요. 재요청하지 말고 일정을 다시 조회해 주세요.");
+      } else {
+        setBulkNotice(error?.message || "선택한 장소를 삭제하지 못했어요.");
+      }
+    } finally {
+      bulkLock.current = false;
+      if (alive()) setBulkBusy(false);
+    }
+  };
   const goNextStage = (kind, day, add = false, first = false) => {
+    if (bulkBusy) return;
     if (kind === "map") {
       setNotice("지도 전용 화면은 다음 단계에서 연결할 예정이에요.");
       return;
@@ -198,6 +288,7 @@ export default function TripDetailPage() {
     navigate("/route-result?id=" + encodeURIComponent(id) + "&edit=1&day=" + chosen + (first ? "&open=first" : ""));
   };
   const finishEditing = () => {
+    if (bulkBusy) return;
     navigate("/route-result?id=" + encodeURIComponent(id));
   };
   const goPlaceDetail = place => {
@@ -317,7 +408,7 @@ export default function TripDetailPage() {
         <strong>{tripStayLabel(days.length)}</strong>
       </div>
       <div className="v16-detail-actions">
-        <button type="button" className="v16-detail-action-primary"
+        <button type="button" className="v16-detail-action-primary" disabled={bulkBusy}
           onClick={() => navigate("/route-optimize?id=" + encodeURIComponent(id) +
             "&day=" + (view === "tabs" ? (activeIndex + 1) : 1))}>
           <Icon name="route"/> 경로 최적화
@@ -325,10 +416,9 @@ export default function TripDetailPage() {
         <div className="v16-detail-secondary-actions">
           <button type="button" onClick={() => goNextStage("map")}><Icon name="map"/> 지도 보기</button>
           {editMode
-            ? <button type="button" className="v16-detail-finish" onClick={finishEditing}><Icon name="check"/> 편집 완료</button>
+            ? <button type="button" className="v16-detail-finish" disabled={bulkBusy} onClick={finishEditing}><Icon name="check"/> 편집 완료</button>
             : <button type="button" onClick={() => goNextStage("edit")}><Icon name="edit"/> 편집하기</button>}
         </div>
-        {editMode && <p className="v16-detail-edit-hint">장소를 드래그해 순서를 바꾸거나, 연필 아이콘으로 방문 정보를 수정해 주세요.</p>}
       </div>
 
       {notice && <p role="status" className="v16-detail-notice">
@@ -370,12 +460,50 @@ export default function TripDetailPage() {
           .map(day => <DaySection key={day.day} value={day} editMode={editMode}
             tripId={id} onRefresh={result.retry} onPlaceDetail={goPlaceDetail}
             onReview={goReview} openFirst={editMode && openFirst && day.day === editDay}
+            deleteMode={bulkDeleteMode} onToggleDelete={toggleBulkDelete}
+            deleteSelected={bulkSelected} onSelectDelete={toggleBulkSelection}
+            deleteBusy={bulkBusy || bulkBlocked}
             showTimes={!hiddenTimeDays[day.day]}
             onToggleTimes={selectedDay => setHiddenTimeDays(current => ({
               ...current, [selectedDay]: !current[selectedDay],
             }))}
             onEdit={(selectedDay, add, first) => goNextStage("edit", selectedDay, add, first)}/>)}
       </div>
+      {editMode && bulkNotice && <div className="v16-detail-notice" role={bulkBlocked ? "alert" : "status"}>
+        {bulkNotice}
+        {bulkBlocked && <button type="button" onClick={() => {
+          setBulkBlocked(false);
+          setBulkSelected([]);
+          setBulkDeleteMode(false);
+          setBulkNotice("");
+          void result.retry();
+        }}>일정 다시 조회</button>}
+      </div>}
     </section>
+    {editMode && createPortal(<div className={"v16-inline-floating-delete" +
+      (bulkDeleteMode && bulkSelected.length ? " is-visible" : "")}
+      role="region" aria-label="전체 일차 선택한 장소 삭제"
+      aria-hidden={!(bulkDeleteMode && bulkSelected.length)}
+      inert={!(bulkDeleteMode && bulkSelected.length)}>
+      <button type="button" disabled={bulkBusy || bulkBlocked || !bulkSelected.length}
+        aria-label={"전체 일차에서 선택한 장소 " + bulkSelected.length + "개 삭제하기"}
+        onClick={() => setBulkConfirm(true)}>
+        <Icon name="trash"/> 삭제하기 <strong>{bulkSelected.length}</strong>
+      </button>
+    </div>, document.body)}
+    {editMode && bulkConfirm && createPortal(<div className="v16-inline-delete-overlay">
+      <div className="v16-inline-delete-dialog" role="alertdialog" aria-modal="true"
+        aria-label="전체 일차 선택한 장소 삭제 확인" aria-describedby="v16-bulk-delete-message">
+        <strong>선택한 장소를 일정에서 삭제할까요?</strong>
+        <p id="v16-bulk-delete-message">총 {bulkSelected.length}곳이 삭제돼요. 장소 자체나 저장 폴더의 데이터는 삭제되지 않아요.</p>
+        <ul className="v16-bulk-delete-days">
+          {bulkGroups.map(group => <li key={group.day}><strong>{group.label}</strong><span>{group.ids.length}곳</span></li>)}
+        </ul>
+        <div>
+          <button type="button" autoFocus onClick={() => setBulkConfirm(false)}>취소</button>
+          <button type="button" disabled={bulkBusy} onClick={() => void performBulkDelete()}>삭제 확인</button>
+        </div>
+      </div>
+    </div>, document.body)}
   </main>;
 }
