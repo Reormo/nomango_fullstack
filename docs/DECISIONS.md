@@ -372,3 +372,13 @@
 - A selected-place-only map with auto-fit was proposed for discussion but is not implemented or approved in this commit.
 **Scope**
 - Frontend session draft bumps from v2 to v3; no new backend contract, schema or map service.
+
+### 2026-10-21 — Shared place selection across days, duplicate confirmation, manual clock semantics
+**Status:** APPROVED for picker/time UX; Google Maps provider selected for next phase
+**Decision**
+- Trip place picker My Hotels must include saved STAY places AND stays already on any day of the current trip, irrespective of folder membership.
+- Support multiple checked days and add current selected places to *each* checked day. Same day/place duplicates are allowed with explicit conflict warning and user confirmation; no silent drops. Keep the picker open after successful adds. Temporary return-to-editor CTA above the footer disappears after 2 seconds or direct follow-on interaction; the global header still permits return. Compact date chips and cart.
+- Editor must support clearing a visit time (real null, not omission), quick clock choices, time-based ordering when a user changes a clock, and a fixed-time checkbox on the first stop. Both '?' controls open by hover/focus. A fixed first point represents a departure-time anchor and must be allowed by backend timing/optimizer endpoints.
+- Google Maps for place picker is only a spatial aid: markers for selected places, center first pick, fit to all when multiple; NOT a request for Google routes, exact travel durations, recommendations, or Places searches. Do not claim free usage; API key, browser-referrer restriction, billing & quotas require setup before launch.
+**Implementation evidence**
+- Same feature branch commits and tests authored; local Jest/Gradle/browser integration still pending.
