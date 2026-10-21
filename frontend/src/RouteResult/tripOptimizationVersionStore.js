@@ -42,6 +42,10 @@ export function saveOptimizedDay(tripId, account, places, day, draft) {
       rows: draft.rows.map(row => ({ ...row })),
       warnings: [...draft.warnings],
       mode: draft.mode === "careful" || draft.mode === "quick" ? draft.mode : "unknown",
+      stayOverrides: Object.fromEntries(Object.entries(draft.stayOverrides || {})
+        .filter(([id, minutes]) => originals.some(p => String(p.tripPlaceId ?? p.id) === String(id)) &&
+          Number.isSafeInteger(Number(minutes)) && Number(minutes) >= 0 && Number(minutes) <= 1440)
+        .map(([id, minutes]) => [id, Number(minutes)])),
       createdAt: new Date().toISOString(),
     };
     window.localStorage.setItem(key, JSON.stringify({ version: 1, days: { ...days, [day]: snapshot } }));

@@ -111,7 +111,7 @@ function Segment({ segment, index, byId, stays, overrides, evaluation, expanded,
             onCommit={v => onStayChange(segment.to,v)}/>
         </div>
       </div>
-      <div className="v165-segment-prediction" aria-label={"구간 " + String.fromCharCode(65 + index) + " 예상 시간"}>
+      <div className="v165-segment-prediction" role="group" aria-label={"구간 " + String.fromCharCode(65 + index) + " 예상 시간"}>
         <div><span>예상 출발</span><strong>{clockLabelWithDay(departureLeg?.time)}</strong></div>
         <span aria-hidden="true">→</span>
         <div><span>예상 도착</span><strong>{clockLabelWithDay(arrivalLeg?.end)}</strong></div>
@@ -293,7 +293,7 @@ export default function TripOptimizationPage() {
   const save = () => {
     if (!plan || !order || !canPlan || plan.rows.filter(row => row.id).length !== places.length) return;
     if (!saveOptimizedDay(id, account, result.places, day,
-      { order, rows: plan.rows, warnings: plan.warnings, mode })) {
+      { order, rows: plan.rows, warnings: plan.warnings, mode, stayOverrides: stays })) {
       setNotice("최적화안을 이 브라우저에 보관하지 못했어요. 저장 공간을 확인해 주세요.");
       return;
     }
