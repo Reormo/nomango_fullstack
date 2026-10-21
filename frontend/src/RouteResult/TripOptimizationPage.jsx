@@ -361,7 +361,7 @@ export default function TripOptimizationPage() {
               <strong>{(places.find(place => place.isStartPoint) || places[0])?.placeName}
                 {" → "}{places[places.length - 1]?.placeName}</strong>
               <span>중간 방문지 {Math.max(0, places.length - 2)}곳</span>
-              <p>각 장소에서 머무르는 시간을 설정하면 예상 시간표를 더 정확하게 만들 수 있어요.</p>
+              <p>중간 방문지마다 머무르는 시간을 설정하면 예상 시간표를 더 정확하게 만들 수 있어요.</p>
             </div>
             <button type="button" className="v165-quick-stay-link"
               onClick={() => navigate(detailHref + "&edit=1&day=" + encodeURIComponent(day))}>
