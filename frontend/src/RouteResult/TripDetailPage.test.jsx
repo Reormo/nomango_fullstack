@@ -63,6 +63,27 @@ test("button mode allows choosing days and displays no other day", () => {
   expect(screen.queryByRole("region", { name: "1일차 일정" })).not.toBeInTheDocument();
   expect(screen.getByText("아직 추가된 장소가 없어요.")).toBeInTheDocument();
 });
+test("user-selected list/button view and day survive edit entry and completion", () => {
+  mount();
+  fireEvent.click(screen.getByRole("button", { name: "버튼형" }));
+  fireEvent.click(within(screen.getByRole("group", { name: "일차 선택" }))
+    .getByRole("button", { name: "2일차 11.13" }));
+  fireEvent.click(screen.getByRole("button", { name: "편집하기" }));
+  expect(screen.getByText("/route-result?id=12&edit=1&day=2")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "버튼형" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("region", { name: "2일차 일정" })).toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "1일차 일정" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "편집 완료" }));
+  expect(screen.getByRole("button", { name: "버튼형" })).toHaveAttribute("aria-pressed", "true");
+  expect(within(screen.getByRole("group", { name: "일차 선택" }))
+    .getByRole("button", { name: "2일차 11.13" })).toHaveAttribute("aria-pressed", "true");
+
+  fireEvent.click(screen.getByRole("button", { name: "목록형" }));
+  fireEvent.click(screen.getByRole("button", { name: "편집하기" }));
+  expect(screen.getByRole("button", { name: "목록형" })).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(screen.getByRole("button", { name: "편집 완료" }));
+  expect(screen.getByRole("button", { name: "목록형" })).toHaveAttribute("aria-pressed", "true");
+});
 test("long trip defaults to horizontal day button navigation, and user can switch to full list", () => {
   useTripResult.mockImplementation(() => data({ ...shortTrip,
     startDate: "2026-11-01", endDate: "2026-11-15" }, []));
@@ -112,6 +133,72 @@ test("optimized preview stays separate from server itinerary and enables adjacen
     expect(within(day).getAllByText(/도톤보리|오사카성/)[0]).toHaveTextContent("도톤보리");
     fireEvent.click(screen.getByRole("button", { name: "직접 만든 일정" }));
     expect(within(day).getAllByText(/도톤보리|오사카성/)[0]).toHaveTextContent("오사카성");
+  } finally { window.localStorage.clear(); }
+});
+test("an optimized editor respects list view and returning keeps the same switches", () => {
+  window.localStorage.clear();
+  const { saveOptimizedDay } = require("./tripOptimizationVersionStore");
+  expect(saveOptimizedDay(12, "account:test", places, 1, {
+    mode: "quick", order: ["1", "2"],
+    rows: [{ type: "start", id: "1", name: "오사카성", time: 540 },
+      { type: "end", id: "2", name: "도톤보리", time: 630 }],
+    warnings: [],
+  })).toBe(true);
+  try {
+    mount();
+    expect(screen.getByRole("button", { name: "목록형" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "최적화한 일정" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "편집하기" }));
+    fireEvent.click(screen.getByRole("button", { name: "그래도 편집하기" }));
+    expect(screen.getByRole("button", { name: "목록형" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "최적화한 일정" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "편집 완료" }));
+    expect(screen.getByRole("button", { name: "목록형" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "최적화한 일정" })).toHaveAttribute("aria-pressed", "true");
+
+    // Editing a day without a saved optimization uses the manual workspace,
+    // but must not overwrite the version/view the user selected in detail.
+    fireEvent.click(screen.getByRole("button", { name: "버튼형" }));
+    fireEvent.click(within(screen.getByRole("group", { name: "일차 선택" }))
+      .getByRole("button", { name: "2일차 11.13" }));
+    fireEvent.click(screen.getByRole("button", { name: "편집하기" }));
+    expect(screen.getByRole("button", { name: "직접 만든 일정" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "버튼형" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "편집 완료" }));
+    expect(screen.getByRole("button", { name: "최적화한 일정" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "버튼형" })).toHaveAttribute("aria-pressed", "true");
+  } finally { window.localStorage.clear(); }
+});
+test("switching itinerary version inside the editor persists after Done; cancelling does not", () => {
+  window.localStorage.clear();
+  const { saveOptimizedDay } = require("./tripOptimizationVersionStore");
+  expect(saveOptimizedDay(12, "account:test", places, 1, {
+    mode: "quick", order: ["1", "2"],
+    rows: [{ type: "start", id: "1", name: "오사카성", time: 540 },
+      { type: "end", id: "2", name: "도톤보리", time: 630 }],
+    warnings: [],
+  })).toBe(true);
+  try {
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "직접 만든 일정" }));
+    fireEvent.click(screen.getByRole("button", { name: "버튼형" }));
+    fireEvent.click(screen.getByRole("button", { name: "편집하기" }));
+    const switcher = screen.getByRole("group", { name: "편집 일정 버전 전환" });
+    expect(within(switcher).getByRole("button", { name: "직접 만든 일정" }))
+      .toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(within(switcher).getByRole("button", { name: "최적화한 일정" }));
+    fireEvent.click(screen.getByRole("button", { name: "취소" }));
+    expect(within(switcher).getByRole("button", { name: "직접 만든 일정" }))
+      .toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(within(switcher).getByRole("button", { name: "최적화한 일정" }));
+    fireEvent.click(screen.getByRole("button", { name: "그래도 편집하기" }));
+    expect(within(switcher).getByRole("button", { name: "최적화한 일정" }))
+      .toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "버튼형" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "편집 완료" }));
+    expect(screen.getByRole("button", { name: "최적화한 일정" }))
+      .toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "버튼형" })).toHaveAttribute("aria-pressed", "true");
   } finally { window.localStorage.clear(); }
 });
 test("detail day edit button opens first stop editor with unchanged detail layout", () => {
@@ -307,15 +394,21 @@ test("stale global selections never delete a place without rechecking its day",a
   expect(await screen.findByText(/일정이 변경되었어요/)).toBeInTheDocument();
   expect(deleteTripDayPlacesApi).not.toHaveBeenCalled();
 });
-test("global delete mode opens every day even from button-style itinerary view",()=>{
-  useTripResult.mockImplementation(()=>data(shortTrip,places));
+test("global delete mode keeps the selected button layout and supports cross-day selection",()=>{
+  const entries=[{...places[0],placeId:101},{...places[1],day:2,visitOrder:1,placeId:102}];
+  useTripResult.mockImplementation(()=>data(shortTrip,entries));
   mount();
   fireEvent.click(screen.getByRole("button",{name:"버튼형"}));
   expect(screen.queryByRole("region",{name:"2일차 일정"})).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button",{name:"편집하기"}));
   fireEvent.click(screen.getByRole("button",{name:"1일차 장소 삭제 선택"}));
-  expect(screen.getByRole("button",{name:"목록형"})).toHaveAttribute("aria-pressed","true");
+  expect(screen.getByRole("button",{name:"버튼형"})).toHaveAttribute("aria-pressed","true");
+  fireEvent.click(screen.getByRole("button",{name:"오사카성 삭제 선택"}));
+  fireEvent.click(within(screen.getByRole("group",{name:"일차 선택"}))
+    .getByRole("button",{name:"2일차 11.13"}));
   expect(screen.getByRole("region",{name:"2일차 일정"})).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button",{name:"도톤보리 삭제 선택"}));
+  expect(screen.getByRole("button",{name:"전체 일차에서 선택한 장소 2개 삭제하기"})).toBeInTheDocument();
 });
 
 test("partial cross-day deletion failure blocks accidental repeated writes",async()=>{
