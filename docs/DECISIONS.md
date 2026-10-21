@@ -400,3 +400,19 @@
 
 **Supersedes**
 - Previous place-picker final-day selection guard, old visit clock presets and edit-mode top-action layout only.
+
+### 2026-10-21 — Global trip visit deletion and edit canvas refinement
+**Status:** approved UX, implemented on feature branch; validation pending
+
+**UX decision**
+- Clicking a trash icon on any edit day enters a single deletion-selection mode for the whole trip. All days show checks; one shared floating count/button and a grouped per-day confirmation operate on explicitly checked associations. Every trash switches to '완료' to exit. Entering selection mode switches day navigation to list so all rows are visible.
+- Do not automatically mark all places as deleted. Only explicitly checked trip-place association IDs are deletion targets.
+- Edit screen uses a subtle blue canvas/gutters, not blue-filled summary/day cards. Remove the redundant explanatory paragraph below the actions.
+- Place picker retains session-persisted actions and basket but resets day target(s) on reentry. Unchecking all days removes faint preexisting check cues; omit the added no-day hint.
+
+**Safety/contract**
+- Preserve the per-day authorized delete endpoint, validate fresh trip-place/day mapping before writing, and block blind retries after a potentially partial mutation. No Place or folder deletion, no deployment or schema change.
+- Previous two Jest failures have concrete local logs; regression code amended but post-change tests not executed here.
+
+**Supersedes**
+- Per-day isolated deletion mode/individual deletion dock and prior blue card styling. The underlying day-scoped backend endpoint remains unchanged.
