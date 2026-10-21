@@ -324,7 +324,8 @@ export default function TripOptimizationPage() {
       {previewMode === "before" && <p className="v165-note">최적화한 일정(After)을 선택하면 적용할 수 있어요.</p>}
       {confirmApply && <div className="v165-confirm-overlay">
         <div role="alertdialog" aria-modal="true" aria-label="최적화 경고 확인"
-          aria-describedby="v165-confirm-desc" className="v165-confirm-dialog">
+          aria-describedby="v165-confirm-desc" className="v165-confirm-dialog"
+          onKeyDown={event => { if (event.key === "Escape") setConfirmApply(false); }}>
           <strong>최적화 주의사항을 확인해 주세요.</strong>
           <p id="v165-confirm-desc">예약 시간 미반영, 예상 지연 또는 일정 초과 가능성이 있어요. 원본 일정은 유지되지만 이 최적화안을 별도로 적용할까요?</p>
           <ul>
@@ -332,7 +333,7 @@ export default function TripOptimizationPage() {
             {warnings.map((item, i) => <li key={i}>{item}</li>)}
           </ul>
           <div>
-            <button type="button" onClick={() => setConfirmApply(false)}>취소</button>
+            <button type="button" autoFocus onClick={() => setConfirmApply(false)}>취소</button>
             <button type="button" onClick={save}>경고 확인 후 적용</button>
           </div>
         </div>

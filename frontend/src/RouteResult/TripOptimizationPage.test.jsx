@@ -106,7 +106,7 @@ test("booking delay warnings require a second explicit confirmation",()=>{
   expect(screen.getAllByText(/예약보다/).length).toBeGreaterThan(0);
   fireEvent.click(screen.getByRole("button",{name:"최적화안 적용"}));
   expect(screen.getByRole("alertdialog",{name:"최적화 경고 확인"})).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button",{name:"취소"}));
+  fireEvent.keyDown(screen.getByRole("alertdialog",{name:"최적화 경고 확인"}),{key:"Escape"});
   expect(screen.queryByRole("alertdialog",{name:"최적화 경고 확인"})).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button",{name:"최적화안 적용"}));
   fireEvent.click(screen.getByRole("button",{name:"경고 확인 후 적용"}));
