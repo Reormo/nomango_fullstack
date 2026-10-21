@@ -78,10 +78,10 @@ test("deselecting the final place hides and disables the basket instead of showi
   mount();
   await screen.findByRole("button",{name:"홍콩 숙소 선택"});
   fireEvent.click(screen.getByRole("button",{name:"홍콩 숙소 선택"}));
-  expect(screen.getByRole("button",{name:"1일차에 1개 장소 담기"})).toBeInTheDocument();
+  expect(screen.getByRole("button",{name:"1곳 담기"})).toBeInTheDocument();
   fireEvent.click(within(screen.getByRole("list",{name:"장소 목록"}))
     .getByRole("button",{name:"홍콩 숙소 선택 해제"}));
-  expect(screen.queryByRole("button",{name:"1일차에 1개 장소 담기"})).not.toBeInTheDocument();
+  expect(screen.queryByRole("button",{name:"1곳 담기"})).not.toBeInTheDocument();
   expect(document.querySelector(".v166-cart-dock")).toHaveAttribute("aria-hidden","true");
   expect(document.querySelector(".v166-cart-dock")).not.toHaveClass("is-visible");
 });
