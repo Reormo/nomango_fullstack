@@ -383,7 +383,9 @@ test("quick optimized itinerary asks before editing and cancellation leaves it u
     expect(screen.getByRole("button",{name:"최적화한 일정"})).toHaveAttribute("aria-pressed","true");
     fireEvent.click(screen.getByRole("button",{name:"편집하기"}));
     fireEvent.click(screen.getByRole("button",{name:"그래도 편집하기"}));
-    expect(screen.getByText("/route-result?id=12&edit=1&day=1")).toBeInTheDocument();
+    expect(screen.getByText("/route-result?id=12&edit=1&day=1&version=optimized")).toBeInTheDocument();
+    expect(screen.getByRole("group",{name:"편집 일정 버전 전환"})).toBeInTheDocument();
+    expect(screen.getByRole("button",{name:"최적화한 일정"})).toHaveAttribute("aria-pressed","true");
     expect(screen.getByRole("button",{name:"편집 완료"})).toBeInTheDocument();
   }finally{window.localStorage.clear();}
 });
@@ -407,6 +409,7 @@ test("careful optimized itinerary uses a red warning but still allows user edits
     fireEvent.click(screen.getByRole("button",{name:"편집하기"}));
     fireEvent.click(screen.getByRole("button",{name:"그래도 편집하기"}));
     expect(screen.getByRole("button",{name:"편집 완료"})).toBeInTheDocument();
+    expect(screen.getByRole("button",{name:"최적화한 일정"})).toHaveAttribute("aria-pressed","true");
   }finally{window.localStorage.clear();}
 });
 test("a manually selected itinerary can be edited without an optimizer consent modal",()=>{
