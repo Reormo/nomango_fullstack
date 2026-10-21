@@ -60,3 +60,22 @@ test("itinerary editing returns to detail, then detail returns to all schedules"
   fireEvent.click(screen.getByRole("button",{name:"뒤로 가기"}));
   expect(screen.getByLabelText("현재 주소")).toHaveTextContent("/schedule");
 });
+
+test("optimized place picker Back returns to optimized editor on the same day", () => {
+  render(<MemoryRouter initialEntries={["/route-add-places?id=12&day=3&version=optimized"]}>
+    <Header/><CurrentPath/>
+  </MemoryRouter>);
+  fireEvent.click(screen.getByRole("button",{name:"뒤로 가기"}));
+  expect(screen.getByLabelText("현재 주소"))
+    .toHaveTextContent("/route-result?id=12&edit=1&day=3&version=optimized");
+});
+
+test("detail Back remembers the past-trips list even after editing", () => {
+  render(<MemoryRouter initialEntries={["/route-result?id=12&edit=1&day=2&version=optimized&origin=past"]}>
+    <Header/><CurrentPath/>
+  </MemoryRouter>);
+  fireEvent.click(screen.getByRole("button",{name:"뒤로 가기"}));
+  expect(screen.getByLabelText("현재 주소")).toHaveTextContent("/route-result?id=12&origin=past");
+  fireEvent.click(screen.getByRole("button",{name:"뒤로 가기"}));
+  expect(screen.getByLabelText("현재 주소")).toHaveTextContent("/mypage/past-trips");
+});
