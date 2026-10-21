@@ -503,6 +503,32 @@ export default function TripDetailPage() {
         }}>일정 다시 조회</button>}
       </div>}
     </section>
+    {!editMode && editWarning && createPortal(
+      <div className={"v16-detail-edit-guard-overlay" +
+        (editWarning.isCareful ? " is-careful" : " is-quick")}>
+        <div className="v16-detail-edit-guard-dialog" role="alertdialog" aria-modal="true"
+          aria-label="최적화한 일정 편집 경고" aria-describedby="v16-detail-edit-guard-description"
+          onKeyDown={event => { if (event.key === "Escape") setEditWarning(null); }}>
+          <span className="v16-detail-edit-guard-icon" aria-hidden="true">!</span>
+          <strong>{editWarning.isCareful
+            ? "예약과 동선의 최적화 결과가 달라질 수 있어요"
+            : "최적화한 동선이 달라질 수 있어요"}</strong>
+          <p id="v16-detail-edit-guard-description">
+            {editWarning.isCareful
+              ? "꼼꼼한 최적화는 예약 시각과 방문 순서를 함께 고려했어요. 장소·방문 시간·머무르기를 변경하면 예약에 늦거나 현재 최적화안을 다시 계산해야 할 수 있어요."
+              : "장소·방문 시간·머무르기를 변경하면 빠르게 정렬한 동선과 예상 시간이 달라져 최적화를 다시 해야 할 수 있어요."}
+            {" "}계속하면 원본 일정 편집으로 이동해요. 변경 내용을 저장하면 기존 최적화안이 표시되지 않을 수 있어요.
+          </p>
+          <div className="v16-detail-edit-guard-actions">
+            <button type="button" autoFocus onClick={() => setEditWarning(null)}>취소</button>
+            <button type="button" onClick={() => {
+              const { chosen, first } = editWarning;
+              setEditWarning(null);
+              enterEditor(chosen, first);
+            }}>그래도 편집하기</button>
+          </div>
+        </div>
+      </div>, document.body)}
     {editMode && createPortal(<div className={"v16-inline-floating-delete" +
       (bulkDeleteMode && bulkSelected.length ? " is-visible" : "")}
       role="region" aria-label="전체 일차 선택한 장소 삭제"
