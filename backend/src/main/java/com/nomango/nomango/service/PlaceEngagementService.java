@@ -3,6 +3,7 @@ package com.nomango.nomango.service;
 import com.nomango.nomango.dto.PlaceEngagementDto;
 import com.nomango.nomango.entity.FolderSystemType;
 import com.nomango.nomango.repository.PlaceCountProjection;
+import com.nomango.nomango.repository.PlaceAverageRatingProjection;
 import com.nomango.nomango.repository.ReviewRepository;
 import com.nomango.nomango.repository.SavedPlaceRepository;
 import lombok.RequiredArgsConstructor;
@@ -35,9 +36,13 @@ public class PlaceEngagementService {
         Map<Long, Long> reviews = reviewRepository.countByPlaceIds(ids)
                 .stream().collect(Collectors.toMap(PlaceCountProjection::getPlaceId,
                         PlaceCountProjection::getItemCount));
+        Map<Long, Double> averages = reviewRepository.averageRatingsByPlaceIds(ids)
+                .stream().filter(row -> row.getAverageRating() != null)
+                .collect(Collectors.toMap(PlaceAverageRatingProjection::getPlaceId,
+                        PlaceAverageRatingProjection::getAverageRating));
         return ids.stream()
                 .map(id -> new PlaceEngagementDto(id, likes.getOrDefault(id, 0L),
-                        reviews.getOrDefault(id, 0L)))
+                        reviews.getOrDefault(id, 0L), averages.get(id)))
                 .toList();
     }
 }
