@@ -11,6 +11,7 @@ import { clockLabelWithDay, defaultStay, edgeKey, evaluatePlan, initializeOptimi
   segmentBreakdown,
   placeKey, quickOrder, reorderSegmentPlace, routeMetrics, sourceSignature, travelTime } from "./tripOptimizationModel";
 import { saveOptimizedDay } from "./tripOptimizationVersionStore";
+import { saveTripDisplayPreferences } from "./tripDetailPreferenceStore";
 import VisitClockStepper, { stepClock } from "./VisitClockStepper";
 import "./TripOptimizationPage.css";
 
@@ -297,6 +298,8 @@ export default function TripOptimizationPage() {
       setNotice("최적화안을 이 브라우저에 보관하지 못했어요. 저장 공간을 확인해 주세요.");
       return;
     }
+    // Applying the plan is an explicit choice to view the optimized itinerary.
+    saveTripDisplayPreferences(id, account, { version: "optimized" });
     setConfirmApply(false);
     navigate(detailHref);
   };
