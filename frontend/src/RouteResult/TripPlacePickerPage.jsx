@@ -65,7 +65,7 @@ function PlaceItem({ place, engagement, selected, already, onToggle, onDetail })
     </button>
     <button type="button" className={"v166-pick-action" + (already && !selected ? " is-already" : "")}
       disabled={already && !selected} aria-pressed={selected}
-      aria-label={already ? place.name + " 이미 추가됨" : place.name + (selected ? " 선택 해제" : " 선택")}
+      aria-label={selected ? place.name + " 선택 해제" : already ? place.name + " 이미 추가됨" : place.name + " 선택"}
       onClick={() => onToggle(place.id)}>
       <span className="v166-pick-symbol" aria-hidden="true">
         <span className="v166-pick-plus">+</span>
