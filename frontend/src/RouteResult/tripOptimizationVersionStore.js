@@ -32,13 +32,19 @@ export function readOptimizedVersions(tripId, account, places) {
         places.filter(p => String(p.day) === String(day))) }]));
   } catch { return {}; }
 }
-export function saveOptimizedDay(tripId, account, places, day, draft) {
+// A single localStorage write also supports saving optimized additions to several days
+// without leaving half the requested days modified when a quota write fails.
+export function saveOptimizedDays(tripId, account, places, byDay) {
   const key = base(tripId, account);
   if (!key || typeof window === "undefined") return false;
   try {
     const current = JSON.parse(window.localStorage.getItem(key) || "{}");
     const days = current?.version === 1 && current.days && typeof current.days === "object" ? current.days : {};
-    const originals = places.filter(p => Number(p.day) === Number(day));
+    const nextDays = { ...days };
+    const updates = Object.entries(byDay || {});
+    if (!updates.length) return false;
+    for (const [day, draft] of updates) {
+      const originals = places.filter(p => Number(p.day) === Number(day));
     const extra = Object.fromEntries(Object.entries(draft?.addedPlaces || {})
       .filter(([key, place]) => /^opt:\\d+:\\d+$/.test(key) &&
         Number.isSafeInteger(Number(place?.placeId)) && Number(place.placeId) > 0 &&
@@ -83,7 +89,12 @@ export function saveOptimizedDay(tripId, account, places, day, draft) {
         .map(([id, minutes]) => [id, Number(minutes)])),
       createdAt: draft.createdAt || new Date().toISOString(),
     };
-    window.localStorage.setItem(key, JSON.stringify({ version: 1, days: { ...days, [day]: snapshot } }));
+      nextDays[day] = snapshot;
+    }
+    window.localStorage.setItem(key, JSON.stringify({ version: 1, days: nextDays }));
     return true;
   } catch { return false; }
+}
+export function saveOptimizedDay(tripId, account, places, day, draft) {
+  return saveOptimizedDays(tripId, account, places, { [day]: draft });
 }
