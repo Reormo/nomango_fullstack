@@ -6,8 +6,9 @@ import useSessionKey from "../utils/useSessionKey";
 import { getAuthSnapshot } from "../utils/authState";
 import { getTripByIdApi, getTripPlacesApi, getTripsApi, deleteTripDayPlacesApi, renameTripTitleApi } from "../api/tripApi";
 import { uncertainMutation } from "../utils/useMutationTask";
-import { defaultDetailView, formatTripDate, tripDays, tripStayLabel } from "./tripDetailModel";
+import { formatTripDate, tripDays, tripStayLabel } from "./tripDetailModel";
 import { readOptimizedVersions, saveOptimizedDay } from "./tripOptimizationVersionStore";
+import { readTripDisplayPreferences, saveTripDisplayPreferences } from "./tripDetailPreferenceStore";
 import { clockLabel, placeKey } from "./tripOptimizationModel";
 import { optimizedStay } from "./optimizedVisitDraft";
 import { uniqueTripTitle } from "./tripTitleDedup";
@@ -136,10 +137,10 @@ export default function TripDetailPage() {
   const result = useTripResult(id);
   const days = useMemo(() => tripDays(result.trip, result.places, result.timelines),
     [result.trip, result.places, result.timelines]);
-  const [view, setView] = useState("list");
+  const [view, setView] = useState(() => readTripDisplayPreferences(id, account).view);
   const [activeIndex, setActiveIndex] = useState(0);
   const [hiddenTimeDays, setHiddenTimeDays] = useState({});
-  const [version, setVersion] = useState(editMode ? editVersion : "optimized");
+  const [version, setVersion] = useState(() => readTripDisplayPreferences(id, account).version);
   const [optimizedRevision, setOptimizedRevision] = useState(0);
   const optimizedVersions = useMemo(() =>
     result.status === "success" ? readOptimizedVersions(id, account, result.places) : {},
@@ -192,32 +193,36 @@ export default function TripDetailPage() {
   const latest = useRef({ id, account });
   latest.current = { id, account };
 
-  // Defaults may follow the loaded trip length, but never overwrite an explicit
-  // list/button choice while viewing or editing this trip.
+  // Restore the last selection when returning from the trip list or switching trips.
+  // Do not override it when dates load, an editor opens, or an itinerary refreshes.
   const dayCount = days.length;
-  const viewSelection = useRef({ id, account, preserved: false });
+  const preferenceIdentity = useRef({ id, account });
   useEffect(() => {
-    if (viewSelection.current.id !== id || viewSelection.current.account !== account) {
-      viewSelection.current = { id, account, preserved: false };
-      setActiveIndex(0);
-      setHiddenTimeDays({});
-    }
-    if (!viewSelection.current.preserved) setView(defaultDetailView(dayCount));
-  }, [id, account, dayCount]);
+    if (preferenceIdentity.current.id === id && preferenceIdentity.current.account === account) return;
+    preferenceIdentity.current = { id, account };
+    const saved = readTripDisplayPreferences(id, account);
+    setView(saved.view);
+    setVersion(saved.version);
+    setActiveIndex(0);
+    setHiddenTimeDays({});
+  }, [id, account]);
   useEffect(() => {
-    if (editMode && editDay >= 1 && editDay <= dayCount) {
-      setActiveIndex(editDay - 1);
-      // An external booking deep link needs its target day visible initially.
-      // Once a view was chosen, entering or leaving editing must not change it.
-      if (openPlace && !viewSelection.current.preserved) {
-        viewSelection.current.preserved = true;
-        setView("tabs");
-      }
+    if (editMode && editDay >= 1 && editDay <= dayCount) setActiveIndex(editDay - 1);
+  }, [editMode, editDay, dayCount]);
+  // A missing optimized draft is not a valid saved display version.
+  useEffect(() => {
+    if (result.status === "success" && !hasOptimized && version === "optimized") {
+      setVersion("manual");
+      saveTripDisplayPreferences(id, account, { version: "manual" });
     }
-  }, [editMode, editDay, dayCount, id, openPlace]);
+  }, [result.status, hasOptimized, version, id, account]);
   const chooseView = next => {
-    viewSelection.current.preserved = true;
     setView(next);
+    saveTripDisplayPreferences(id, account, { view: next });
+  };
+  const chooseVersion = next => {
+    setVersion(next);
+    saveTripDisplayPreferences(id, account, { version: next });
   };
   useEffect(() => {
     mounted.current = true;
@@ -330,11 +335,11 @@ export default function TripDetailPage() {
         setEditWarning({chosen,first:false,isCareful:draft.mode !== "quick",fromEdit:true});
         return;
       }
-      setVersion("optimized");
+      chooseVersion("optimized");
       navigate("/route-result?id="+encodeURIComponent(id)+"&edit=1&day="+chosen+"&version=optimized");
       return;
     }
-    setVersion("manual");
+    chooseVersion("manual");
     navigate("/route-result?id="+encodeURIComponent(id)+"&edit=1&day="+chosen);
   };
   const goNextStage = (kind, day, add = false, first = false) => {
@@ -521,11 +526,11 @@ export default function TripDetailPage() {
           aria-label={editMode ? "편집 일정 버전 전환" : "일정 버전 전환"}>
           <button type="button" aria-pressed={activeVersion === "manual"}
             className={activeVersion === "manual" ? "is-active" : ""}
-            onClick={() => editMode ? switchEditVersion("manual") : setVersion("manual")}>
+            onClick={() => editMode ? switchEditVersion("manual") : chooseVersion("manual")}>
             직접 만든 일정</button>
           <button type="button" aria-pressed={activeVersion === "optimized"}
             className={activeVersion === "optimized" ? "is-active" : ""}
-            onClick={() => editMode ? switchEditVersion("optimized") : setVersion("optimized")}>
+            onClick={() => editMode ? switchEditVersion("optimized") : chooseVersion("optimized")}>
             최적화한 일정</button>
         </div>}
       </div>
@@ -589,7 +594,7 @@ export default function TripDetailPage() {
             <button type="button" onClick={() => {
               const { chosen, first, fromEdit } = editWarning;
               setEditWarning(null);
-              if (fromEdit) setVersion("optimized");
+              if (fromEdit) chooseVersion("optimized");
               enterEditor(chosen, first, "optimized");
             }}>그래도 편집하기</button>
           </div>
