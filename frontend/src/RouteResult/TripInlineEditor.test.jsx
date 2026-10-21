@@ -48,7 +48,7 @@ test("one compact save persists booking and memo without modifying stay or trave
   fireEvent.change(screen.getByLabelText("메모"), { target: { value: "성 산책" } });
   fireEvent.click(screen.getByRole("button", { name: "저장" }));
   await waitFor(() => expect(updateTripPlaceScheduleApi).toHaveBeenCalledWith({
-    tripId:"12", day:1, tripPlaceId:"2", schedule:{ fixed:true, arrivalTime:"11:30", reorderByVisitTime:true },
+    tripId:"12", day:1, tripPlaceId:"2", schedule:{ fixed:true, arrivalTime:"11:30", reorderByVisitTime:false },
   }));
   await waitFor(() => expect(updateTripPlaceMemoApi).toHaveBeenCalledWith({
     tripId:"12", day:1, tripPlaceId:"2", memo:"성 산책",
@@ -111,7 +111,7 @@ test("removing a planned clock persists an explicit null and clears fixed state"
   fireEvent.click(screen.getByRole("button", { name:"저장" }));
   await waitFor(() => expect(updateTripPlaceScheduleApi).toHaveBeenCalledWith({
     tripId:"12",day:1,tripPlaceId:"1",
-    schedule:{fixed:false,clearArrivalTime:true,reorderByVisitTime:true},
+    schedule:{fixed:false,clearArrivalTime:true,reorderByVisitTime:false},
   }));
 });
 test("the first stop accepts a hard visit time and a fixed reservation", async () => {
@@ -180,4 +180,14 @@ test("holding a minute arrow repeats after the initial delay, then stops on rele
   } finally {
     jest.useRealTimers();
   }
+});
+
+test("changing a visit time does not request automatic visit-order changes",async()=>{
+  mount();
+  fireEvent.click(screen.getByRole("button",{name:"오사카성 방문 정보 수정"}));
+  fireEvent.click(screen.getByRole("button",{name:"+30분"}));
+  fireEvent.click(screen.getByRole("button",{name:"저장"}));
+  await waitFor(()=>expect(updateTripPlaceScheduleApi).toHaveBeenCalledWith(
+    expect.objectContaining({schedule:expect.objectContaining({reorderByVisitTime:false})})));
+  expect(updateTripPlaceManualOrderApi).not.toHaveBeenCalled();
 });

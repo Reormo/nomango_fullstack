@@ -458,7 +458,7 @@ export default function TripDetailPage() {
         {(view === "list" ? (editMode ? days : displayDays) :
           [editMode ? (days[activeIndex] || days[0]) : (displayDays[activeIndex] || displayDays[0])])
           .map(day => <DaySection key={day.day} value={day} editMode={editMode}
-            tripId={id} onRefresh={result.retry} onPlaceDetail={goPlaceDetail}
+            tripId={id} onRefresh={result.refreshInPlace} onPlaceDetail={goPlaceDetail}
             onReview={goReview} openFirst={editMode && openFirst && day.day === editDay}
             deleteMode={bulkDeleteMode} onToggleDelete={toggleBulkDelete}
             deleteSelected={bulkSelected} onSelectDelete={toggleBulkSelection}

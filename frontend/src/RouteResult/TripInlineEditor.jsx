@@ -176,7 +176,7 @@ export default function TripInlineEditor({
         tripId, day: day.day, tripPlaceId: visitId,
         schedule: { fixed: draft.fixed, ...(draft.time ?
           { arrivalTime: draft.time } : { clearArrivalTime: true }),
-          reorderByVisitTime: changedTime },
+          reorderByVisitTime: false },
       });
       if (changedMemo) await updateTripPlaceMemoApi({
         tripId, day: day.day, tripPlaceId: visitId, memo: draft.memo,
