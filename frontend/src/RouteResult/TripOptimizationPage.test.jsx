@@ -63,6 +63,8 @@ test("applies only to browser-local optimized version, never writes original tri
   mount();
   fireEvent.click(screen.getByRole("button", { name: "상세 일정 미리보기 →" }));
   fireEvent.click(screen.getByRole("button", { name: "최적화안 적용" }));
+  expect(screen.getByRole("alertdialog",{name:"최적화 경고 확인"})).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button",{name:"경고 확인 후 적용"}));
   expect(screen.getByText("/route-result?id=12")).toBeInTheDocument();
   expect(optimizeTripDayApi).not.toHaveBeenCalled();
 });
