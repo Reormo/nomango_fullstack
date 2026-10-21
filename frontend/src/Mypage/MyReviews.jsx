@@ -109,8 +109,10 @@ export default function MyReviews() {
         : <ul className="mypage-v14-reviews mypage-v14-review-cards">
           {data.content.map(review => <li key={review.id}>
             <div className="mypage-v14-review-card-head">
-              <PlacePhoto place={{ name: review.placeName }}
-                src={review.photos[0] || getPlacePhoto(review.placeName).image}
+              <PlacePhoto place={{ placeId: review.placeId, name: review.placeName,
+                region: review.region, latitude: review.latitude, longitude: review.longitude,
+                address: review.address }}
+                src={getPlacePhoto(review.placeName).image}
                 alt={review.placeName} className="mypage-v14-review-thumbnail" />
               <div className="mypage-v14-review-card-title">
                 <Link to={`/detail?id=${encodeURIComponent(review.placeId)}`}>{review.placeName}</Link>
