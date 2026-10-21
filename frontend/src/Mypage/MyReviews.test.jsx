@@ -103,3 +103,16 @@ test("a denied review-photo URL is reported rather than showing a broken image",
   expect(screen.getByText(/사진 저장소 접근 권한과 공개 주소를 확인해 주세요/)).toBeInTheDocument();
   expect(screen.queryByRole("img",{name:"작성한 리뷰 첨부 사진"})).not.toBeInTheDocument();
 });
+
+test("owned review thumbnail uses the reviewed place photo, not an uploaded review attachment", async () => {
+  getMyReviewsApi.mockResolvedValue({page:0,totalPages:1,totalElements:1,
+    content:[{id:9,placeId:3,placeName:"오사카성",region:"오사카",
+      address:"1-1 Osakajo, Chuo Ward, Osaka",latitude:34.6873,longitude:135.5262,
+      rating:5,comment:"사진 잘 보여요",photos:["https://example.com/review-attachment.jpg"]}]});
+  view();
+  await screen.findByText("사진 잘 보여요");
+  const placePhoto=screen.getByRole("img",{name:"오사카성"});
+  expect(placePhoto).toHaveAttribute("src",expect.stringContaining("/place-images/jp-3.jpg"));
+  expect(screen.getByRole("img",{name:"작성한 리뷰 첨부 사진"}))
+    .toHaveAttribute("src","https://example.com/review-attachment.jpg");
+});
