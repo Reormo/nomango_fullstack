@@ -25,6 +25,16 @@ test("stars have no initial selection, pressing the 3rd fills first three and su
   await screen.findByTestId("path");
 });
 
+test("known duplicate review responds with guidance to edit the existing review", async () => {
+  api.post.mockRejectedValueOnce({ response: { status: 409 } });
+  setup();
+  fireEvent.click(screen.getByRole("button", { name: "4점" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "방문 후기" }), { target: { value: "이미 작성했어요" } });
+  fireEvent.click(screen.getByRole("button", { name: "리뷰 등록" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("기존 리뷰를 수정");
+  expect(api.post).toHaveBeenCalledTimes(1);
+});
+
 test("if review submit response is uncertain, do not retry automatically", async () => {
   api.post.mockRejectedValue(new Error("unconfirmed"));
   setup();
