@@ -93,15 +93,19 @@ function Segment({ segment, index, byId, stays, overrides, evaluation, expanded,
     <div className="v165-segment-timing">
       <div className="v165-segment-endpoint">
         <span className="v165-endpoint-label">출발점 · {from?.placeName}</span>
-        <label>체류시간 <MinuteInput value={stays[segment.from] ?? (index === 0 ? 0 : defaultStay(from))}
-          min={0} label={from?.placeName + " 출발점 체류 시간"}
-          onCommit={v => onStayChange(segment.from,v)}/></label>
+        <div className="v165-endpoint-duration"><span>체류시간</span>
+          <MinuteInput value={stays[segment.from] ?? (index === 0 ? 0 : defaultStay(from))}
+            min={0} label={from?.placeName + " 출발점 체류 시간"}
+            onCommit={v => onStayChange(segment.from,v)}/>
+        </div>
       </div>
       <div className="v165-segment-endpoint">
         <span className="v165-endpoint-label">도착점 · {to?.placeName}</span>
-        <label>체류시간 <MinuteInput value={stays[segment.to] ?? (index === segmentCount-1 ? 0 : defaultStay(to))}
-          min={0} label={to?.placeName + " 도착점 체류 시간"}
-          onCommit={v => onStayChange(segment.to,v)}/></label>
+        <div className="v165-endpoint-duration"><span>체류시간</span>
+          <MinuteInput value={stays[segment.to] ?? (index === segmentCount-1 ? 0 : defaultStay(to))}
+            min={0} label={to?.placeName + " 도착점 체류 시간"}
+            onCommit={v => onStayChange(segment.to,v)}/>
+        </div>
       </div>
       <div className="v165-segment-clock">
         <span>구간 출발 희망 시각</span>
