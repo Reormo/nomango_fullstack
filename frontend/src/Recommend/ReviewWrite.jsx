@@ -84,7 +84,9 @@ export default function ReviewWrite() {
       }
       if (mounted.current) navigate(`/detail?id=${id}`, { replace: true, state: location.state?.returnState || null });
     } catch (error) {
-      if (mounted.current) setNotice(error?.response?.status === 503
+      if (mounted.current) setNotice(error?.response?.status === 409
+        ? "이미 이 장소에 리뷰를 작성했어요. 마이페이지에서 기존 리뷰를 수정해 주세요."
+        : error?.response?.status === 503
         ? "리뷰 사진 저장소가 설정되지 않았어요. 운영자에게 문의해 주세요."
         : error?.response?.status === 413
           ? "사진 크기가 너무 커요. 사진을 줄여 다시 시도해 주세요."
