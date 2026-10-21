@@ -41,13 +41,49 @@ export function editOptimizedVisit(draft, place, { time, stay, memo }) {
     manuallyEdited: true,
   };
 }
+export function reorderOptimizedVisit(draft, source, target) {
+  if (!Array.isArray(draft?.order)) return null;
+  const order = draft.order.map(String);
+  const from = order.indexOf(String(source)), to = order.indexOf(String(target));
+  // Preserve first departure and last arrival anchors.
+  if (from < 1 || to < 1 || from >= order.length - 1 || to >= order.length - 1) return null;
+  if (from === to) return draft;
+  order.splice(to, 0, ...order.splice(from, 1));
+  return {...draft, order, manuallyEdited:true};
+}
 export function moveOptimizedVisit(draft, id, direction) {
-  if (!Array.isArray(draft?.order) || ![-1, 1].includes(direction)) return null;
-  const order = [...draft.order.map(String)];
-  const index = order.indexOf(String(id));
-  const next = index + direction;
-  // Keep day start/destination pinned; only reorder intermediate stops.
-  if (index < 1 || index >= order.length - 1 || next < 1 || next >= order.length - 1) return null;
-  [order[index], order[next]] = [order[next], order[index]];
-  return { ...draft, order, manuallyEdited: true };
+  if (![-1, 1].includes(direction)) return null;
+  const from = draft?.order?.map(String).indexOf(String(id)) ?? -1;
+  return from < 0 ? null : reorderOptimizedVisit(draft, id, draft.order[from + direction]);
+}
+export function addOptimizedPlace(draft, place) {
+  const placeId = Number(place?.id ?? place?.placeId);
+  if (!draft || !Number.isSafeInteger(placeId) || placeId <= 0 ||
+    !String(place?.name ?? place?.placeName ?? "").trim()) return null;
+  const extras = {...(draft.addedPlaces || {})};
+  let nonce = Date.now();
+  while (extras[`opt:${placeId}:${nonce}`]) nonce += 1;
+  const id = `opt:${placeId}:${nonce}`;
+  extras[id] = {
+    tripPlaceId:id, placeId, placeName:String(place.name ?? place.placeName).slice(0,150),
+    region:String(place.region||""), address:String(place.address||""),
+    latitude:Number.isFinite(Number(place.latitude)) ? Number(place.latitude) : null,
+    longitude:Number.isFinite(Number(place.longitude)) ? Number(place.longitude) : null,
+    isFixed:false, isStartPoint:false, stayDuration:0, arrivalTime:"", memo:"",
+  };
+  // Always insert before the final destination.
+  return {...draft,order:[...draft.order.slice(0,-1),id,draft.order[draft.order.length-1]],
+    addedPlaces:extras,manuallyEdited:true};
+}
+export function removeOptimizedPlaces(draft, ids) {
+  const removing = new Set(ids.map(String));
+  const order = draft?.order?.map(String) || [];
+  if (!order.length || removing.has(order[0]) || removing.has(order[order.length-1])) return null;
+  const addedPlaces = {...(draft.addedPlaces||{})};
+  const rows = (draft.rows||[]).filter(row=>!removing.has(String(row.id)));
+  const stayOverrides = {...(draft.stayOverrides||{})};
+  const memoOverrides = {...(draft.memoOverrides||{})};
+  removing.forEach(id=>{delete addedPlaces[id];delete stayOverrides[id];delete memoOverrides[id];});
+  return {...draft,order:order.filter(id=>!removing.has(id)),rows,addedPlaces,
+    stayOverrides,memoOverrides,manuallyEdited:true};
 }

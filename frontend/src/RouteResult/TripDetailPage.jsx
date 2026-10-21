@@ -151,7 +151,8 @@ export default function TripDetailPage() {
     }
     const rows = draft.rows || [];
     const arranged = draft.order.map((key, index) => {
-      const original = day.places.find(p => placeKey(p) === String(key));
+      const original = day.places.find(p => placeKey(p) === String(key)) ||
+        draft.addedPlaces?.[String(key)];
       const matching = rows.find(row => String(row.id) === String(key) &&
         ["start", "fixed", "place", "end"].includes(row.type));
       return original ? { ...original, visitOrder: index + 1,
@@ -297,9 +298,10 @@ export default function TripDetailPage() {
   const saveOptimizedEdit = (day, nextDraft) => {
     const current = readOptimizedVersions(id, account, result.places)[String(day)];
     if (!current || current.stale || !Array.isArray(nextDraft.order) ||
-      current.order.length !== nextDraft.order.length ||
-      new Set(nextDraft.order.map(String)).size !== current.order.length ||
-      nextDraft.order.some(key => !current.order.includes(String(key)))) return false;
+      !nextDraft.order.length ||
+      new Set(nextDraft.order.map(String)).size !== nextDraft.order.length ||
+      nextDraft.order.some(key => !current.order.includes(String(key)) &&
+        !nextDraft.addedPlaces?.[String(key)])) return false;
     const stored = saveOptimizedDay(id, account, result.places, day, nextDraft);
     if (stored) setOptimizedRevision(count => count + 1);
     return stored;
