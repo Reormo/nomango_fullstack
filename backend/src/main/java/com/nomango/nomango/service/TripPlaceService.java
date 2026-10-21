@@ -113,10 +113,6 @@ public class TripPlaceService {
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("해당 날짜에 존재하지 않는 장소입니다."));
 
-        if (selected.isFixed()) {
-            throw new IllegalArgumentException("고정 시간 장소는 시작 장소로 지정할 수 없습니다.");
-        }
-
         List<TripPlace> reordered = new ArrayList<>();
         reordered.add(selected);
 
@@ -156,7 +152,13 @@ public class TripPlaceService {
             tripPlace.setStayDuration(request.getStayDuration());
         }
 
-        if (request.getArrivalTime() != null) {
+        if (Boolean.TRUE.equals(request.getClearArrivalTime())) {
+            if (request.getArrivalTime() != null) {
+                throw new IllegalArgumentException("방문 시각 입력과 삭제는 동시에 할 수 없습니다.");
+            }
+            tripPlace.setArrivalTime(null);
+            tripPlace.setDepartureTime(null);
+        } else if (request.getArrivalTime() != null) {
             tripPlace.setArrivalTime(request.getArrivalTime());
         }
 
@@ -166,10 +168,6 @@ public class TripPlaceService {
 
         if (request.getIsNextDay() != null) {
             tripPlace.setNextDay(request.getIsNextDay());
-        }
-
-        if (tripPlace.isFixed() && Boolean.TRUE.equals(tripPlace.getIsStartPoint())) {
-            throw new IllegalArgumentException("시작 장소는 고정 시간 장소로 설정할 수 없습니다.");
         }
 
         if (!wasFixed && tripPlace.isFixed() && request.getArrivalTime() == null) {
@@ -185,6 +183,25 @@ public class TripPlaceService {
                 throw new IllegalArgumentException("isNextDay는 고정 시간 장소에만 설정할 수 있습니다.");
             }
             tripPlace.setNextDay(false);
+        }
+
+        if (Boolean.TRUE.equals(request.getReorderByVisitTime())) {
+            List<TripPlace> candidates =
+                    tripPlaceRepository.findByTripIdAndDayOrderByVisitOrderAsc(tripId, day);
+            if (!candidates.stream().anyMatch(p -> Objects.equals(p.getId(), tripPlace.getId()))) {
+                throw new IllegalArgumentException("방문 정보를 다시 확인해 주세요.");
+            }
+            // Stable order for equal/missing clocks, existing clocks kept as entered.
+            candidates.sort(Comparator.comparing(TripPlace::getArrivalTime,
+                    Comparator.nullsLast(Comparator.naturalOrder())));
+            boolean hadStart = candidates.stream()
+                    .anyMatch(p -> Boolean.TRUE.equals(p.getIsStartPoint()));
+            for (int i = 0; i < candidates.size(); i++) {
+                TripPlace p = candidates.get(i);
+                p.setVisitOrder(i + 1);
+                if (hadStart) p.setIsStartPoint(i == 0);
+            }
+            tripPlaceRepository.saveAll(candidates);
         }
 
         return toResponseDto(tripPlace);
@@ -336,10 +353,6 @@ public class TripPlaceService {
             throw new IllegalArgumentException("하루에 시작 장소는 하나만 지정할 수 있습니다.");
         }
         // Reordering the first entry also transfers the day start point atomically.
-        // A fixed reservation must never become a start point.
-        if (existingStarts == 1 && ordered.get(0).isFixed()) {
-            throw new IllegalArgumentException("예약 시간이 고정된 장소는 시작 장소로 이동할 수 없습니다.");
-        }
         for (int i = 0; i < ordered.size(); i++) {
             if (existingStarts == 1) {
                 ordered.get(i).setIsStartPoint(i == 0);
