@@ -123,7 +123,7 @@ function Segment({ segment, index, byId, stays, overrides, evaluation, expanded,
         <button type="button" className="v165-booking-edit"
           aria-label={to.placeName + " 예약 시간 수정하러 가기"}
           onClick={() => onEditReservation(placeKey(to))}>수정하러 가기</button>
-      </div>
+      </div>}
     </div>
     <SortableContext items={segment.items.map(id => "spot:" + id)} strategy={verticalListSortingStrategy}>
       {segment.items.length ? segment.items.map((id, i) => <SortablePlace
@@ -367,7 +367,7 @@ export default function TripOptimizationPage() {
               onClick={() => navigate(detailHref + "&edit=1&day=" + encodeURIComponent(day))}>
               수정하러 가기
             </button>
-          </div>
+          </div>}
         </div>}
       {canPlan && beforeMetrics && afterMetrics && <div className="v165-route-compare" role="group" aria-label="동선 거리 비교">
         <div><span>원본 동선 예상 거리</span><strong>{beforeMetrics.distanceKm.toFixed(1)} km</strong></div>
