@@ -40,8 +40,10 @@ function SearchIcon() {
     fill="none" strokeWidth="1.8"><circle cx="10.7" cy="10.7" r="7"/><path d="m16 16 5 5"/></svg>;
 }
 function PlaceItem({ place, engagement, selected, already, onToggle, onDetail }) {
-  const count = engagement?.likeCount, reviews = engagement?.reviewCount;
-  const rating = engagement?.averageRating;
+  const count = engagement?.likeCount;
+  const reviews = engagement?.reviewCount;
+  const rating = Number.isSafeInteger(reviews) && reviews > 0 && Number.isFinite(engagement?.averageRating)
+    ? engagement.averageRating : 0;
   return <li className="v166-place-row">
     <span className="v166-place-image">
       <PlacePhoto place={place} src={place.imageUrl || place.thumbnailUrl ||
@@ -53,9 +55,11 @@ function PlaceItem({ place, engagement, selected, already, onToggle, onDetail })
       onClick={() => onDetail(place)}>
       <span className="v166-place-body"><strong>{place.name}</strong>
         <span className="v166-place-counts">
-          {Number.isSafeInteger(count) && <span aria-label={"좋아요 " + count + "개"}>♥ {count.toLocaleString("ko-KR")}</span>}
-          {Number.isFinite(rating) && <span aria-label={"평점 " + rating.toFixed(1)}>★ {rating.toFixed(1)}</span>}
-          {Number.isSafeInteger(reviews) && <span aria-label={"리뷰 " + reviews + "개"}>리뷰 {reviews.toLocaleString("ko-KR")}</span>}
+          {Number.isSafeInteger(count) && <span className="v166-like-count" aria-label={"좋아요 " + count + "개"}>♥ {count.toLocaleString("ko-KR")}</span>}
+          {Number.isSafeInteger(reviews) && <span className="v166-rating-count"
+            aria-label={"평점 " + rating.toFixed(1) + ", 리뷰 " + reviews + "개"}>
+            ★ {rating.toFixed(1)}({reviews.toLocaleString("ko-KR")})
+          </span>}
         </span>
       </span>
     </button>
@@ -262,7 +266,7 @@ export default function TripPlacePickerPage() {
           <button type="button" className={source === "all" ? "is-selected" : ""}
             aria-pressed={source === "all"} onClick={() => { setSource("all"); setQuery(""); }}>전체</button>
           {sources.map(item => <button type="button" key={item.id}
-            className={(source === item.id ? "is-selected " : "") + (item.highlight ? "is-related" : "")}
+            className={(source === item.id ? "is-selected " : "") + (item.id.startsWith("folder:") && item.count === 0 ? "is-unrelated" : "")}
             aria-pressed={source === item.id} onClick={() => {setSource(item.id);setQuery("");}}>
             {item.name}</button>)}
         </div>
