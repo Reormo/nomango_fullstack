@@ -353,3 +353,13 @@
 - User-provided 2026-10-21 local desktop/mobile viewport screenshot and feedback on duplicate back arrow, empty initial hotel view, obstructed bottom action and animation.
 **Scope**
 - UI/style/route transition/session state and tests; no backend contract or schema changes.
+
+### 2026-10-21 — V16.6 dated editing and cleanup
+**Status:** APPROVED
+**Decision**
+- Detail date header uses `편집`, not plus; selecting it enters the existing inline edit mode at that day and auto-opens its first place editor. Edit mode keeps plus for a full place-selection screen, with adjacent trash toggling per-day multi-selection and folder-style animated floating delete. Separate confirmation and a scoped batch-delete endpoint protect against accidental cross-trip/data-source deletion. First-stop `시작` label belongs under visit-order number.
+- Detail read mode places visit clock before order bubble and star review-writing affordance at former clock location; use existing `/detail/review?id` route. Picker supports colored hearts and star summary `0.0(0)` for no reviews. Unrelated folders stay reachable but become visually subdued instead of the previously emphasized relevant-blue-border solution.
+**Impact**
+- Frontend detail/editor/picker/tests; backend TripPlace batch delete DTO/controller/service and service tests; MOCK API parity. No db migration.
+**Evidence**
+- User-directed UX changes and uploaded failing Jest transcript (2026-10-21).
