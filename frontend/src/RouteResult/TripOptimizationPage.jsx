@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
@@ -8,25 +8,27 @@ import useSessionKey from "../utils/useSessionKey";
 import { readDayTimes, saveDayTimes } from "./tripDayTimePreferences";
 import { tripDays } from "./tripDetailModel";
 import { clockLabelWithDay, defaultStay, edgeKey, evaluatePlan, initializeOptimization, minutesOf,
+  segmentBreakdown,
   placeKey, quickOrder, reorderSegmentPlace, routeMetrics, sourceSignature, travelTime } from "./tripOptimizationModel";
 import { saveOptimizedDay } from "./tripOptimizationVersionStore";
+import VisitClockStepper, { stepClock } from "./VisitClockStepper";
 import "./TripOptimizationPage.css";
 
-const num = (raw, max) => {
+const num = (raw, max, min = 1) => {
   const n = Number(raw);
-  return raw !== "" && Number.isInteger(n) && n >= 1 && n <= max ? n : null;
+  return raw !== "" && Number.isInteger(n) && n >= min && n <= max ? n : null;
 };
-function MinuteInput({ value, onCommit, label, max = 1440 }) {
+function MinuteInput({ value, onCommit, label, min = 1, max = 1440 }) {
   const [draft, setDraft] = useState(String(value));
   useEffect(() => setDraft(String(value)), [value]);
   const save = () => {
-    const next = num(draft, max);
+    const next = num(draft, max, min);
     if (next == null) setDraft(String(value));
     else onCommit(next);
   };
   return <label className="v165-minute">
     <span className="v165-sr-only">{label}</span>
-    <input type="number" min="1" max={max} aria-label={label} value={draft}
+    <input type="number" min={min} max={max} aria-label={label} value={draft}
       onChange={e => setDraft(e.target.value)}
       onBlur={save} onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }}/>
     <span>분</span>
@@ -148,6 +150,8 @@ export default function TripOptimizationPage() {
   const [previewMode, setPreviewMode] = useState("after");
   const [startTime, setStartTime] = useState("09:00");
   const [endTime, setEndTime] = useState("");
+  const timeRef = useRef({ startTime:"09:00",endTime:"" });
+  const [segmentTimes, setSegmentTimes] = useState({});
   const [segments, setSegments] = useState([]);
   const [stays, setStays] = useState({});
   const [overrides, setOverrides] = useState({});
@@ -164,9 +168,10 @@ export default function TripOptimizationPage() {
     if (result.status !== "success") return;
     const saved = readDayTimes(id, account, day);
     const preferredStart = saved.startTime || "09:00";
+    timeRef.current={startTime:preferredStart,endTime:saved.endTime};
     setStartTime(preferredStart); setEndTime(saved.endTime);
     setSegments(initializeOptimization(places, { startTime: preferredStart, endTime: saved.endTime }).segments);
-    setStays({}); setOverrides({}); setEditing(null); setTravelZone(null); setMovedIndex(null);
+    setStays({}); setOverrides({}); setSegmentTimes({}); setEditing(null); setTravelZone(null); setMovedIndex(null);
     setStage("setup"); setNotice(""); setConfirmApply(false);
     // Only reset on a different day or actual server source revision, not local edits.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -177,7 +182,7 @@ export default function TripOptimizationPage() {
     segments.length ? [segments[0].from, ...segments.flatMap(s => [...s.items, s.to])] : null;
   const plan = order ? evaluatePlan({
     places, segments, order, stays, travelOverrides: overrides, startTime, endTime,
-    respectFixed: mode === "careful",
+    respectFixed: mode === "careful", segmentTimes: mode === "careful" ? segmentTimes : {},
   }) : null;
   const originalOrder = useMemo(() =>
     places.map(placeKey), [places]);
@@ -200,6 +205,23 @@ export default function TripOptimizationPage() {
     if (targetZone < 0 || from < 0 || (beforeId === moving)) return;
     setSegments(current => reorderSegmentPlace(current, moving, targetZone, beforeId));
     setMovedIndex(from === targetZone ? null : targetZone);
+  };
+  const updateDayTime = (field, part, direction) => {
+    const next=stepClock(timeRef.current[field],part,direction);
+    timeRef.current={...timeRef.current,[field]:next};
+    if(field==="startTime")setStartTime(next); else setEndTime(next);
+    saveDayTimes(id,account,day,timeRef.current);
+  };
+  const updateSegmentTime = (index, field, part, direction) => {
+    setSegmentTimes(current => ({
+      ...current,[index]:{...current[index],
+        [field]:stepClock(current[index]?.[field],part,direction)},
+    }));
+  };
+  const clearSegmentTime = (index, field) => {
+    setSegmentTimes(current => ({
+      ...current,[index]:{...current[index],[field]:""},
+    }));
   };
   const moveWithin = (visitId, direction) => {
     setSegments(current => {
@@ -239,11 +261,11 @@ export default function TripOptimizationPage() {
     navigate(detailHref);
   };
   return <main className="v165-page">
-    <header className="v165-page-head"><button type="button" className="v165-back"
-      onClick={() => stage === "preview" ? setStage("setup") : navigate(detailHref)}>←</button>
-      <h1>{stage === "preview" ? "상세 일정 미리보기" : "경로 최적화"}</h1></header>
-    <div className="v165-journey"><strong>{result.trip.title}</strong>
-      <p>최적화할 날짜를 선택해 주세요. 선택한 날짜만 변경되고 나머지 날은 그대로 유지돼요.</p>
+    <div className="v165-journey">
+      <div className="v165-journey-heading">
+        <span>최적화할 여행</span><strong>{result.trip.title}</strong>
+      </div>
+      <div className="v165-day-caption"><strong>일차 선택</strong><small>선택한 하루의 동선만 최적화해요.</small></div>
       <div className="v165-day-tabs" role="group" aria-label="최적화 날짜 선택">
         {days.map(d => <button key={d.day} type="button" aria-pressed={day === d.day}
           onClick={() => setDay(d.day)}>{d.label}<small>{d.dateLabel}</small></button>)}
@@ -252,14 +274,27 @@ export default function TripOptimizationPage() {
     {stage === "setup" ? <>
       <div className="v165-mode-tabs" role="group" aria-label="최적화 방식">
         <button type="button" aria-pressed={mode === "quick"} onClick={() => setMode("quick")}>
-          <strong>⚡ 빠르게 정렬</strong><small>출발·도착만 고정하고 거리 기준 정렬</small></button>
+          <strong><span aria-hidden="true" className="v165-mode-icon is-quick">⚡</span> 빠르게 정렬</strong><small>출발·도착만 고정하고 빠르게 정렬</small></button>
         <button type="button" aria-pressed={mode === "careful"} onClick={() => setMode("careful")}>
-          <strong>◷ 꼼꼼한 최적화</strong><small>예약 기준점과 시간까지 고려</small></button>
+          <strong><span aria-hidden="true" className="v165-mode-icon is-careful">◷</span> 꼼꼼한 최적화</strong><small>예약 기준점과 시간까지 세세하게 고려하여 최적화</small></button>
       </div>
       <div className="v165-time-fields">
-        <label>출발 시간<input type="time" value={startTime} onChange={e => { setStartTime(e.target.value); saveDayTimes(id, account, day, { startTime: e.target.value, endTime }); }}/></label>
-        <label>마지막 도착 희망 시각 <small>선택</small>
-          <input type="time" value={endTime} onChange={e => { setEndTime(e.target.value); saveDayTimes(id, account, day, { startTime, endTime: e.target.value }); }}/></label>
+        <div className="v165-time-field">
+          <strong>출발하고 싶은 시간</strong>
+          <span className="v165-time-place">출발지 · {(places.find(p=>p.isStartPoint) || places[0])?.placeName || "미정"}</span>
+          <VisitClockStepper label="출발하고 싶은 시간" value={startTime}
+            onStep={(part,direction)=>updateDayTime("startTime",part,direction)}/>
+        </div>
+        <div className="v165-time-field">
+          <strong>도착하고 싶은 시간</strong>
+          <span className="v165-time-place">도착지 · {places[places.length-1]?.placeName || "미정"}</span>
+          <VisitClockStepper label="도착하고 싶은 시간" value={endTime}
+            onStep={(part,direction)=>updateDayTime("endTime",part,direction)}/>
+          <button type="button" className="v165-clear" disabled={!endTime} onClick={()=>{
+            timeRef.current={...timeRef.current,endTime:""};
+            setEndTime("");saveDayTimes(id,account,day,timeRef.current);
+          }}>도착 시간 지우기</button>
+        </div>
       </div>
       {!canPlan ? <div className="v165-error" role="status">{initial.error || "일정에 장소를 추가해 주세요."}</div> :
         mode === "careful" ? <>
@@ -278,7 +313,11 @@ export default function TripOptimizationPage() {
           </DndContext>
         </> : <div className="v165-card"><h2>빠르게 정렬</h2>
           <p>시작 장소와 마지막 장소를 고정하고 나머지를 이동 거리 위주로 정렬해요.</p>
-          {places.some(p => p.isFixed) && <p className="v165-warning">예약 시각은 고려하지 않아요. 예약이 있다면 꼼꼼한 최적화를 선택해 주세요.</p>}
+          {places.some(p => p.isFixed) && <p className="v165-quick-alert" role="alert">
+            <span className="v165-alert-symbol" aria-hidden="true">!</span>
+            <span><strong>예약 시간이 있는 장소가 있어요.</strong>
+              빠르게 정렬은 고정 예약 시각을 고려하지 않아요. 예약이 있다면 꼼꼼한 최적화를 선택해 주세요.</span>
+          </p>}
         </div>}
       {canPlan && beforeMetrics && afterMetrics && <div className="v165-route-compare" role="group" aria-label="동선 거리 비교">
         <div><span>원본 동선 예상 거리</span><strong>{beforeMetrics.distanceKm.toFixed(1)} km</strong></div>
@@ -311,7 +350,9 @@ export default function TripOptimizationPage() {
           <div><span>예상 마지막 도착</span><strong>{clockLabelWithDay(plan?.arrival)}</strong></div>
         </div>}
         {mode === "quick" && places.some(p => p.isFixed) &&
-          <p className="v165-warning">빠르게 정렬은 예약 시각을 반영하지 않아요. 예약이 있다면 꼼꼼한 최적화를 선택해 주세요.</p>}
+          <p className="v165-quick-alert"><span className="v165-alert-symbol" aria-hidden="true">!</span>
+            <span>빠르게 정렬은 예약 시각을 반영하지 않아요. 예약이 있다면 꼼꼼한 최적화를 선택해 주세요.</span>
+          </p>}
         {warnings.map((item, i) => <p key={i} className="v165-warning">⚠ {item}</p>)}
         {plan?.rows.map((row, i) => <PreviewRow key={i} row={row}/>)}
         <p className="v165-note">시간을 바꾸려면 이전 화면의 장소 수정 또는 이동 시간 수정에서 입력해 주세요.</p>
