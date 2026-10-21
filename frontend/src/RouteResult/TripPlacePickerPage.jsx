@@ -20,19 +20,19 @@ function useStableKey(tripId, account) {
   return useMemo(() => {
     if (!/^\d+$/.test(String(tripId || "")) || !account || account === "anonymous") return null;
     // Account-specific browser session draft, never a shared localStorage catalog.
-    return "nomango:place-picker:v3:" + tripId + ":" + encodeURIComponent(account);
+    return "nomango:place-picker:v4:" + tripId + ":" + encodeURIComponent(account);
   }, [tripId, account]);
 }
 function readDraft(key) {
   if (!key || typeof sessionStorage === "undefined") return null;
   try {
     const parsed = JSON.parse(sessionStorage.getItem(key) || "null");
-    return parsed && parsed.version === 3 && Array.isArray(parsed.selection) ? parsed : null;
+    return parsed && parsed.version === 4 && Array.isArray(parsed.selection) ? parsed : null;
   } catch { return null; }
 }
 function writeDraft(key, draft) {
   if (!key || typeof sessionStorage === "undefined") return;
-  try { sessionStorage.setItem(key, JSON.stringify({ version: 3, ...draft })); }
+  try { sessionStorage.setItem(key, JSON.stringify({ version: 4, ...draft })); }
   catch { /* The current mounted selection still works without session persistence. */ }
 }
 function SearchIcon() {
@@ -63,16 +63,16 @@ function PlaceItem({ place, engagement, selected, already, onToggle, onDetail })
         </span>
       </span>
     </button>
-    <button type="button" className={"v166-pick-action" + (already && !selected ? " is-already" : "")}
-      disabled={already && !selected} aria-pressed={selected}
-      aria-label={selected ? place.name + " 선택 해제" : already ? place.name + " 이미 추가됨" : place.name + " 선택"}
+    <button type="button" className="v166-pick-action"
+      aria-pressed={selected}
+      aria-label={place.name + (selected ? " 선택 해제" : " 선택")}
       onClick={() => onToggle(place.id)}>
       <span className="v166-pick-symbol" aria-hidden="true">
         <span className="v166-pick-plus">+</span>
         <svg className="v166-pick-check" viewBox="0 0 24 24" width="21" height="21"
           fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"
           strokeLinejoin="round"><path d="m4 12 5 5L20 6"/></svg>
-        {already && !selected && <span className="v166-pick-already">✓</span>}
+
       </span>
     </button>
   </li>;
@@ -95,10 +95,13 @@ export default function TripPlacePickerPage() {
   const [engagementError, setEngagementError] = useState(false);
   const [error, setError] = useState("");
   const [day, setDay] = useState(initialDay);
+  const [selectedDays, setSelectedDays] = useState([initialDay]);
   const [source, setSource] = useState("all");
   const [category, setCategory] = useState("ALL");
   const [query, setQuery] = useState("");
   const [selection, setSelection] = useState([]);
+  const [duplicateConfirm, setDuplicateConfirm] = useState(null);
+  const [returnNotice, setReturnNotice] = useState(false);
   const [saving, setSaving] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const busy = useRef(false);
@@ -114,11 +117,15 @@ export default function TripPlacePickerPage() {
   const currentSource = sources.find(item => item.id === source);
   const regional = query.trim() || source === "all" ? catalog : (currentSource?.places || []);
   const visible = useMemo(() => filterPlaceList(regional, category, query), [regional, category, query]);
-  const addedIds = useMemo(() => new Set(tripPlaces.filter(p => Number(p.day) === actualDay)
-    .map(p => Number(p.placeId)).filter(Number.isSafeInteger)), [tripPlaces, actualDay]);
+
   const selectedIds = selection.filter(id =>
     (catalog.some(p => p.id === id) || sources.some(item => item.places.some(p => p.id === id))));
-  const pendingIds = selectedIds.filter(id => !addedIds.has(id));
+  const validDays = selectedDays.filter(dayNumber => days.some(d => d.day === dayNumber));
+  const appliedDays = validDays.length ? validDays : [actualDay];
+  const duplicatesFor = visits => appliedDays.flatMap(dayNumber =>
+    selectedIds.filter(id => visits.some(p => Number(p.day) === dayNumber && Number(p.placeId) === id))
+      .map(id => ({ day: dayNumber, id, name: allKnown.get(id)?.name || "장소 " + id })));
+
   const allKnown = useMemo(() => {
     const values = new Map(catalog.map(p => [placeIdOf(p), p]));
     sources.forEach(item => item.places.forEach(p => values.set(placeIdOf(p), p)));
@@ -127,6 +134,7 @@ export default function TripPlacePickerPage() {
   useEffect(() => {
     const initial = readDraft(storageKey);
     setDay(initial && Number.isSafeInteger(initial.day) ? initial.day : initialDay);
+    setSelectedDays(initial?.selectedDays?.length ? initial.selectedDays : [initialDay]);
     setSource(initial?.source || "all");
     setCategory(initial?.category || "ALL");
     setQuery(initial?.query || "");
@@ -135,8 +143,8 @@ export default function TripPlacePickerPage() {
   }, [storageKey, initialDay]);
   useEffect(() => {
     if (restoreKey !== storageKey) return;
-    writeDraft(storageKey, { day: actualDay, source, category, query, selection });
-  }, [storageKey, restoreKey, actualDay, source, category, query, selection]);
+    writeDraft(storageKey, { day: actualDay, selectedDays, source, category, query, selection });
+  }, [storageKey, restoreKey, actualDay, selectedDays, source, category, query, selection]);
 
   const load = async () => {
     if (!alive()) return;
@@ -156,7 +164,9 @@ export default function TripPlacePickerPage() {
       const places = regionRows.map(normalizeFolderPlace).filter(Boolean);
       const regionIds = new Set(places.map(p => p.id));
       const byFolder = Object.fromEntries(folders.map((f, i) => [String(f.id), folderContents[i]]));
-      const scoped = classifySources(folders, byFolder, matched, regionIds);
+      const tripStays = tripVisits.map(visit =>
+        places.find(place => place.id === Number(visit.placeId))).filter(Boolean);
+      const scoped = classifySources(folders, byFolder, matched, regionIds, tripStays);
       const regionalCatalog = places.filter(p => belongsToDestination(p, matched, regionIds));
       setTrip(tripValue);
       setTripPlaces(tripVisits);
@@ -189,8 +199,33 @@ export default function TripPlacePickerPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, visible.map(p => p.id).join(","), account, tripId]);
 
+  useEffect(() => {
+    if (!returnNotice) return;
+    const timeout = setTimeout(() => setReturnNotice(false), 2000);
+    const dismiss = () => setReturnNotice(false);
+    window.addEventListener("scroll", dismiss, { passive: true, capture: true });
+    window.addEventListener("wheel", dismiss, { passive: true });
+    window.addEventListener("touchmove", dismiss, { passive: true });
+    return () => {
+      clearTimeout(timeout);
+      window.removeEventListener("scroll", dismiss, true);
+      window.removeEventListener("wheel", dismiss);
+      window.removeEventListener("touchmove", dismiss);
+    };
+  }, [returnNotice]);
+  const chooseDay = chosen => {
+    if (saving || blocked) return;
+    setReturnNotice(false);
+    setDay(chosen);
+    setSelectedDays(current => {
+      if (current.includes(chosen)) return current.length === 1 ? current : current.filter(v => v !== chosen);
+      return [...current, chosen].sort((a, b) => a - b);
+    });
+    setError("");
+  };
   const pick = id => {
-    if (saving || blocked || !allKnown.has(id) || (addedIds.has(id) && !selection.includes(id))) return;
+    if (saving || blocked || !allKnown.has(id)) return;
+    setReturnNotice(false);
     setSelection(current => togglePlaceSelection(current, id));
   };
   const openPlace = place => {
@@ -199,37 +234,44 @@ export default function TripPlacePickerPage() {
         place: { ...place, id: place.id, placeId: place.id } },
     });
   };
-  const submit = async () => {
-    if (busy.current || blocked || !pendingIds.length || !alive()) return;
-    busy.current = true;setSaving(true);setError("");
+  const submit = async (confirmed = false) => {
+    if (busy.current || blocked || !selectedIds.length || !alive()) return;
+    busy.current = true; setSaving(true); setError("");
     let completed = 0;
     try {
       const latest = await getTripPlacesApi(tripId);
       if (!alive()) return;
-      let next = latest.filter(p => Number(p.day) === actualDay).reduce((max, p) => Math.max(max, Number(p.visitOrder)), 0) + 1;
-      const existing = new Set(latest.filter(p => Number(p.day) === actualDay).map(p => Number(p.placeId)));
-      for (const id of pendingIds) {
-        if (!alive()) return;
-        if (existing.has(id)) {
-          setSelection(current => current.filter(x => x !== id));
-          continue;
-        }
-        try {
-          await addPlaceToTripApi({ tripId, placeId: id, day: actualDay, visitOrder: next });
-        } catch (e) {
-          if (uncertainMutation(e)) {
-            setBlocked(true);setError(completed + "개 추가 후 저장 결과를 확인할 수 없어요. 중복 추가를 막기 위해 중단했어요. 일정에서 저장 여부를 확인해 주세요.");
-          } else setError(completed + "개를 추가했지만 나머지는 저장하지 못했어요. " + (e?.message || ""));
-          return;
-        }
-        completed++;
-        next++;
-        existing.add(id);
-        setSelection(current => current.filter(x => x !== id));
+      setTripPlaces(latest);
+      const duplicates = duplicatesFor(latest);
+      if (duplicates.length && !confirmed) {
+        setDuplicateConfirm(duplicates);
+        return;
       }
-      if (alive()) navigate(pickerReturnPath(tripId, actualDay), { replace: true });
+      setDuplicateConfirm(null);
+      for (const dayNumber of appliedDays) {
+        let next = latest.filter(p => Number(p.day) === dayNumber)
+          .reduce((max, p) => Math.max(max, Number(p.visitOrder)), 0) + 1;
+        for (const id of selectedIds) {
+          if (!alive()) return;
+          await addPlaceToTripApi({ tripId, placeId: id, day: dayNumber, visitOrder: next });
+          completed++;
+          next++;
+        }
+      }
+      // Readback after successful writes is critical for further duplicate selection.
+      const reloaded = await getTripPlacesApi(tripId);
+      if (!alive()) return;
+      setTripPlaces(reloaded);
+      setSelection([]);
+      setReturnNotice(true);
     } catch (e) {
-      if (alive()) setError("저장 전에 일정을 확인하지 못했어요. " + (e?.message || ""));
+      if (!alive()) return;
+      if (completed > 0 || uncertainMutation(e)) {
+        setBlocked(true);
+        setError(completed + "개 요청 후 결과를 확실히 확인하지 못했어요. 일정에서 저장 상태를 확인해 주세요.");
+      } else {
+        setError(e?.message || "장소 추가를 완료하지 못했어요.");
+      }
     } finally {
       busy.current = false;
       if (alive()) setSaving(false);
@@ -244,13 +286,11 @@ export default function TripPlacePickerPage() {
     </div>}
     {status === "success" && <>
       <section className="v166-days" aria-label="추가 날짜 선택">
-        <div className="v166-days-head"><h2>어느 날에 추가할까요?</h2>
-          <span>{trip?.destination || ""} 여행</span>
-        </div>
+
         <div className="v166-day-strip">
           {days.map(item => <button type="button" key={item.day}
-            className={actualDay === item.day ? "is-active" : ""} aria-pressed={actualDay === item.day}
-            disabled={saving || blocked} onClick={() => {setDay(item.day);setError("");}}>
+            className={selectedDays.includes(item.day) ? "is-active" : ""} aria-pressed={selectedDays.includes(item.day)}
+            disabled={saving || blocked} onClick={() => chooseDay(item.day)}>
             <strong>{item.label}</strong><small>{item.dateLabel}</small>
           </button>)}
         </div>
@@ -284,7 +324,7 @@ export default function TripPlacePickerPage() {
       {visible.length ? <ul className="v166-results" aria-label="장소 목록">
         {visible.map(place => <PlaceItem key={place.id} place={place}
           engagement={engagement[place.id]} selected={selectedIds.includes(place.id)}
-          already={addedIds.has(place.id)} onToggle={pick} onDetail={openPlace}/>)}
+          already={false} onToggle={pick} onDetail={openPlace}/>)}
       </ul> : <div className="v166-no-results">
         {query ? "해당 지역에서 검색된 장소가 없어요." :
           source === "all" ? destination.name + "에 등록된 장소가 없어요." :
@@ -292,29 +332,41 @@ export default function TripPlacePickerPage() {
           source === "favorites" ? destination.name + "에서 좋아하는 장소가 아직 없어요." :
           "이 폴더에 " + destination.name + " 장소가 없어요."}
       </div>}
-      {createPortal(<div className={"v166-cart-dock" + (selectedIds.length ? " is-visible" : "")}
-        aria-label="선택한 장소 장바구니" aria-hidden={!selectedIds.length} inert={!selectedIds.length}>
-        {selectedIds.length > 0 && <div className="v166-cart-info">
-          <strong>선택한 장소 {selectedIds.length}곳 · {actualDay}일차에 추가</strong>
-          {selectedIds.length !== pendingIds.length && <p className="v166-cart-hint">
-            현재 일차에 이미 있는 {selectedIds.length - pendingIds.length}곳은 중복 추가하지 않아요.
-          </p>}
-          <div className="v166-cart-chips">
-            {selectedIds.map(id => <button type="button" key={id}
-              onClick={() => pick(id)} aria-label={(allKnown.get(id)?.name || id) + " 선택 해제"}>
-              {allKnown.get(id)?.name || "장소 " + id} <span aria-hidden="true">×</span>
-            </button>)}
-          </div>
-        </div>}
+      {createPortal(<div className={"v166-cart-dock" + (selectedIds.length || returnNotice ? " is-visible" : "")}
+        aria-label="장소 선택 및 저장" aria-hidden={!selectedIds.length && !returnNotice}
+        inert={!selectedIds.length && !returnNotice}>
+        {returnNotice && !selectedIds.length ? <button type="button" className="v166-confirm"
+          onClick={() => navigate(pickerReturnPath(tripId, actualDay))}>✓ 일정 편집으로 돌아가기</button> :
+          selectedIds.length > 0 && <>
+            <div className="v166-cart-chips">
+              {selectedIds.map(id => <button type="button" key={id}
+                onClick={() => pick(id)} aria-label={(allKnown.get(id)?.name || id) + " 선택 해제"}>
+                {allKnown.get(id)?.name || "장소 " + id} <span aria-hidden="true">×</span>
+              </button>)}
+            </div>
+            <button type="button" className="v166-confirm" disabled={saving || blocked}
+              onClick={() => void submit()}>
+              {saving ? "추가하는 중..." : selectedIds.length + "곳 담기"}
+            </button>
+          </>}
         {error && <p role="alert" className="v166-save-error">{error}</p>}
-        {blocked ? <button type="button" className="v166-confirm" onClick={() =>
-          navigate(pickerReturnPath(tripId, actualDay))}>일정에서 저장 여부 확인</button> :
-          <button type="button" className="v166-confirm" disabled={!pendingIds.length || saving}
-            onClick={() => void submit()}>
-            {saving ? "추가하는 중..." : pendingIds.length ?
-              actualDay + "일차에 " + pendingIds.length + "개 장소 담기" : "선택한 장소가 이미 이 날짜에 있어요"}
-          </button>}
       </div>, document.body)}
+      {duplicateConfirm && createPortal(<div className="v166-duplicate-overlay">
+        <div className="v166-duplicate-dialog" role="alertdialog" aria-modal="true"
+          aria-label="중복 장소 추가 확인">
+          <strong>이미 이 날짜에 있는 장소가 있어요</strong>
+          <p>{duplicateConfirm.slice(0,4).map(item =>
+            item.day + "일차 " + item.name).join(", ")}
+            {duplicateConfirm.length > 4 ? " 외 " + (duplicateConfirm.length - 4) + "곳" : ""}
+          </p>
+          <p>같은 날짜에 같은 장소를 다시 추가할까요?</p>
+          <div>
+            <button type="button" onClick={() => setDuplicateConfirm(null)}>취소</button>
+            <button type="button" onClick={() => void submit(true)}>중복 포함 추가</button>
+          </div>
+        </div>
+      </div>, document.body)}
+
     </>}
   </main>;
 }
