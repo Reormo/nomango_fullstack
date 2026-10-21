@@ -59,8 +59,6 @@ export default function useTripDeletion(account, onDeleted) {
       if (mounted.current && latest.current.account === owner) {
         if (errorMessage) {
           setNotice((completed ? completed + "개 삭제 완료. " : "") + errorMessage);
-        } else if (completed === selected.length) {
-          setNotice(completed + "개 여행 일정을 삭제했어요.");
         }
       }
     } finally {
