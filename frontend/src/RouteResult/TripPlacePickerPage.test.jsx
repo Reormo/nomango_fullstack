@@ -123,7 +123,8 @@ test("reentering resets target day but preserves picked places and filters from 
   expect(within(days).getByRole("button",{name:/1일차/})).toHaveAttribute("aria-pressed","true");
   expect(within(days).getByRole("button",{name:/2일차/})).toHaveAttribute("aria-pressed","false");
   expect(screen.getByRole("searchbox",{name:"홍콩 장소 검색"})).toHaveValue("숙소");
-  expect(await screen.findByRole("button",{name:"홍콩 숙소 선택 해제"})).toHaveAttribute("aria-pressed","true");
+  expect(within(screen.getByRole("list",{name:"장소 목록"}))
+    .getByRole("button",{name:"홍콩 숙소 선택 해제"})).toHaveAttribute("aria-pressed","true");
 });
 test("region-limited search overrides current folder; category uses existing seven codes",async()=>{
   mount();

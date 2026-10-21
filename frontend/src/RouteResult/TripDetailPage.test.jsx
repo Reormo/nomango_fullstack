@@ -193,6 +193,7 @@ test("edit button keeps the same title, day card and toolbar while switching con
   expect(screen.getByRole("button", { name: "지도 보기" })).toBeInTheDocument();
   expect(screen.getByText("편집 중")).toBeInTheDocument();
   expect(document.querySelector(".v16-detail-page")).toHaveClass("is-editing");
+  expect(screen.queryByText(/장소를 드래그해 순서를 바꾸거나/)).not.toBeInTheDocument();
   expect(screen.queryByLabelText(/마지막 도착 시간|출발 시간/)).not.toBeInTheDocument();
   expect(screen.getAllByRole("button", { name: /순서 이동/ })).toHaveLength(2);
   fireEvent.click(screen.getByRole("button", { name: "오사카성 방문 정보 수정" }));
@@ -243,4 +244,75 @@ test("ambiguous rename never writes twice and requires read-only refresh", async
   fireEvent.click(screen.getByRole("button", { name: "일정 다시 조회" }));
   expect(reload).toHaveBeenCalledTimes(1);
   expect(renameTripTitleApi).toHaveBeenCalledTimes(1);
+});
+
+test("one trash action exposes deletion checks across all days; any Done ends selection mode",()=>{
+  const entries=[{...places[0],placeId:101},{...places[1],day:2,visitOrder:1,placeId:102}];
+  useTripResult.mockImplementation(()=>data(shortTrip,entries));
+  mount();
+  fireEvent.click(screen.getByRole("button",{name:"편집하기"}));
+  fireEvent.click(within(screen.getByRole("region",{name:"1일차 일정"}))
+    .getByRole("button",{name:"1일차 장소 삭제 선택"}));
+  expect(within(screen.getByRole("region",{name:"1일차 일정"}))
+    .getByRole("button",{name:"오사카성 삭제 선택"})).toBeInTheDocument();
+  expect(within(screen.getByRole("region",{name:"2일차 일정"}))
+    .getByRole("button",{name:"도톤보리 삭제 선택"})).toBeInTheDocument();
+  expect(screen.getAllByRole("button",{name:/삭제 선택 완료/})).toHaveLength(4);
+  fireEvent.click(within(screen.getByRole("region",{name:"2일차 일정"}))
+    .getByRole("button",{name:"2일차 삭제 선택 완료"}));
+  expect(screen.queryByRole("button",{name:"오사카성 삭제 선택"})).not.toBeInTheDocument();
+  expect(deleteTripDayPlacesApi).not.toHaveBeenCalled();
+});
+test("cross-day visits are confirmed and deleted using the original day-scoped API",async()=>{
+  const entries=[{...places[0],placeId:101},{...places[1],day:2,visitOrder:1,placeId:102}];
+  useTripResult.mockImplementation(()=>data(shortTrip,entries));
+  getTripPlacesApi.mockResolvedValueOnce(entries).mockResolvedValueOnce([]);
+  deleteTripDayPlacesApi.mockResolvedValue([]);
+  mount();
+  fireEvent.click(screen.getByRole("button",{name:"편집하기"}));
+  fireEvent.click(within(screen.getByRole("region",{name:"1일차 일정"}))
+    .getByRole("button",{name:"1일차 장소 삭제 선택"}));
+  fireEvent.click(within(screen.getByRole("region",{name:"1일차 일정"}))
+    .getByRole("button",{name:"오사카성 삭제 선택"}));
+  fireEvent.click(within(screen.getByRole("region",{name:"2일차 일정"}))
+    .getByRole("button",{name:"도톤보리 삭제 선택"}));
+  const dock=screen.getByRole("region",{name:"전체 일차 선택한 장소 삭제"});
+  expect(within(dock).getByRole("button",{name:"전체 일차에서 선택한 장소 2개 삭제하기"})).toBeInTheDocument();
+  fireEvent.click(within(dock).getByRole("button"));
+  const dialog=screen.getByRole("alertdialog",{name:"전체 일차 선택한 장소 삭제 확인"});
+  expect(within(dialog).getByText("1일차")).toBeInTheDocument();
+  expect(within(dialog).getByText("2일차")).toBeInTheDocument();
+  fireEvent.click(within(dialog).getByRole("button",{name:"취소"}));
+  expect(deleteTripDayPlacesApi).not.toHaveBeenCalled();
+  fireEvent.click(within(dock).getByRole("button"));
+  fireEvent.click(screen.getByRole("button",{name:"삭제 확인"}));
+  await waitFor(()=>expect(deleteTripDayPlacesApi).toHaveBeenCalledTimes(2));
+  expect(deleteTripDayPlacesApi.mock.calls.map(([arg])=>[arg.day,arg.tripPlaceIds]))
+    .toEqual([[1,[1]],[2,[2]]]);
+  await waitFor(()=>expect(reload).toHaveBeenCalledTimes(1));
+  expect(screen.queryByRole("alertdialog",{name:"전체 일차 선택한 장소 삭제 확인"})).not.toBeInTheDocument();
+});
+test("stale global selections never delete a place without rechecking its day",async()=>{
+  useTripResult.mockImplementation(()=>data(shortTrip,places));
+  getTripPlacesApi.mockResolvedValue([]);
+  mount();
+  fireEvent.click(screen.getByRole("button",{name:"편집하기"}));
+  fireEvent.click(within(screen.getByRole("region",{name:"1일차 일정"}))
+    .getByRole("button",{name:"1일차 장소 삭제 선택"}));
+  fireEvent.click(within(screen.getByRole("region",{name:"1일차 일정"}))
+    .getByRole("button",{name:"오사카성 삭제 선택"}));
+  fireEvent.click(screen.getByRole("button",{name:"전체 일차에서 선택한 장소 1개 삭제하기"}));
+  fireEvent.click(screen.getByRole("button",{name:"삭제 확인"}));
+  expect(await screen.findByText(/일정이 변경되었어요/)).toBeInTheDocument();
+  expect(deleteTripDayPlacesApi).not.toHaveBeenCalled();
+});
+test("global delete mode opens every day even from button-style itinerary view",()=>{
+  useTripResult.mockImplementation(()=>data(shortTrip,places));
+  mount();
+  fireEvent.click(screen.getByRole("button",{name:"버튼형"}));
+  expect(screen.queryByRole("region",{name:"2일차 일정"})).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button",{name:"편집하기"}));
+  fireEvent.click(screen.getByRole("button",{name:"1일차 장소 삭제 선택"}));
+  expect(screen.getByRole("button",{name:"목록형"})).toHaveAttribute("aria-pressed","true");
+  expect(screen.getByRole("region",{name:"2일차 일정"})).toBeInTheDocument();
 });
