@@ -578,11 +578,23 @@ html[data-theme="dark"] .travel-list {
 
 /* Carousels extend to the right viewport edge without an empty trailing corner. */
 .home-v12 .home-trip-section,.home-v12 .home-rank-section{--home-rail-gutter:20px}
-.home-v12 .home-rail-wrap{width:calc(100% + var(--home-rail-gutter));margin-right:calc(-1 * var(--home-rail-gutter));min-width:0}
-.home-v12 .home-rail-slider{padding-right:var(--home-rail-gutter)}
-.home-v12 .home-city-rail,.home-v12 .home-hot-rail{padding-right:var(--home-rail-gutter)}
-.home-v12 .home-trip-rail{padding-right:var(--home-rail-gutter);scroll-padding-right:var(--home-rail-gutter)}
+.home-v12 .home-rail-wrap{width:calc(100% + 2 * var(--home-rail-gutter));margin-inline:calc(-1 * var(--home-rail-gutter));min-width:0}
+.home-v12 .home-rail-slider{padding-inline:var(--home-rail-gutter)}
+/* The ranking photos can scroll flush to either edge; headings stay inset. */
+.home-v12 .home-city-rail,.home-v12 .home-hot-rail{padding-inline:0}
+/* Each boarding pass has the same visible left and right breathing room. */
+.home-v12 .home-trip-rail{box-sizing:border-box;padding:7px 16px 12px;scroll-padding-inline:16px}
+.home-v12 .home-trip-rail>.home-boarding-pass-shadow{flex:0 0 calc(100% - 32px);box-sizing:border-box}
+.home-v12 .home-trip-rail.home-single-rail>.home-boarding-pass-shadow{flex:0 0 calc(100% - 32px);max-width:none;margin:0}
+.home-v12 .home-trip-rail.home-single-rail{justify-content:center}
 /* Flat ticket sides, no semicircular punch marks or ghost outlines. */
 .home-boarding-pass-shape{-webkit-mask-image:none;mask-image:none}
 .home-boarding-pass-shape::before,.home-ticket-perforation::before,.home-ticket-perforation::after{content:none}
+/* Ticket tear seam: fine perforation through the centre, without side cutouts. */
+.home-v12 .home-boarding-pass .home-ticket-perforation{
+  height:4px;border:0;margin:0 14px;
+  background:repeating-linear-gradient(90deg,#a8c5d8 0 4px,transparent 4px 8px);
+  -webkit-mask-image:linear-gradient(180deg,transparent 0 1px,#000 1px 2px,transparent 2px);
+  mask-image:linear-gradient(180deg,transparent 0 1px,#000 1px 2px,transparent 2px);
+}
 @media(max-width:390px){.home-v12 .home-trip-section,.home-v12 .home-rank-section{--home-rail-gutter:16px}}
