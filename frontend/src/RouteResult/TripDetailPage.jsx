@@ -65,7 +65,6 @@ function PlaceTimeline({ day, onEdit, onPlaceDetail, onReview, showTimes }) {
 function DaySection({ value, onEdit, onPlaceDetail, onReview, editMode, tripId, onRefresh, openFirst,
   showTimes, onToggleTimes }) {
   const [deleteMode, setDeleteMode] = useState(false);
-  const [showTimeHelp, setShowTimeHelp] = useState(false);
   return <section className="v16-detail-day-card" aria-label={value.label + " 일정"}>
     <header className="v16-detail-day-heading">
       <div>
@@ -76,12 +75,13 @@ function DaySection({ value, onEdit, onPlaceDetail, onReview, editMode, tripId, 
               aria-label={value.label + " 방문 시간 " + (showTimes ? "숨기기" : "표시하기")}
               aria-pressed={showTimes} title={showTimes ? "방문 시간 숨기기" : "방문 시간 표시하기"}
               onClick={() => onToggleTimes(value.day)}><Icon name="clock"/></button>
-            <button type="button" className="v16-detail-time-help-trigger"
-              aria-label={value.label + " 시간 표시 도움말"} aria-expanded={showTimeHelp}
-              onClick={() => setShowTimeHelp(open => !open)} title="시간 표시 도움말">?</button>
-            {showTimeHelp && <div className="v16-detail-time-help" role="note">
-              시계 아이콘으로 이 일차의 방문 시각을 표시하거나 숨길 수 있어요. 일정의 실제 방문 시간은 변경되지 않아요.
-            </div>}
+            <span className="v16-detail-time-help-wrap">
+              <button type="button" className="v16-detail-time-help-trigger"
+                aria-label={value.label + " 시간 표시 도움말"} aria-describedby={"v16-time-help-" + value.day}>?</button>
+              <span id={"v16-time-help-" + value.day} className="v16-detail-time-help" role="tooltip">
+                시계 아이콘으로 방문 시각 표시만 바꿀 수 있어요. 실제 방문 시간은 변경되지 않아요.
+              </span>
+            </span>
           </div>}
         </div>
         <div className="v16-detail-day-meta">
