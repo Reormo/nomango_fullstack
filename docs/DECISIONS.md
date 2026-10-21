@@ -416,3 +416,20 @@
 
 **Supersedes**
 - Per-day isolated deletion mode/individual deletion dock and prior blue card styling. The underlying day-scoped backend endpoint remains unchanged.
+
+### 2026-10-21 — Finalization criteria for V16.5 optimizer page
+**Status:** user requested completion, frontend implementation committed; tests/browser approval pending
+
+**Approved scope retained**
+- Quick distance-based ordering vs reservation-aware careful segments; pinned start/end/fixed visits, manual segment and stay/travel adjustments, Before/After comparison, explicit application and immutable manual trip, local optimized-version storage pending a separate authorized backend contract.
+- Self-estimated distance/movement time only; no paid Google Routes, no claim of real transit ETAs or global optimality.
+
+**Implementation decisions in this iteration**
+- Quick mode does not simulate fixed booking waits. Add bounded 2-opt to nearest-neighbour and preserve manual baseline where identical endpoints yield shorter direct-line distance.
+- Show transparent Before/After estimated distance/time indicators and explicitly distinguish estimate from real routes.
+- Provide non-drag reordering/segment selection, with day-change resets but preservation across mode toggles within the same day.
+- Require warning acknowledgment when booking constraints are skipped, estimated reservations are late, deadline overruns, or after-midnight estimates occur; prevent applying a result while `Before` is displayed. Keep manual trip source untouched, preserving separate browser-local optimized snapshots.
+- Changes to coordinate/name in the underlying itinerary make prior snapshots stale.
+
+**Validation boundary**
+- Frontend tests authored/modified; full Jest, build, integration and real-browser validation remain NOT_RUN for this new code. Cross-device persistence and map/routing API integration not approved.
