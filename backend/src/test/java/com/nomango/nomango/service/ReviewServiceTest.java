@@ -96,4 +96,32 @@ class ReviewServiceTest {
         verify(reviews).delete(review);
     }
 
+
+    @Test
+    void second_review_for_same_user_and_place_is_rejected_without_inserting() {
+        User user = mock(User.class);
+        when(user.getId()).thenReturn(42L);
+        when(users.findByEmail("owner@example.com")).thenReturn(Optional.of(user));
+        when(places.findById(1L)).thenReturn(Optional.of(mock(Place.class)));
+        when(reviews.existsByUserIdAndPlaceId(42L, 1L)).thenReturn(true);
+
+        org.springframework.web.server.ResponseStatusException error =
+                assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                        () -> service.addReview("owner@example.com", 1L,
+                                new ReviewRequestDto("중복 리뷰", 5.0)));
+        org.junit.jupiter.api.Assertions.assertEquals(409, error.getStatusCode().value());
+        verify(reviews, never()).save(any());
+    }
+
+    @Test
+    void public_review_response_includes_the_authors_nickname() {
+        User user = mock(User.class);
+        when(user.getEmail()).thenReturn("owner@example.com");
+        when(user.getNickname()).thenReturn("여행중인오리");
+        Review review = new Review("멋진 여행", 5.0, user, mock(Place.class));
+        com.nomango.nomango.dto.ReviewResponseDto dto =
+                com.nomango.nomango.dto.ReviewResponseDto.fromEntity(review);
+        org.junit.jupiter.api.Assertions.assertEquals("여행중인오리", dto.getNickname());
+    }
+
 }
