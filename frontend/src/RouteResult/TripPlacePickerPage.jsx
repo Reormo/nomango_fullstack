@@ -221,11 +221,11 @@ export default function TripPlacePickerPage() {
   const chooseDay = chosen => {
     if (saving || blocked) return;
     setReturnNotice(false);
-    setDay(chosen);
-    setSelectedDays(current => {
-      if (current.includes(chosen)) return current.length === 1 ? current : current.filter(v => v !== chosen);
-      return [...current, chosen].sort((a, b) => a - b);
-    });
+    const next = selectedDays.includes(chosen)
+      ? (selectedDays.length === 1 ? selectedDays : selectedDays.filter(v => v !== chosen))
+      : [...selectedDays, chosen].sort((a, b) => a - b);
+    setSelectedDays(next);
+    setDay(next.includes(chosen) ? chosen : next[0]);
     setError("");
   };
   const pick = id => {
