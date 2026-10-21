@@ -71,7 +71,7 @@ export default function TripOptimizedEditor({ day, draft, onSave, onPlaceDetail,
       return true;
     }
     if (!next || !onSave(day.day, next)) {
-      setNotice("최적화안을 저장하지 못했어요. 원본 일정과 저장 상태를 확인해 주세요.");
+      setNotice("최적화안을 저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요.");
       return false;
     }
     setEditing(null); setForm(null);
@@ -100,11 +100,13 @@ export default function TripOptimizedEditor({ day, draft, onSave, onPlaceDetail,
       setSelected([]);onDeleteModeChange(false);
     }
   };
-  if (!draft || draft.stale) return <div className="v16-optimized-empty" role="status">
-    {draft?.stale ? "원본 일정이 변경되어 이 최적화안을 편집할 수 없어요. 다시 최적화해 주세요."
-      : "이 일차에는 아직 최적화한 일정이 없어요. 경로 최적화에서 먼저 적용해 주세요."}
+  if (!draft) return <div className="v16-optimized-empty" role="status">
+    이 일차에는 아직 최적화한 일정이 없어요. 경로 최적화에서 먼저 적용해 주세요.
   </div>;
   return <div className="v16-optimized-editor">
+    {draft.stale && <p className="v16-optimized-adjusted" role="status">
+      원본이 변경되었지만 저장된 최적화안은 독립적으로 편집할 수 있어요. 변경한 경로와 시간은 다시 최적화해야 반영됩니다.
+    </p>}
     {!hiddenHint.info && <div className="v16-optimized-note">
       <span>이곳에서 변경하면 <strong>최적화한 일정에만 저장</strong>돼요. 원본 일정은 그대로 유지돼요.</span>
       <button type="button" aria-label="최적화 저장 안내 닫기"
@@ -115,7 +117,7 @@ export default function TripOptimizedEditor({ day, draft, onSave, onPlaceDetail,
       <button type="button" aria-label="재최적화 주의 안내 닫기"
         onClick={()=>setHiddenHint(v=>({...v,warning:true}))}>×</button>
     </div>}
-    {deleteMode && <p className="v16-optimized-delete-guidance">삭제할 중간 장소를 선택해 주세요. 시작·마지막 장소는 삭제할 수 없어요.</p>}
+
     <DndContext sensors={sensors} collisionDetection={closestCenter}
       onDragEnd={({active,over})=>{
         if (!active?.id?.startsWith("optimized:")||!over?.id?.startsWith("optimized:")) return;
