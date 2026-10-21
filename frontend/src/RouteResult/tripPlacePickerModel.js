@@ -65,11 +65,10 @@ export function filterPlaceList(places, category, keyword = "") {
     (!term || [place.name, place.address, place.region].some(text => normalized(text).includes(term))));
 }
 
-export function appendDayCart(cart, day, id) {
-  const key = String(day);
-  const list = cart[key] || [];
-  return list.includes(id) ? { ...cart, [key]: list.filter(item => item !== id) }
-    : { ...cart, [key]: [...list, id] };
+// Selection remains checked as the user changes the target day.
+// The day only determines which schedule receives the selected places on save.
+export function togglePlaceSelection(ids, placeId) {
+  return ids.includes(placeId) ? ids.filter(id => id !== placeId) : [...ids, placeId];
 }
 
 export const pickerReturnPath = (tripId, day) =>
