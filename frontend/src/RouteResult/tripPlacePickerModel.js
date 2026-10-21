@@ -30,7 +30,7 @@ export function normalizeFolderPlace(row) {
     ? { ...p, id, name: p.name || p.placeName || "", placeCategory: p.placeCategory || "" } : null;
 }
 
-export function classifySources(folders, placesByFolder, destination, regionIds) {
+export function classifySources(folders, placesByFolder, destination, regionIds, tripStays = []) {
   const ordinary = [];
   const hotels = new Map();
   let favorites = [];
@@ -47,6 +47,14 @@ export function classifySources(folders, placesByFolder, destination, regionIds)
         id: "folder:" + folder.id, name: folder.name || "이름 없는 폴더", places: matching,
         count: matching.length, position: index,
       });
+    }
+  }
+  // Trip stops containing a STAY also belong to My Hotels even if not in any saved folder.
+  for (const entry of tripStays) {
+    const place = normalizeFolderPlace(entry);
+    if (place && place.placeCategory === "STAY" &&
+        belongsToDestination(place, destination, regionIds)) {
+      hotels.set(place.id, place);
     }
   }
   ordinary.sort((a, b) => b.count - a.count || a.position - b.position);
