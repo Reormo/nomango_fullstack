@@ -9,6 +9,7 @@ export default function useHomeCarousel(count, { loop = false, auto = false } = 
   const drag = useRef(null);
   const suppressNextClick = useRef(false);
   const releaseFrame = useRef(null);
+  const releaseSnap = useRef(null);
   const [progress, updateProgress] = useState(0);
 
   const stepSize = el => {
@@ -116,6 +117,10 @@ export default function useHomeCarousel(count, { loop = false, auto = false } = 
       window.cancelAnimationFrame(releaseFrame.current);
       releaseFrame.current = null;
     }
+    if (releaseSnap.current !== null && ref.current) {
+      ref.current.style.scrollSnapType = releaseSnap.current;
+      releaseSnap.current = null;
+    }
   };
   useEffect(() => () => {
     if (releaseFrame.current !== null) window.cancelAnimationFrame(releaseFrame.current);
@@ -170,6 +175,7 @@ export default function useHomeCarousel(count, { loop = false, auto = false } = 
       const momentum = Date.now() - state.lastAt < 140 ? state.velocity * 125 : 0;
       const end = Math.max(0, Math.min(max, start + momentum));
       if (!reduced && Math.abs(end - start) >= 1 && typeof window.requestAnimationFrame === "function") {
+        releaseSnap.current = state.snap;
         const started = Date.now();
         const duration = 300;
         const advance = () => {
@@ -181,6 +187,7 @@ export default function useHomeCarousel(count, { loop = false, auto = false } = 
           else {
             releaseFrame.current = null;
             el.style.scrollSnapType = state.snap;
+            releaseSnap.current = null;
             sync();
           }
         };
