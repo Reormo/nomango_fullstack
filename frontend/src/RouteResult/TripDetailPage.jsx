@@ -149,6 +149,7 @@ export default function TripDetailPage() {
   const navigate = useNavigate();
   const account = useSessionKey();
   const id = params.get("id");
+  const originSuffix = params.get("origin") === "past" ? "&origin=past" : "";
   const editMode = params.get("edit") === "1";
   const editVersion = params.get("version") === "optimized" ? "optimized" : "manual";
   const optimizedEdit = editMode && editVersion === "optimized";
@@ -342,7 +343,7 @@ export default function TripDetailPage() {
   const enterEditor = (chosen, first = false, targetVersion = "manual") => {
     if (view === "tabs") setActiveIndex(Math.max(0, chosen - 1));
     navigate("/route-result?id=" + encodeURIComponent(id) + "&edit=1&day=" + chosen +
-      (first ? "&open=first" : "") + (targetVersion === "optimized" ? "&version=optimized" : ""));
+      (first ? "&open=first" : "") + (targetVersion === "optimized" ? "&version=optimized" : "") + originSuffix);
   };
   const saveOptimizedEdit = (day, nextDraft) => {
     const current = readOptimizedVersions(id, account, result.places)[String(day)];
@@ -365,11 +366,11 @@ export default function TripDetailPage() {
         return;
       }
       chooseVersion("optimized");
-      navigate("/route-result?id="+encodeURIComponent(id)+"&edit=1&day="+chosen+"&version=optimized");
+      navigate("/route-result?id="+encodeURIComponent(id)+"&edit=1&day="+chosen+"&version=optimized"+originSuffix);
       return;
     }
     chooseVersion("manual");
-    navigate("/route-result?id="+encodeURIComponent(id)+"&edit=1&day="+chosen);
+    navigate("/route-result?id="+encodeURIComponent(id)+"&edit=1&day="+chosen+originSuffix);
   };
   const goNextStage = (kind, day, add = false, first = false) => {
     if (bulkBusy) return;
@@ -380,7 +381,7 @@ export default function TripDetailPage() {
     const chosen = day || (view === "tabs" ? activeIndex + 1 : 1);
     if (add) {
       navigate("/route-add-places?id=" + encodeURIComponent(id) + "&day=" + chosen +
-        (editMode && optimizedEdit ? "&version=optimized" : ""));
+        (editMode && optimizedEdit ? "&version=optimized" : "") + originSuffix);
       return;
     }
     if (editMode) return;
@@ -396,7 +397,7 @@ export default function TripDetailPage() {
   };
   const finishEditing = () => {
     if (bulkBusy) return;
-    navigate("/route-result?id=" + encodeURIComponent(id));
+    navigate("/route-result?id=" + encodeURIComponent(id) + originSuffix);
   };
   const goPlaceDetail = place => {
     const placeId = Number(place.placeId);
