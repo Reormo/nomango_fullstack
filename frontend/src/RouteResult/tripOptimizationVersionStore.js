@@ -16,17 +16,20 @@ export function readOptimizedVersions(tripId, account, places) {
     const parsed = JSON.parse(window.localStorage.getItem(key) || "{}");
     if (parsed?.version !== 1 || !parsed.days || typeof parsed.days !== "object") return {};
     return Object.fromEntries(Object.entries(parsed.days).filter(([day, draft]) => {
-      const originals = places.filter(p => String(p.day) === String(day));
-      const originalIds = new Set(originals.map(p => String(p.tripPlaceId ?? p.id)));
-      const added = draft?.addedPlaces || {};
-      const allowed = new Set([...originalIds, ...Object.keys(added).filter(id => /^opt:\d+:\d+$/.test(id))]);
-      return originals.length && Array.isArray(draft?.order) &&
-        new Set(draft.order.map(String)).size === draft.order.length &&
-        draft.order.every(id => allowed.has(String(id))) &&
-        (draft.order.length === originals.length || draft.manuallyEdited === true) &&
-        typeof draft.source === "string";
-    }).map(([day, draft]) => [day, { ...draft, stale: draft.source !==
-      sourceSignature(places.filter(p => String(p.day) === String(day))) }]));
+      // An optimized draft is its own itinerary. Its original places can later
+      // be deleted, reordered or edited without invalidating this saved version.
+      const order = draft?.order?.map(String);
+      const extras = draft?.addedPlaces || {};
+      return /^[1-9]\\d*$/.test(day) && Array.isArray(order) && order.length > 0 &&
+        order.length < 1000 && new Set(order).size === order.length &&
+        order.every(id => /^\\d+$/.test(id) || /^opt:\\d+:\\d+$/.test(id)) &&
+        typeof draft.source === "string" && Array.isArray(draft.rows) &&
+        Array.isArray(draft.warnings) &&
+        order.every(id => !id.startsWith("opt:") || Boolean(extras[id]));
+    }).map(([day, draft]) => [day, { ...draft,
+      // This is informational ONLY: never prevent editing or opening a draft.
+      stale: draft.source !== sourceSignature(
+        places.filter(p => String(p.day) === String(day))) }]));
   } catch { return {}; }
 }
 export function saveOptimizedDay(tripId, account, places, day, draft) {
@@ -36,19 +39,36 @@ export function saveOptimizedDay(tripId, account, places, day, draft) {
     const current = JSON.parse(window.localStorage.getItem(key) || "{}");
     const days = current?.version === 1 && current.days && typeof current.days === "object" ? current.days : {};
     const originals = places.filter(p => Number(p.day) === Number(day));
-    const originalIds = new Set(originals.map(p => String(p.tripPlaceId ?? p.id)));
     const extra = Object.fromEntries(Object.entries(draft?.addedPlaces || {})
-      .filter(([key, place]) => /^opt:\d+:\d+$/.test(key) &&
+      .filter(([key, place]) => /^opt:\\d+:\\d+$/.test(key) &&
         Number.isSafeInteger(Number(place?.placeId)) && Number(place.placeId) > 0 &&
         String(place?.placeName || "").trim()));
-    const allowed = new Set([...originalIds, ...Object.keys(extra)]);
-    if (!originals.length || !Array.isArray(draft?.order) ||
-      !draft.order.length || new Set(draft.order.map(String)).size !== draft.order.length ||
-      draft.order.some(id => !allowed.has(String(id)))) return false;
+    if (!Array.isArray(draft?.order) || !draft.order.length || draft.order.length > 999 ||
+      new Set(draft.order.map(String)).size !== draft.order.length ||
+      draft.order.some(id => !/^\\d+$/.test(String(id)) && !extra[String(id)])) return false;
+    const snapshotPlaces = { ...(draft.sourcePlaces || {}) };
+    // Capture the original place as it was when optimization was first created.
+    // Never overwrite this snapshot with later edits to the manual itinerary.
+    for (const place of originals) {
+      const id = String(place.tripPlaceId ?? place.id);
+      if (!(id in snapshotPlaces)) snapshotPlaces[id] = { ...place };
+    }
+    for (const id of draft.order.map(String)) {
+      if (id.startsWith("opt:") || snapshotPlaces[id]) continue;
+      // Backwards compatibility: older local drafts had no source snapshot.
+      const known = originals.find(p => String(p.tripPlaceId ?? p.id) === id);
+      const row = draft.rows?.find(item => String(item.id) === id);
+      snapshotPlaces[id] = known ? { ...known } : {
+        tripPlaceId: id, placeName: row?.name || "이전 일정의 장소",
+        placeId: null, arrivalTime: "", stayDuration: 0, memo: "",
+      };
+    }
+    const allowed = new Set([...Object.keys(snapshotPlaces), ...Object.keys(extra)]);
     const snapshot = {
       order: draft.order.map(String),
       addedPlaces: extra,
-      source: sourceSignature(originals),
+      source: typeof draft.source === "string" ? draft.source : sourceSignature(originals),
+      sourcePlaces: snapshotPlaces,
       rows: draft.rows.map(row => ({ ...row })),
       warnings: [...draft.warnings],
       mode: draft.mode === "careful" || draft.mode === "quick" ? draft.mode : "unknown",
@@ -61,7 +81,7 @@ export function saveOptimizedDay(tripId, account, places, day, draft) {
         .filter(([id, minutes]) => allowed.has(String(id)) &&
           Number.isSafeInteger(Number(minutes)) && Number(minutes) >= 0 && Number(minutes) <= 1440)
         .map(([id, minutes]) => [id, Number(minutes)])),
-      createdAt: new Date().toISOString(),
+      createdAt: draft.createdAt || new Date().toISOString(),
     };
     window.localStorage.setItem(key, JSON.stringify({ version: 1, days: { ...days, [day]: snapshot } }));
     return true;
