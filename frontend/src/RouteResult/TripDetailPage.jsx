@@ -80,7 +80,7 @@ function DaySection({ value, onEdit, onPlaceDetail, onReview, editMode, optimize
           <h3>{value.label}</h3>
           {editMode && optimizedEdit && <span className="v16-optimized-mode-label">
             {optimizedDraft?.mode === "quick" ? "빠른 정렬" : "최적화"}
-          </span>
+          </span>}
           {!editMode && <div className="v16-detail-day-time-controls">
             <button type="button" className={"v16-detail-time-toggle" + (showTimes ? " is-on" : "")}
               aria-label={value.label + " 방문 시간 " + (showTimes ? "숨기기" : "표시하기")}
