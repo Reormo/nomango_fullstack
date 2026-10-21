@@ -44,6 +44,12 @@ test("hotel and favorites precede all normal folders, sorted by matching region 
   expect(result[2].count).toBe(3);
   expect(result[5].places).toEqual([]);
 });
+test("an itinerary STAY is included in My Hotels without a saved-folder membership", () => {
+  const r = classifySources([{id:20,systemType:"FAVORITES",name:"좋아하는 장소"}],
+    {20:[]}, destination, new Set(), [hk(45,"STAY"), jp(46,"STAY")]);
+  expect(r[0].id).toBe("hotel");
+  expect(r[0].places.map(x => x.id)).toEqual([45]);
+});
 test("filters same-region results by existing category and name", () => {
   const places = [hk(1,"STAY"),hk(2,"FOOD"),jp(3)];
   expect(filterPlaceList(places,"STAY").map(x => x.id)).toEqual([1]);
