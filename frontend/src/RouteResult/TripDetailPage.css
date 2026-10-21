@@ -97,3 +97,16 @@
 .v16-detail-place-link svg{flex:0 0 14px;color:var(--color-text-muted)}
 .v16-detail-place-link:focus-visible{outline:3px solid var(--color-focus);outline-offset:3px}
 .v16-detail-page.is-editing .v16-detail-day-add{background:#eaf4ff}
+
+/* Timeline: the visit clock is to the left of the order number; review action
+   occupies the former clock position on the right of the place name. */
+.v16-detail-time-left{flex:0 0 42px;min-width:42px;padding-top:7px;font-size:11px;color:var(--color-accent-text);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.v16-detail-place:not(:last-child)::after{left:calc(42px + 11px + 13px)}
+.v16-detail-place-heading .v16-detail-review-link{display:grid;place-items:center;flex:0 0 33px;width:33px;height:33px;border:1px solid var(--color-border);border-radius:9px;background:var(--color-surface);color:#e9a52c;cursor:pointer}
+.v16-detail-place-heading .v16-detail-review-link:hover{background:var(--color-surface-muted)}
+.v16-detail-place-heading .v16-detail-review-link:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
+.v16-detail-day-heading .v16-detail-day-actions{display:flex;align-items:center;gap:7px;flex-direction:row}
+.v16-detail-day-heading .v16-detail-day-edit{display:flex;align-items:center;justify-content:center;gap:5px;padding:0 12px;min-height:38px;border:1px solid var(--color-border);border-radius:10px;color:var(--color-accent-text);background:var(--color-surface);font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.v16-detail-day-heading .v16-detail-day-trash{display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--color-border);border-radius:11px;background:var(--color-surface);color:var(--color-danger);font:inherit;font-size:12px;cursor:pointer}
+.v16-detail-day-heading .v16-detail-day-trash.is-active{width:auto;min-width:45px;border:none;color:var(--color-text-strong);font-weight:750}
+.v16-detail-day-heading .v16-detail-day-edit:focus-visible,.v16-detail-day-heading .v16-detail-day-trash:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
