@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import TripOptimizationPage from "./TripOptimizationPage";
 import useTripResult from "./useTripResult";
 import { optimizeTripDayApi } from "../api/tripApi";
+import { readOptimizedVersions } from "./tripOptimizationVersionStore";
 
 jest.mock("./useTripResult", () => ({ __esModule: true, default: jest.fn() }));
 jest.mock("../utils/useSessionKey", () => ({ __esModule: true, default: () => "account:test" }));
@@ -211,4 +212,25 @@ test("estimated travel help is readable from the question-mark control",()=>{
   const tooltip=within(section).getByRole("tooltip",{hidden:true});
   expect(trigger).toHaveAttribute("aria-describedby",tooltip.id);
   expect(tooltip).toHaveTextContent("실제 이동 시간과 다를 수 있으니, 직접 찾아서 넣으면 더 완벽한 계획을 짤 수 있어요");
+});
+
+test("quick setup without bookings shows trip ends, middle count and a link to edit stay durations",()=>{
+  const noBookings=places.map(p=>({...p,isFixed:false}));
+  useTripResult.mockImplementation(()=>({status:"success",trip,places:noBookings,timelines:{},account:"account:test"}));
+  mount();
+  const note=screen.getByRole("group",{name:"빠른 정렬 방문 정보"});
+  expect(within(note).getByText(/숙소 → 숙소 도착/)).toBeInTheDocument();
+  expect(within(note).getByText("중간 방문지 3곳")).toBeInTheDocument();
+  expect(within(note).getByText(/머무르는 시간을 설정하면/)).toBeInTheDocument();
+  expect(screen.queryByText("예약 시간이 있는 장소가 있어요.")).not.toBeInTheDocument();
+  fireEvent.click(within(note).getByRole("button",{name:"수정하러 가기"}));
+  expect(screen.getByText("/route-result?id=12&edit=1&day=1")).toBeInTheDocument();
+});
+test("optimizer saves quick/careful mode alongside each separate browser-local itinerary",()=>{
+  mount();
+  fireEvent.click(screen.getByRole("button",{name:"상세 일정 미리보기 →"}));
+  fireEvent.click(screen.getByRole("button",{name:"최적화안 적용"}));
+  fireEvent.click(screen.getByRole("button",{name:"경고 확인 후 적용"}));
+  const optimized=readOptimizedVersions(12,"account:test",places)["1"];
+  expect(optimized.mode).toBe("quick");
 });

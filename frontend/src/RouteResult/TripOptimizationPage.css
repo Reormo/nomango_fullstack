@@ -219,3 +219,11 @@
 .v165-travel-help:focus-within .v165-travel-tooltip,.v165-travel-help:hover .v165-travel-tooltip{opacity:1;visibility:visible}
 
 .v165-booking-message{display:block;width:auto;height:auto;border:0;border-radius:0;color:#895715;flex:1 1 155px;min-width:0}
+
+/* Quick mode delegates visit duration to the original itinerary editor. */
+.v165-quick-stay-note{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;padding:12px;border-radius:11px;border:1px solid #d4e4f3;background:#f7fbff}
+.v165-quick-stay-copy{display:grid;gap:5px;flex:1 1 190px;min-width:0}
+.v165-quick-stay-copy strong{font-size:12px;color:var(--color-text-strong);overflow-wrap:anywhere}
+.v165-quick-stay-copy>span{font-size:11px;font-weight:750;color:#386ca0}
+.v165-quick-stay-copy p{font-size:11px;line-height:1.55;color:var(--color-text-muted);margin:2px 0 0}
+.v165-quick-stay-link{margin-left:auto;padding:7px 2px;border:0;background:transparent;color:#245b96;font-size:11px;font-weight:850;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}

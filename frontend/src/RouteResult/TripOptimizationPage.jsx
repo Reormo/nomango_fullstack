@@ -293,7 +293,7 @@ export default function TripOptimizationPage() {
   const save = () => {
     if (!plan || !order || !canPlan || plan.rows.filter(row => row.id).length !== places.length) return;
     if (!saveOptimizedDay(id, account, result.places, day,
-      { order, rows: plan.rows, warnings: plan.warnings })) {
+      { order, rows: plan.rows, warnings: plan.warnings, mode })) {
       setNotice("최적화안을 이 브라우저에 보관하지 못했어요. 저장 공간을 확인해 주세요.");
       return;
     }
@@ -352,11 +352,22 @@ export default function TripOptimizationPage() {
           </DndContext>
         </> : <div className="v165-card"><h2>빠르게 정렬</h2>
           <p>시작 장소와 마지막 장소를 고정하고 나머지를 이동 거리 위주로 정렬해요.</p>
-          {places.some(p => p.isFixed) && <p className="v165-quick-alert" role="alert">
+          {places.some(p => p.isFixed) ? <p className="v165-quick-alert" role="alert">
             <span className="v165-alert-symbol" aria-hidden="true">!</span>
             <span><strong>예약 시간이 있는 장소가 있어요.</strong>
               빠르게 정렬은 고정 예약 시각을 고려하지 않아요. 예약이 있다면 꼼꼼한 최적화를 선택해 주세요.</span>
-          </p>}
+          </p> : <div className="v165-quick-stay-note" role="group" aria-label="빠른 정렬 방문 정보">
+            <div className="v165-quick-stay-copy">
+              <strong>{(places.find(place => place.isStartPoint) || places[0])?.placeName}
+                {" → "}{places[places.length - 1]?.placeName}</strong>
+              <span>중간 방문지 {Math.max(0, places.length - 2)}곳</span>
+              <p>각 장소에서 머무르는 시간을 설정하면 예상 시간표를 더 정확하게 만들 수 있어요.</p>
+            </div>
+            <button type="button" className="v165-quick-stay-link"
+              onClick={() => navigate(detailHref + "&edit=1&day=" + encodeURIComponent(day))}>
+              수정하러 가기
+            </button>
+          </div>
         </div>}
       {canPlan && beforeMetrics && afterMetrics && <div className="v165-route-compare" role="group" aria-label="동선 거리 비교">
         <div><span>원본 동선 예상 거리</span><strong>{beforeMetrics.distanceKm.toFixed(1)} km</strong></div>

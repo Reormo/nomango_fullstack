@@ -41,6 +41,7 @@ export function saveOptimizedDay(tripId, account, places, day, draft) {
       source: sourceSignature(originals),
       rows: draft.rows.map(row => ({ ...row })),
       warnings: [...draft.warnings],
+      mode: draft.mode === "careful" || draft.mode === "quick" ? draft.mode : "unknown",
       createdAt: new Date().toISOString(),
     };
     window.localStorage.setItem(key, JSON.stringify({ version: 1, days: { ...days, [day]: snapshot } }));
