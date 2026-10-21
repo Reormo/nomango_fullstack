@@ -426,3 +426,62 @@ test("a manually selected itinerary can be edited without an optimizer consent m
     expect(screen.getByRole("button",{name:"편집 완료"})).toBeInTheDocument();
   }finally{window.localStorage.clear();}
 });
+
+test("optimized edit shows saved planned visit time and dwell rather than original values",()=>{
+  window.localStorage.clear();
+  const {saveOptimizedDay,readOptimizedVersions}=require("./tripOptimizationVersionStore");
+  const original=places.map(p=>({...p,stayDuration:60}));
+  useTripResult.mockImplementation(()=>data(shortTrip,original));
+  expect(saveOptimizedDay(12,"account:test",original,1,{
+    mode:"careful",order:["2","1"],
+    rows:[{type:"place",id:"2",name:"도톤보리",time:665,end:785,minutes:120},
+      {type:"end",id:"1",name:"오사카성",time:830,end:830,minutes:0}],
+    stayOverrides:{"2":120},warnings:[],
+  })).toBe(true);
+  try {
+    mount();
+    fireEvent.click(screen.getByRole("button",{name:"편집하기"}));
+    fireEvent.click(screen.getByRole("button",{name:"그래도 편집하기"}));
+    const day=screen.getByRole("region",{name:"1일차 일정"});
+    expect(within(day).getByText(/방문 11:05 · 머무르기 120분/)).toBeInTheDocument();
+    fireEvent.click(within(day).getByRole("button",{name:"도톤보리 최적화 방문 정보 수정"}));
+    expect(within(day).getByRole("spinbutton",{name:"시"})).toHaveAttribute("aria-valuetext","11");
+    expect(within(day).getByRole("spinbutton",{name:"최적화 머무르기 (분)"})).toHaveValue(120);
+    fireEvent.change(within(day).getByRole("spinbutton",{name:"최적화 머무르기 (분)"}),
+      {target:{value:"90"}});
+    fireEvent.click(within(day).getByRole("button",{name:"저장"}));
+    expect(readOptimizedVersions(12,"account:test",original)["1"].stayOverrides["2"]).toBe(90);
+    expect(within(day).getByText(/방문 11:05 · 머무르기 90분/)).toBeInTheDocument();
+    expect(original[1].stayDuration).toBe(60);
+    expect(getTripPlacesApi).not.toHaveBeenCalled();
+  }finally{window.localStorage.clear();}
+});
+test("edit-mode version switch changes workspaces, with confirmation only on optimized entry",()=>{
+  window.localStorage.clear();
+  const {saveOptimizedDay}=require("./tripOptimizationVersionStore");
+  expect(saveOptimizedDay(12,"account:test",places,1,{
+    mode:"quick",order:["2","1"],rows:[
+      {type:"place",id:"2",name:"도톤보리",time:660,minutes:90},
+      {type:"end",id:"1",name:"오사카성",time:735,minutes:0}],warnings:[],
+  })).toBe(true);
+  try {
+    mount("/route-result?id=12&edit=1&day=1");
+    const switcher=screen.getByRole("group",{name:"편집 일정 버전 전환"});
+    expect(within(switcher).getByRole("button",{name:"직접 만든 일정"})).toHaveAttribute("aria-pressed","true");
+    expect(screen.getByRole("button",{name:"오사카성 방문 정보 수정"})).toBeInTheDocument();
+    fireEvent.click(within(switcher).getByRole("button",{name:"최적화한 일정"}));
+    const dialog=screen.getByRole("alertdialog",{name:"최적화한 일정 편집 경고"});
+    expect(dialog).toHaveTextContent("최적화한 동선이 달라질 수 있어요");
+    fireEvent.click(within(dialog).getByRole("button",{name:"취소"}));
+    expect(screen.getByRole("button",{name:"오사카성 방문 정보 수정"})).toBeInTheDocument();
+    fireEvent.click(within(switcher).getByRole("button",{name:"최적화한 일정"}));
+    fireEvent.click(screen.getByRole("button",{name:"그래도 편집하기"}));
+    expect(screen.getByText("/route-result?id=12&edit=1&day=1&version=optimized")).toBeInTheDocument();
+    expect(within(switcher).getByRole("button",{name:"최적화한 일정"})).toHaveAttribute("aria-pressed","true");
+    expect(screen.getByRole("button",{name:"도톤보리 최적화 방문 정보 수정"})).toBeInTheDocument();
+    expect(screen.queryByRole("button",{name:"오사카성 방문 정보 수정"})).not.toBeInTheDocument();
+    fireEvent.click(within(switcher).getByRole("button",{name:"직접 만든 일정"}));
+    expect(screen.getByText("/route-result?id=12&edit=1&day=1")).toBeInTheDocument();
+    expect(screen.getByRole("button",{name:"오사카성 방문 정보 수정"})).toBeInTheDocument();
+  }finally{window.localStorage.clear();}
+});
