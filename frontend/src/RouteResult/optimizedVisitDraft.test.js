@@ -93,3 +93,11 @@ test("drag reorder refuses pinned endpoints and updates local order only",()=>{
   expect(reorderOptimizedVisit(optimized,"1","3")).toBeNull();
   expect(reorderOptimizedVisit(optimized,"4","3")).toBeNull();
 });
+
+test("opening and closing without changing an optimized visit does not waive the edit warning",()=>{
+  const unchanged=editOptimizedVisit(optimized,places[1],{
+    time:"13:50",stay:120,memo:""
+  });
+  expect(unchanged).toBe(optimized);
+  expect(unchanged.manuallyEdited).toBeUndefined();
+});

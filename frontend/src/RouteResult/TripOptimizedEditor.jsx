@@ -71,6 +71,10 @@ export default function TripOptimizedEditor({ day, draft, onSave, onPlaceDetail 
   );
   const selectedPlace = day.places.find(p => placeKey(p) === editing);
   const saveDraft = (next, message) => {
+    if (next === draft) {
+      setEditing(null);setForm(null);setNotice("변경한 내용이 없어요.");
+      return true;
+    }
     if (!next || !onSave(day.day, next)) {
       setNotice("최적화안을 저장하지 못했어요. 원본 일정과 저장 상태를 확인해 주세요.");
       return false;

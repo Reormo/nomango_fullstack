@@ -23,6 +23,10 @@ export function editOptimizedVisit(draft, place, { time, stay, memo }) {
   const mins = Number(stay);
   if (!Number.isSafeInteger(mins) || mins < 0 || mins > 1440 ||
     (time && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time))) return null;
+  const normalizedMemo = String(memo || "").slice(0,500);
+  if ((time || "") === optimizedTime(draft,place) &&
+      mins === optimizedStay(draft,place) &&
+      normalizedMemo === (draft.memoOverrides?.[id] ?? place.memo ?? "")) return draft;
   const storedTime = time ? minutesOf(time) : null;
   const rows = [...(draft.rows || [])];
   const index = rows.findIndex(row => rowTypes.has(row.type) && String(row.id) === id);
@@ -37,7 +41,7 @@ export function editOptimizedVisit(draft, place, { time, stay, memo }) {
   if (index >= 0) rows[index] = updated; else rows.push(updated);
   return {
     ...draft, rows, stayOverrides: { ...(draft.stayOverrides || {}), [id]: mins },
-    memoOverrides: { ...(draft.memoOverrides || {}), [id]: String(memo || "").slice(0, 500) },
+    memoOverrides: { ...(draft.memoOverrides || {}), [id]: normalizedMemo },
     manuallyEdited: true,
   };
 }
