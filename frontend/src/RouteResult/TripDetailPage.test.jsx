@@ -4,11 +4,11 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import TripDetailPage from "./TripDetailPage";
 import getRouteBoundaryKey from "../utils/routeBoundaryKey";
 import useTripResult from "./useTripResult";
-import { getTripByIdApi, getTripPlacesApi, getTripsApi, deleteTripDayPlacesApi, optimizeTripDayApi, renameTripTitleApi } from "../api/tripApi";
+import { getTripByIdApi, getTripPlacesApi, getTripsApi, deleteTripDayPlacesApi, optimizeTripDayApi, renameTripTitleApi, updateTripApi } from "../api/tripApi";
 jest.mock("./useTripResult", () => ({ __esModule: true, default: jest.fn() }));
 jest.mock("../utils/useSessionKey", () => ({ __esModule: true, default: () => "account:test" }));
 jest.mock("../utils/authState", () => ({ getAuthSnapshot: () => ({ accountKey: "account:test" }) }));
-jest.mock("../api/tripApi", () => ({ getTripByIdApi: jest.fn(), getTripPlacesApi: jest.fn(), getTripsApi: jest.fn(), optimizeTripDayApi: jest.fn(), renameTripTitleApi: jest.fn(),
+jest.mock("../api/tripApi", () => ({ getTripByIdApi: jest.fn(), getTripPlacesApi: jest.fn(), getTripsApi: jest.fn(), optimizeTripDayApi: jest.fn(), renameTripTitleApi: jest.fn(), updateTripApi: jest.fn(),
   addPlaceToTripApi: jest.fn(), updateTripPlaceManualOrderApi: jest.fn(), updateTripPlaceScheduleApi: jest.fn(),
   updateTripPlaceMemoApi: jest.fn(), deleteTripDayPlacesApi: jest.fn() }));
 jest.mock("../api/placeApi", () => ({ searchPlacesApi: jest.fn(), getFoldersApi: jest.fn(), getFolderPlacesApi: jest.fn() }));
@@ -45,6 +45,8 @@ beforeEach(() => {
   reload = jest.fn();
   getTripByIdApi.mockResolvedValue(shortTrip);
   getTripsApi.mockResolvedValue([shortTrip]);
+  getTripPlacesApi.mockResolvedValue(places);
+  updateTripApi.mockResolvedValue(shortTrip);
   useTripResult.mockImplementation(() => data());
 });
 
@@ -61,6 +63,35 @@ test("approved detail has only list/button view switch, no redundant heading or 
   expect(screen.getByRole("button", { name: "편집하기" })).toBeInTheDocument();
   expect(screen.getAllByRole("heading", { name: /일차/ })).toHaveLength(4);
   expect(screen.getByText("도톤보리")).toBeInTheDocument();
+});
+test("date pencil opens the animated calendar and updates the selected range only after confirmation",async()=>{
+  mount();
+  fireEvent.click(screen.getByRole("button",{name:"여행 날짜 수정"}));
+  const dialog=screen.getByRole("dialog",{name:"여행 날짜 수정"});
+  expect(dialog).toBeInTheDocument();
+  expect(within(dialog).getByRole("button",{name:"2026-11-12"})).toHaveAttribute("aria-pressed","true");
+  expect(screen.queryByRole("button",{name:"날짜 수정"})).not.toBeInTheDocument();
+  fireEvent.click(within(dialog).getByRole("button",{name:"2026-11-17"}));
+  fireEvent.click(within(dialog).getByRole("button",{name:"2026-11-19"}));
+  const updated={...shortTrip,startDate:"2026-11-17",endDate:"2026-11-19"};
+  getTripByIdApi.mockResolvedValueOnce(shortTrip).mockResolvedValueOnce(updated);
+  updateTripApi.mockResolvedValue(updated);
+  fireEvent.click(screen.getByRole("button",{name:"날짜 수정"}));
+  await waitFor(()=>expect(updateTripApi).toHaveBeenCalledWith("12",
+    expect.objectContaining({title:shortTrip.title,destination:shortTrip.destination,
+      startDate:"2026-11-17",endDate:"2026-11-19"})));
+  await waitFor(()=>expect(reload).toHaveBeenCalled());
+});
+test("shortening a trip refuses to orphan visits on a removed day",async()=>{
+  getTripPlacesApi.mockResolvedValue([...places,{...places[0],tripPlaceId:5,day:4,visitOrder:1}]);
+  mount();
+  fireEvent.click(screen.getByRole("button",{name:"여행 날짜 수정"}));
+  const dialog=screen.getByRole("dialog",{name:"여행 날짜 수정"});
+  fireEvent.click(within(dialog).getByRole("button",{name:"2026-11-17"}));
+  fireEvent.click(within(dialog).getByRole("button",{name:"2026-11-17"}));
+  fireEvent.click(screen.getByRole("button",{name:"날짜 수정"}));
+  expect(await screen.findByRole("alert")).toHaveTextContent("방문 장소가 있어요");
+  expect(updateTripApi).not.toHaveBeenCalled();
 });
 test("button mode allows choosing days and displays no other day", () => {
   mount();
