@@ -92,7 +92,7 @@ function DaySection({ value, onEdit, onPlaceDetail, onReview, editMode, optimize
         </div>
       </div>
       <div className="v16-detail-day-actions">
-        {editMode && !optimizedEdit ? <>
+        {editMode ? (optimizedEdit ? <span className="v16-optimized-mode-label">최적화안 편집</span> : <>
           <button type="button" className="v16-detail-day-add" aria-label={value.label + "에 장소 추가"}
             disabled={deleteBusy} onClick={() => onEdit(value.day, true)}><Icon name="plus"/></button>
           <button type="button" className={"v16-detail-day-trash" + (deleteMode ? " is-active" : "")}
@@ -101,7 +101,7 @@ function DaySection({ value, onEdit, onPlaceDetail, onReview, editMode, optimize
             onClick={onToggleDelete} disabled={deleteBusy}>
             {deleteMode ? "완료" : <Icon name="trash"/>}
           </button>
-        </> : <button type="button" className="v16-detail-day-edit" aria-label={value.label + " 편집"}
+        </>) : <button type="button" className="v16-detail-day-edit" aria-label={value.label + " 편집"}
           onClick={() => onEdit(value.day, false, true)}><Icon name="edit"/> 편집</button>}
       </div>
     </header>
@@ -139,7 +139,6 @@ export default function TripDetailPage() {
   const [hiddenTimeDays, setHiddenTimeDays] = useState({});
   const [version, setVersion] = useState("optimized");
   const [optimizedRevision, setOptimizedRevision] = useState(0);
-  const returnVersion = useRef("optimized");
   const optimizedVersions = useMemo(() =>
     result.status === "success" ? readOptimizedVersions(id, account, result.places) : {},
     [result.status, result.places, id, account, optimizedRevision]);
@@ -290,7 +289,6 @@ export default function TripDetailPage() {
     }
   };
   const enterEditor = (chosen, first = false, targetVersion = "manual") => {
-    returnVersion.current = targetVersion;
     setVersion(targetVersion);
     if (view === "tabs") setActiveIndex(Math.max(0, chosen - 1));
     navigate("/route-result?id=" + encodeURIComponent(id) + "&edit=1&day=" + chosen +
@@ -546,7 +544,7 @@ export default function TripDetailPage() {
         }}>일정 다시 조회</button>}
       </div>}
     </section>
-    {!editMode && editWarning && createPortal(
+    {editWarning && createPortal(
       <div className={"v16-detail-edit-guard-overlay" +
         (editWarning.isCareful ? " is-careful" : " is-quick")}>
         <div className="v16-detail-edit-guard-dialog" role="alertdialog" aria-modal="true"
