@@ -160,3 +160,6 @@
 .v16-detail-edit-guard-actions button:last-child{border-color:#df9f43;background:#b97824;color:#fff}
 .v16-detail-edit-guard-overlay.is-careful .v16-detail-edit-guard-actions button:last-child{border-color:#bf3748;background:#bf3748;color:#fff}
 .v16-detail-edit-guard-actions button:focus-visible{outline:3px solid var(--color-focus);outline-offset:3px}
+
+/* Clearly identify the version being edited without exposing source-only add/delete controls. */
+.v16-optimized-mode-label{display:inline-flex;align-items:center;min-height:29px;padding:4px 8px;border-radius:8px;background:#eaf4ff;color:#236bb3;font-size:10px;font-weight:800;white-space:nowrap}
