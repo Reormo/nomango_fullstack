@@ -91,6 +91,16 @@ public class TripPlaceController {
         return tripPlaceService.updateVisitOrder(tripId, day, request, email);
     }
 
+    @PatchMapping("/{tripId}/days/{day}/places/order/manual")
+    public List<TripPlaceResponseDto> updateManualOrder(
+            @PathVariable Long tripId,
+            @PathVariable int day,
+            @RequestBody TripPlaceOrderRequestDto request,
+            @AuthenticationPrincipal String email
+    ) {
+        return tripPlaceService.updateManualOrder(tripId, day, request, email);
+    }
+
     @PostMapping("/{tripId}/days/{day}/optimize")
     public List<TripPlaceResponseDto> optimizePlaces(
             @PathVariable Long tripId,
