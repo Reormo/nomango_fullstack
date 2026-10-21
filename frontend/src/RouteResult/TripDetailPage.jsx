@@ -131,6 +131,7 @@ export default function TripDetailPage() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [hiddenTimeDays, setHiddenTimeDays] = useState({});
   const [version, setVersion] = useState("optimized");
+  const returnVersion = useRef("optimized");
   const optimizedVersions = useMemo(() =>
     result.status === "success" ? readOptimizedVersions(id, account, result.places) : {},
     [result.status, result.places, id, account]);
@@ -277,6 +278,7 @@ export default function TripDetailPage() {
     }
   };
   const enterEditor = (chosen, first = false) => {
+    returnVersion.current = version;
     setVersion("manual");
     if (view === "tabs") setActiveIndex(Math.max(0, chosen - 1));
     navigate("/route-result?id=" + encodeURIComponent(id) + "&edit=1&day=" + chosen +
@@ -310,7 +312,7 @@ export default function TripDetailPage() {
   };
   const finishEditing = () => {
     if (bulkBusy) return;
-    setVersion("optimized");
+    setVersion(returnVersion.current);
     navigate("/route-result?id=" + encodeURIComponent(id));
   };
   const goPlaceDetail = place => {
