@@ -1,6 +1,6 @@
 import {
   PLACE_CATEGORIES, destinationForTrip, belongsToDestination, classifySources,
-  filterPlaceList, appendDayCart, pickerReturnPath,
+  filterPlaceList, togglePlaceSelection, pickerReturnPath,
 } from "./tripPlacePickerModel";
 
 const destination = { name: "홍콩", code: "hong-kong" };
@@ -49,12 +49,13 @@ test("filters same-region results by existing category and name", () => {
   expect(filterPlaceList(places,"STAY").map(x => x.id)).toEqual([1]);
   expect(filterPlaceList(places,"ALL","홍콩장소2").map(x => x.id)).toEqual([2]);
 });
-test("cart selection is independent for each day, and tapping again unselects", () => {
-  let cart = {};
-  cart = appendDayCart(cart,1,5);
-  cart = appendDayCart(cart,2,7);
-  cart = appendDayCart(cart,1,6);
-  expect(cart).toEqual({"1":[5,6],"2":[7]});
-  expect(appendDayCart(cart,1,5)).toEqual({"1":[6],"2":[7]});
+test("shared selection is independent of the current target day", () => {
+  let selection = [];
+  selection = togglePlaceSelection(selection, 5);
+  selection = togglePlaceSelection(selection, 7);
+  selection = togglePlaceSelection(selection, 6);
+  expect(selection).toEqual([5,7,6]);
+  expect(togglePlaceSelection(selection, 5)).toEqual([7,6]);
+  expect(selection).toEqual([5,7,6]);
   expect(pickerReturnPath(12,2)).toBe("/route-result?id=12&edit=1&day=2");
 });
