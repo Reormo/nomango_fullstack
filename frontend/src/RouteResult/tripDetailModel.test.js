@@ -1,9 +1,9 @@
 import { defaultDetailView, tripDays, formatTripDate, hasTripStart, mayOptimizeDay, tripStayLabel } from "./tripDetailModel";
 
-test("short and long trips have different initial viewing modes", () => {
+test("both short and long trips use list as the no-preference default", () => {
   expect(defaultDetailView(4)).toBe("list");
-  expect(defaultDetailView(8)).toBe("tabs");
-  expect(defaultDetailView(15)).toBe("tabs");
+  expect(defaultDetailView(8)).toBe("list");
+  expect(defaultDetailView(15)).toBe("list");
 });
 test("day generation uses real date range, includes empty days, and preserves true server order", () => {
   const trip = { startDate: "2026-10-26", endDate: "2026-10-29" };
