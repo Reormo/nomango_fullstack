@@ -20,10 +20,12 @@ function Icon({ name }) {
   if (name === "map") return <svg {...shared}><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3Z"/><path d="M9 3v15M15 6v15"/></svg>;
   if (name === "plus") return <svg {...shared}><path d="M12 5v14M5 12h14"/></svg>;
   if (name === "check") return <svg {...shared}><path d="m5 12 4 4L19 6"/></svg>;
+  if (name === "trash") return <svg {...shared}><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/></svg>;
+  if (name === "star") return <svg {...shared}><path d="m12 2 3.1 6.4 7 .9-5 5 .9 7-6-3.3-6 3.3.9-7-5-5 7-.9z"/></svg>;
   return <svg {...shared}><path d="M12 20h9M16.5 3.5l4 4L9 19H5v-4Z"/></svg>;
 }
 
-function PlaceTimeline({ day, onEdit, onPlaceDetail }) {
+function PlaceTimeline({ day, onEdit, onPlaceDetail, onReview }) {
   const { places, timeline } = day;
   if (!places.length) return <div className="v16-detail-empty">
     <span className="v16-detail-empty-symbol" aria-hidden="true">＋</span>
@@ -36,6 +38,9 @@ function PlaceTimeline({ day, onEdit, onPlaceDetail }) {
         timeline.items.find(item => Number(item.visitOrder) === Number(place.visitOrder)) : null;
       const time = place.arrivalTime || matching?.arrivalTime || "";
       return <article className="v16-detail-place" key={place.tripPlaceId ?? place.id}>
+        <time className="v16-detail-time-left" aria-label={time ? "방문 시각 " + String(time).slice(0, 5) : "방문 시각 미정"}>
+          {time ? String(time).slice(0, 5) : "—"}
+        </time>
         <span className="v16-detail-sequence" aria-hidden="true">{index + 1}</span>
         <div className="v16-detail-place-copy">
           <div className="v16-detail-place-heading">
@@ -45,7 +50,9 @@ function PlaceTimeline({ day, onEdit, onPlaceDetail }) {
                 {place.placeName}<svg width="14" height="14" viewBox="0 0 24 24" fill="none"
                   stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
               </button> : <strong>{place.placeName}</strong>}
-            {time && <span>{String(time).slice(0, 5)}</span>}
+            {Number(place.placeId) > 0 && <button type="button" className="v16-detail-review-link"
+              aria-label={place.placeName + " 리뷰 작성"} title="리뷰 작성"
+              onClick={() => onReview(place)}><Icon name="star"/></button>}
           </div>
           {place.memo && <p className="v16-detail-memo">{place.memo}</p>}
         </div>
@@ -54,7 +61,8 @@ function PlaceTimeline({ day, onEdit, onPlaceDetail }) {
   </div>;
 }
 
-function DaySection({ value, onEdit, onPlaceDetail, editMode, tripId, onRefresh }) {
+function DaySection({ value, onEdit, onPlaceDetail, onReview, editMode, tripId, onRefresh, openFirst }) {
+  const [deleteMode, setDeleteMode] = useState(false);
   return <section className="v16-detail-day-card" aria-label={value.label + " 일정"}>
     <header className="v16-detail-day-heading">
       <div>
@@ -63,14 +71,27 @@ function DaySection({ value, onEdit, onPlaceDetail, editMode, tripId, onRefresh 
           <span>{value.dateLabel}</span><span aria-hidden="true">·</span><span>{value.places.length}곳</span>
         </div>
       </div>
-      <button type="button" className="v16-detail-day-add" aria-label={value.label + "에 장소 추가"}
-        title={value.label + "에 장소 추가"} onClick={() => onEdit(value.day, true)}><Icon name="plus"/></button>
+      <div className="v16-detail-day-actions">
+        {editMode ? <>
+          <button type="button" className="v16-detail-day-add" aria-label={value.label + "에 장소 추가"}
+            onClick={() => onEdit(value.day, true)}><Icon name="plus"/></button>
+          <button type="button" className={"v16-detail-day-trash" + (deleteMode ? " is-active" : "")}
+            aria-label={value.label + (deleteMode ? " 삭제 선택 완료" : " 장소 삭제 선택")}
+            aria-pressed={deleteMode}
+            onClick={() => setDeleteMode(prev => !prev)}>
+            {deleteMode ? "완료" : <Icon name="trash"/>}
+          </button>
+        </> : <button type="button" className="v16-detail-day-edit" aria-label={value.label + " 편집"}
+          onClick={() => onEdit(value.day, false, true)}><Icon name="edit"/> 편집</button>}
+      </div>
     </header>
     {editMode ? <TripInlineEditor tripId={tripId} day={value} onRefresh={onRefresh}
-        onPlaceDetail={onPlaceDetail} onAddPlaces={() => onEdit(value.day, true)}/> : <>
+        onPlaceDetail={onPlaceDetail} onAddPlaces={() => onEdit(value.day, true)}
+        autoOpenFirst={openFirst} deleteMode={deleteMode} onFinishDelete={() => setDeleteMode(false)}/> : <>
       {value.optimizedStale && <p className="v16-detail-timeline-warning">원본 일정이 변경돼 이전 최적화안을 표시하지 않았어요. 다시 최적화해 주세요.</p>}
       {value.timeline?.status === "error" && <p className="v16-detail-timeline-warning">방문 시간은 확인되지 않았어요. 저장된 장소 순서는 그대로 표시합니다.</p>}
-      <PlaceTimeline day={value} onEdit={() => onEdit(value.day, true)} onPlaceDetail={onPlaceDetail}/>
+      <PlaceTimeline day={value} onEdit={() => onEdit(value.day, true)}
+        onPlaceDetail={onPlaceDetail} onReview={onReview}/>
     </>}
   </section>;
 }
@@ -82,6 +103,7 @@ export default function TripDetailPage() {
   const id = params.get("id");
   const editMode = params.get("edit") === "1";
   const editDay = Number(params.get("day")) || 1;
+  const openFirst = params.get("open") === "first";
   const result = useTripResult(id);
   const days = useMemo(() => tripDays(result.trip, result.places, result.timelines),
     [result.trip, result.places, result.timelines]);
@@ -141,7 +163,7 @@ export default function TripDetailPage() {
     return () => { mounted.current = false; };
   }, [id, account]);
 
-  const goNextStage = (kind, day, add = false) => {
+  const goNextStage = (kind, day, add = false, first = false) => {
     if (kind === "map") {
       setNotice("지도 전용 화면은 다음 단계에서 연결할 예정이에요.");
       return;
@@ -154,7 +176,7 @@ export default function TripDetailPage() {
     setVersion("manual");
     if (view === "tabs") setActiveIndex(Math.max(0, chosen - 1));
     if (editMode) return;
-    navigate("/route-result?id=" + encodeURIComponent(id) + "&edit=1&day=" + chosen);
+    navigate("/route-result?id=" + encodeURIComponent(id) + "&edit=1&day=" + chosen + (first ? "&open=first" : ""));
   };
   const finishEditing = () => {
     navigate("/route-result?id=" + encodeURIComponent(id));
@@ -166,6 +188,14 @@ export default function TripDetailPage() {
       state: { place: { id: placeId, placeId, name: place.placeName,
         latitude: place.latitude, longitude: place.longitude, address: place.address || "" },
         from: "/route-result?id=" + encodeURIComponent(id) + (editMode ? "&edit=1&day=" + editDay : "") },
+    });
+  };
+
+  const goReview = place => {
+    const placeId = Number(place.placeId);
+    if (!Number.isSafeInteger(placeId) || placeId <= 0) return;
+    navigate("/detail/review?id=" + encodeURIComponent(placeId), {
+      state: { from: "/route-result?id=" + encodeURIComponent(id) },
     });
   };
 
@@ -323,7 +353,8 @@ export default function TripDetailPage() {
           [editMode ? (days[activeIndex] || days[0]) : (displayDays[activeIndex] || displayDays[0])])
           .map(day => <DaySection key={day.day} value={day} editMode={editMode}
             tripId={id} onRefresh={result.retry} onPlaceDetail={goPlaceDetail}
-            onEdit={(selectedDay, add) => goNextStage("edit", selectedDay, add)}/>)}
+            onReview={goReview} openFirst={editMode && openFirst && day.day === editDay}
+            onEdit={(selectedDay, add, first) => goNextStage("edit", selectedDay, add, first)}/>)}
       </div>
     </section>
   </main>;
