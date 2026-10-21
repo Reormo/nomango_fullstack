@@ -209,3 +209,17 @@
 .v167-trip-dates svg{width:12px;height:12px;flex:0 0 12px;color:var(--color-accent-text)}
 .v167-trip-dates:hover{color:var(--color-accent-text)}
 .v167-trip-dates:focus-visible{outline:2px solid var(--color-focus);outline-offset:4px}
+
+/* The editor blue canvas fills the currently visible app viewport at any size. */
+.v16-detail-page.is-editing{
+  min-height:100vh;
+  min-height:100dvh;
+  width:100%;
+  max-width:none;
+  background:#eaf4ff;
+}
+/* The badge sits beside each day title, not in the action-button column. */
+.v16-detail-day-heading .v16-detail-day-title-line{display:flex;flex-direction:row;align-items:center;gap:7px;min-width:0;flex-wrap:wrap}
+.v16-detail-day-heading .v16-optimized-mode-label{min-height:25px;padding:4px 8px;border-radius:7px;font-size:10px;font-weight:800}
+.v16-detail-day-heading .v16-optimized-mode-label.is-quick{background:#fff1c4;color:#8f5c08}
+.v16-detail-day-heading .v16-optimized-mode-label.is-careful{background:#ede0ff;color:#7243a2}
