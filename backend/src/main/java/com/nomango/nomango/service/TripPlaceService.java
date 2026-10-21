@@ -2,6 +2,7 @@ package com.nomango.nomango.service;
 
 import com.nomango.nomango.dto.TimelineResponseDto;
 import com.nomango.nomango.dto.TripPlaceMemoRequestDto;
+import com.nomango.nomango.dto.TripPlaceDeleteRequestDto;
 import com.nomango.nomango.dto.TripPlaceOrderRequestDto;
 import com.nomango.nomango.dto.TripPlaceResponseDto;
 import com.nomango.nomango.dto.TripPlaceScheduleRequestDto;
@@ -207,6 +208,45 @@ public class TripPlaceService {
 
         tripPlace.setMemo(memo);
         return toResponseDto(tripPlace);
+    }
+
+    public List<TripPlaceResponseDto> deleteDayPlaces(
+            Long tripId, int day, TripPlaceDeleteRequestDto request, String email
+    ) {
+        Trip trip = getOwnedTrip(tripId, email);
+        validateDay(trip, day);
+        if (request == null || request.tripPlaceIds() == null || request.tripPlaceIds().isEmpty()) {
+            throw new IllegalArgumentException("삭제할 장소를 선택해 주세요.");
+        }
+        List<Long> requestedIds = request.tripPlaceIds();
+        Set<Long> requested = new HashSet<>();
+        for (Long placeId : requestedIds) {
+            if (placeId == null || placeId <= 0 || !requested.add(placeId)) {
+                throw new IllegalArgumentException("삭제 장소 ID는 중복되거나 비어 있을 수 없습니다.");
+            }
+        }
+        List<TripPlace> current =
+                tripPlaceRepository.findByTripIdAndDayOrderByVisitOrderAsc(tripId, day);
+        Set<Long> valid = current.stream().map(TripPlace::getId).collect(java.util.stream.Collectors.toSet());
+        if (!valid.containsAll(requested)) {
+            throw new IllegalArgumentException("해당 날짜에 없는 장소는 삭제할 수 없습니다.");
+        }
+        List<TripPlace> deleting = current.stream()
+                .filter(place -> requested.contains(place.getId())).toList();
+        List<TripPlace> remaining = current.stream()
+                .filter(place -> !requested.contains(place.getId())).toList();
+        boolean removedStart = deleting.stream().anyMatch(place -> Boolean.TRUE.equals(place.getIsStartPoint()));
+        tripPlaceRepository.deleteAll(deleting);
+        for (int i = 0; i < remaining.size(); i++) {
+            TripPlace place = remaining.get(i);
+            place.setVisitOrder(i + 1);
+            if (removedStart) {
+                // A hard reservation cannot be an implicit departure point.
+                place.setIsStartPoint(i == 0 && !place.isFixed());
+            }
+        }
+        tripPlaceRepository.saveAll(remaining);
+        return remaining.stream().map(this::toResponseDto).toList();
     }
 
     public List<TripPlaceResponseDto> updateVisitOrder(
