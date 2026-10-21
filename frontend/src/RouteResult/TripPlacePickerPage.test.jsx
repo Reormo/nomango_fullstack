@@ -64,9 +64,10 @@ test("opens all regional places by default, then favorites and region-ranked fol
   expect(screen.queryByRole("button",{name:"장소를 선택해 주세요"})).not.toBeInTheDocument();
   expect(document.querySelector(".v166-cart-dock")).not.toHaveClass("is-visible");
   expect(document.querySelector(".v166-cart-dock")).toHaveAttribute("aria-hidden","true");
-  expect(within(group).getByRole("button",{name:"홍콩 여행"})).toHaveClass("is-related");
-  expect(within(group).getByRole("button",{name:"일본 여행"})).not.toHaveClass("is-related");
-  expect(await screen.findByText("★ 4.5")).toBeInTheDocument();
+  expect(within(group).getByRole("button",{name:"홍콩 여행"})).not.toHaveClass("is-unrelated");
+  expect(within(group).getByRole("button",{name:"일본 여행"})).toHaveClass("is-unrelated");
+  expect(await screen.findByText("★ 4.5(1)")).toBeInTheDocument();
+
   fireEvent.click(within(group).getByRole("button",{name:"좋아하는 장소"}));
   expect(screen.getByRole("button",{name:"레이디스 마켓 선택"})).toBeInTheDocument();
   expect(screen.queryByRole("button",{name:"도쿄 타워 선택"})).not.toBeInTheDocument();
@@ -76,7 +77,8 @@ test("deselecting the final place hides and disables the basket instead of showi
   await screen.findByRole("button",{name:"홍콩 숙소 선택"});
   fireEvent.click(screen.getByRole("button",{name:"홍콩 숙소 선택"}));
   expect(screen.getByRole("button",{name:"1일차에 1개 장소 담기"})).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button",{name:"홍콩 숙소 선택 해제"}));
+  fireEvent.click(within(screen.getByRole("list",{name:"장소 목록"}))
+    .getByRole("button",{name:"홍콩 숙소 선택 해제"}));
   expect(screen.queryByRole("button",{name:"1일차에 1개 장소 담기"})).not.toBeInTheDocument();
   expect(document.querySelector(".v166-cart-dock")).toHaveAttribute("aria-hidden","true");
   expect(document.querySelector(".v166-cart-dock")).not.toHaveClass("is-visible");
