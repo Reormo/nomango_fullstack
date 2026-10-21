@@ -63,7 +63,8 @@ function PlaceItem({ place, engagement, selected, already, onToggle, onDetail })
         </span>
       </span>
     </button>
-    <button type="button" className="v166-pick-action"
+    <button type="button" className={"v166-pick-action" + (!selected && already ? " is-already" : "")}
+      title={!selected && already ? "이 일차에 이미 등록된 장소예요. 중복은 선택 완료 때 확인해요." : undefined}
       aria-pressed={selected}
       aria-label={place.name + (selected ? " 선택 해제" : " 선택")}
       onClick={() => onToggle(place.id)}>
@@ -121,7 +122,7 @@ export default function TripPlacePickerPage() {
   const selectedIds = selection.filter(id =>
     (catalog.some(p => p.id === id) || sources.some(item => item.places.some(p => p.id === id))));
   const validDays = selectedDays.filter(dayNumber => days.some(d => d.day === dayNumber));
-  const appliedDays = validDays.length ? validDays : [actualDay];
+  const appliedDays = validDays;
   const duplicatesFor = visits => appliedDays.flatMap(dayNumber =>
     selectedIds.filter(id => visits.some(p => Number(p.day) === dayNumber && Number(p.placeId) === id))
       .map(id => ({ day: dayNumber, id, name: allKnown.get(id)?.name || "장소 " + id })));
@@ -134,7 +135,7 @@ export default function TripPlacePickerPage() {
   useEffect(() => {
     const initial = readDraft(storageKey);
     setDay(initial && Number.isSafeInteger(initial.day) ? initial.day : initialDay);
-    setSelectedDays(initial?.selectedDays?.length ? initial.selectedDays : [initialDay]);
+    setSelectedDays(Array.isArray(initial?.selectedDays) ? initial.selectedDays : [initialDay]);
     setSource(initial?.source || "all");
     setCategory(initial?.category || "ALL");
     setQuery(initial?.query || "");
@@ -222,10 +223,10 @@ export default function TripPlacePickerPage() {
     if (saving || blocked) return;
     setReturnNotice(false);
     const next = selectedDays.includes(chosen)
-      ? (selectedDays.length === 1 ? selectedDays : selectedDays.filter(v => v !== chosen))
+      ? selectedDays.filter(v => v !== chosen)
       : [...selectedDays, chosen].sort((a, b) => a - b);
     setSelectedDays(next);
-    setDay(next.includes(chosen) ? chosen : next[0]);
+    setDay(next.includes(chosen) ? chosen : (next[0] || chosen));
     setError("");
   };
   const pick = id => {
@@ -240,7 +241,7 @@ export default function TripPlacePickerPage() {
     });
   };
   const submit = async (confirmed = false) => {
-    if (busy.current || blocked || !selectedIds.length || !alive()) return;
+    if (busy.current || blocked || !selectedIds.length || !appliedDays.length || !alive()) return;
     busy.current = true; setSaving(true); setError("");
     let completed = 0;
     try {
@@ -248,7 +249,11 @@ export default function TripPlacePickerPage() {
       if (!alive()) return;
       setTripPlaces(latest);
       const duplicates = duplicatesFor(latest);
-      if (duplicates.length && !confirmed) {
+      const sameWarning = confirmed && duplicateConfirm &&
+        duplicates.map(item => item.day + ":" + item.id).sort().join("|") ===
+        duplicateConfirm.map(item => item.day + ":" + item.id).sort().join("|");
+      // Authorize only the duplicates actually shown in this confirmation.
+      if (duplicates.length && !sameWarning) {
         setDuplicateConfirm(duplicates);
         return;
       }
@@ -299,6 +304,7 @@ export default function TripPlacePickerPage() {
             <strong>{item.label}</strong><small>{item.dateLabel}</small>
           </button>)}
         </div>
+      {selectedDays.length === 0 && <p className="v166-day-empty" role="status">추가할 일차를 선택해 주세요.</p>}
       </section>
       <div className="v166-search-wrap">
         <SearchIcon/>
@@ -329,7 +335,7 @@ export default function TripPlacePickerPage() {
       {visible.length ? <ul className="v166-results" aria-label="장소 목록">
         {visible.map(place => <PlaceItem key={place.id} place={place}
           engagement={engagement[place.id]} selected={selectedIds.includes(place.id)}
-          already={false} onToggle={pick} onDetail={openPlace}/>)}
+          already={tripPlaces.some(visit => Number(visit.day) === actualDay && Number(visit.placeId) === Number(place.id))} onToggle={pick} onDetail={openPlace}/>)}
       </ul> : <div className="v166-no-results">
         {query ? "해당 지역에서 검색된 장소가 없어요." :
           source === "all" ? destination.name + "에 등록된 장소가 없어요." :
@@ -349,9 +355,9 @@ export default function TripPlacePickerPage() {
                 {allKnown.get(id)?.name || "장소 " + id} <span aria-hidden="true">×</span>
               </button>)}
             </div>
-            <button type="button" className="v166-confirm" disabled={saving || blocked}
+            <button type="button" className="v166-confirm" disabled={saving || blocked || !validDays.length}
               onClick={() => void submit()}>
-              {saving ? "추가하는 중..." : selectedIds.length + "곳 담기"}
+              {saving ? "추가하는 중..." : selectedIds.length + "곳 선택 완료"}
             </button>
           </>}
         {error && <p role="alert" className="v166-save-error">{error}</p>}
@@ -360,11 +366,15 @@ export default function TripPlacePickerPage() {
         <div className="v166-duplicate-dialog" role="alertdialog" aria-modal="true"
           aria-label="중복 장소 추가 확인">
           <strong>이미 이 날짜에 있는 장소가 있어요</strong>
-          <p>{duplicateConfirm.slice(0,4).map(item =>
-            item.day + "일차 " + item.name).join(", ")}
-            {duplicateConfirm.length > 4 ? " 외 " + (duplicateConfirm.length - 4) + "곳" : ""}
-          </p>
-          <p>같은 날짜에 같은 장소를 다시 추가할까요?</p>
+          <p>다음 일차에 이미 등록된 장소가 있어요.</p>
+          <ul className="v166-duplicate-days">
+            {[...new Set(duplicateConfirm.map(item => item.day))].sort((a, b) => a - b).map(dayNumber =>
+              <li key={dayNumber}>
+                <strong className="v166-duplicate-day-label">{dayNumber}일차</strong>
+                <span>{duplicateConfirm.filter(item => item.day === dayNumber).map(item => item.name).join(", ")}</span>
+              </li>)}
+          </ul>
+          <p>선택 완료하면 같은 일차에 해당 장소가 다시 추가돼요. 계속할까요?</p>
           <div>
             <button type="button" onClick={() => setDuplicateConfirm(null)}>취소</button>
             <button type="button" onClick={() => void submit(true)}>중복 포함 추가</button>

@@ -48,7 +48,7 @@
 .v166-pick-action:active:not(:disabled){transform:scale(.93)}
 .v166-pick-action[aria-pressed=true]{background:#347fe8;color:#fff;border-color:#347fe8}
 .v166-pick-action:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
-.v166-pick-action.is-already{color:var(--color-text-muted);background:var(--color-surface-muted);border-color:var(--color-border);opacity:.7}
+.v166-pick-action.is-already{color:#8daecf;background:#f0f5fa;border-color:#e0eaf3;opacity:.75}
 .v166-pick-symbol{position:relative;display:grid;place-items:center;width:23px;height:23px}
 .v166-pick-plus,.v166-pick-check{position:absolute;inset:0;display:grid;place-items:center;width:100%;height:100%;transition:opacity 190ms ease,transform 240ms cubic-bezier(.22,1,.36,1)}
 .v166-pick-plus{font-family:inherit;font-weight:550;font-size:27px;line-height:20px;opacity:1;transform:rotate(0) scale(1)}
@@ -57,6 +57,7 @@
 .v166-pick-action[aria-pressed=true] .v166-pick-check{opacity:1;transform:scale(1) rotate(0)}
 .v166-pick-already{position:absolute;inset:0;display:grid;place-items:center;font-size:18px;font-weight:800}
 .v166-pick-action.is-already .v166-pick-plus{opacity:0}
+.v166-pick-action.is-already .v166-pick-check{opacity:1;transform:scale(.87) rotate(0)}
 .v166-cart-hint{font-size:10px;color:var(--color-text-muted);margin:0 0 7px;line-height:1.5}
 .v166-no-results,.v166-message{padding:42px 14px;text-align:center;font-size:12px;line-height:1.7;color:var(--color-text-muted)}
 .v166-message button{display:block;margin:12px auto;border:1px solid var(--color-border);border-radius:8px;background:var(--color-surface);padding:9px 15px}
@@ -113,3 +114,10 @@
 .v166-duplicate-dialog>div{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 .v166-duplicate-dialog button{min-height:38px;padding:8px 12px;border:1px solid var(--color-border);border-radius:9px;background:var(--color-surface);color:var(--color-text);font:inherit;font-size:12px;cursor:pointer}
 .v166-duplicate-dialog button:last-child{background:#347fe8;color:#fff;border-color:#347fe8}
+
+/* A faint check shows the viewed day already includes the place. */
+.v166-day-empty{margin:7px 2px 0;color:#a5662c;font-size:11px;line-height:1.5}
+.v166-duplicate-days{display:grid;gap:8px;max-height:min(35vh,230px);overflow-y:auto;list-style:none;padding:0;margin:12px 0}
+.v166-duplicate-days li{display:flex;align-items:flex-start;gap:10px;background:#f1f6ff;border:1px solid #d9e8f9;border-radius:9px;padding:10px}
+.v166-duplicate-day-label{flex:0 0 auto;min-width:49px;text-align:center;background:#2c77d0;color:#fff;padding:4px 7px;border-radius:7px;font-size:12px;font-weight:850}
+.v166-duplicate-days li span{font-size:12px;line-height:1.65;color:#304865;overflow-wrap:anywhere}
