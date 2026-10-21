@@ -579,6 +579,45 @@ test("booking deep link opens only the targeted visit's schedule editor",()=>{
   expect(screen.getByRole("button",{name:"목록형"})).toHaveAttribute("aria-pressed","true");
 });
 
+test("source changes never replace or lock a separately saved optimized itinerary", () => {
+  const { saveOptimizedDay } = require("./tripOptimizationVersionStore");
+  expect(saveOptimizedDay(12, "account:test", places, 1, {
+    mode: "quick", order: ["1","2"], warnings: [],
+    rows: [{type:"start",id:"1",name:"오사카성",time:540},
+      {type:"end",id:"2",name:"도톤보리",time:720}],
+  })).toBe(true);
+  const changed = [{ ...places[0], placeName: "원본에서 이름 변경" }];
+  useTripResult.mockImplementation(() => data(shortTrip, changed));
+  mount();
+  fireEvent.click(screen.getByRole("button", { name: "최적화한 일정" }));
+  expect(screen.getByText("오사카성")).toBeInTheDocument();
+  expect(screen.getByText("도톤보리")).toBeInTheDocument();
+  expect(screen.queryByText("원본에서 이름 변경")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "편집하기" }));
+  fireEvent.click(screen.getByRole("button", { name: "그래도 편집하기" }));
+  expect(screen.getByText("/route-result?id=12&edit=1&day=1&version=optimized")).toBeInTheDocument();
+  expect(screen.getByText(/독립적으로 편집할 수 있어요/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "최적화한 일정" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("an unoptimized day does not force the chosen optimized version back to manual", () => {
+  const { saveOptimizedDay } = require("./tripOptimizationVersionStore");
+  expect(saveOptimizedDay(12, "account:test", places, 1, {
+    mode: "quick", order: ["1","2"], warnings: [],
+    rows: [{type:"start",id:"1",name:"오사카성",time:540},
+      {type:"end",id:"2",name:"도톤보리",time:720}],
+  })).toBe(true);
+  mount();
+  fireEvent.click(screen.getByRole("button", { name: "최적화한 일정" }));
+  fireEvent.click(screen.getByRole("button", { name: "버튼형" }));
+  fireEvent.click(within(screen.getByRole("group", { name: "일차 선택" }))
+    .getByRole("button", { name: "2일차 11.13" }));
+  fireEvent.click(screen.getByRole("button", { name: "편집하기" }));
+  expect(screen.getByText("/route-result?id=12&edit=1&day=2&version=optimized")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "최적화한 일정" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByText(/이 일차에는 아직 최적화한 일정이 없어요/)).toBeInTheDocument();
+});
+
 test("quick optimized itinerary asks before editing and cancellation leaves it unchanged",()=>{
   window.localStorage.clear();
   const {saveOptimizedDay}=require("./tripOptimizationVersionStore");
