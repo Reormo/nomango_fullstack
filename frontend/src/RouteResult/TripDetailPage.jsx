@@ -8,6 +8,7 @@ import { uncertainMutation } from "../utils/useMutationTask";
 import { defaultDetailView, formatTripDate, tripDays, tripStayLabel } from "./tripDetailModel";
 import { readOptimizedVersions } from "./tripOptimizationVersionStore";
 import { clockLabel, placeKey } from "./tripOptimizationModel";
+import TripInlineEditor from "./TripInlineEditor";
 import "./TripDetailPage.css";
 
 function Icon({ name }) {
@@ -18,10 +19,11 @@ function Icon({ name }) {
   if (name === "route") return <svg {...shared}><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a4 4 0 0 0 0-8h-4a4 4 0 0 1 0-8h5"/></svg>;
   if (name === "map") return <svg {...shared}><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3Z"/><path d="M9 3v15M15 6v15"/></svg>;
   if (name === "plus") return <svg {...shared}><path d="M12 5v14M5 12h14"/></svg>;
+  if (name === "check") return <svg {...shared}><path d="m5 12 4 4L19 6"/></svg>;
   return <svg {...shared}><path d="M12 20h9M16.5 3.5l4 4L9 19H5v-4Z"/></svg>;
 }
 
-function PlaceTimeline({ day, onEdit }) {
+function PlaceTimeline({ day, onEdit, onPlaceDetail }) {
   const { places, timeline } = day;
   if (!places.length) return <div className="v16-detail-empty">
     <span className="v16-detail-empty-symbol" aria-hidden="true">＋</span>
@@ -37,7 +39,12 @@ function PlaceTimeline({ day, onEdit }) {
         <span className="v16-detail-sequence" aria-hidden="true">{index + 1}</span>
         <div className="v16-detail-place-copy">
           <div className="v16-detail-place-heading">
-            <strong>{place.placeName}</strong>
+            {Number(place.placeId) > 0 ?
+              <button type="button" className="v16-detail-place-link"
+                aria-label={place.placeName + " 장소 상세 보기"} onClick={() => onPlaceDetail(place)}>
+                {place.placeName}<svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+              </button> : <strong>{place.placeName}</strong>}
             {time && <span>{String(time).slice(0, 5)}</span>}
           </div>
           {place.memo && <p className="v16-detail-memo">{place.memo}</p>}
@@ -47,7 +54,7 @@ function PlaceTimeline({ day, onEdit }) {
   </div>;
 }
 
-function DaySection({ value, onEdit }) {
+function DaySection({ value, onEdit, onPlaceDetail, editMode, tripId, onRefresh, requestAdd }) {
   return <section className="v16-detail-day-card" aria-label={value.label + " 일정"}>
     <header className="v16-detail-day-heading">
       <div>
@@ -57,11 +64,14 @@ function DaySection({ value, onEdit }) {
         </div>
       </div>
       <button type="button" className="v16-detail-day-add" aria-label={value.label + "에 장소 추가"}
-        title={value.label + "에 장소 추가"} onClick={() => onEdit(value.day)}><Icon name="plus"/></button>
+        title={value.label + "에 장소 추가"} onClick={() => onEdit(value.day, true)}><Icon name="plus"/></button>
     </header>
-    {value.optimizedStale && <p className="v16-detail-timeline-warning">원본 일정이 변경돼 이전 최적화안을 표시하지 않았어요. 다시 최적화해 주세요.</p>}
-    {value.timeline?.status === "error" && <p className="v16-detail-timeline-warning">방문 시간은 확인되지 않았어요. 저장된 장소 순서는 그대로 표시합니다.</p>}
-    <PlaceTimeline day={value} onEdit={() => onEdit(value.day)}/>
+    {editMode ? <TripInlineEditor tripId={tripId} day={value} onRefresh={onRefresh}
+        onPlaceDetail={onPlaceDetail} requestAdd={requestAdd}/> : <>
+      {value.optimizedStale && <p className="v16-detail-timeline-warning">원본 일정이 변경돼 이전 최적화안을 표시하지 않았어요. 다시 최적화해 주세요.</p>}
+      {value.timeline?.status === "error" && <p className="v16-detail-timeline-warning">방문 시간은 확인되지 않았어요. 저장된 장소 순서는 그대로 표시합니다.</p>}
+      <PlaceTimeline day={value} onEdit={() => onEdit(value.day, true)} onPlaceDetail={onPlaceDetail}/>
+    </>}
   </section>;
 }
 
@@ -70,11 +80,14 @@ export default function TripDetailPage() {
   const navigate = useNavigate();
   const account = useSessionKey();
   const id = params.get("id");
+  const editMode = params.get("edit") === "1";
+  const editDay = Number(params.get("day")) || 1;
   const result = useTripResult(id);
   const days = useMemo(() => tripDays(result.trip, result.places, result.timelines),
     [result.trip, result.places, result.timelines]);
   const [view, setView] = useState("list");
   const [activeIndex, setActiveIndex] = useState(0);
+  const [addRequest, setAddRequest] = useState({ day: null, token: 0 });
   const [version, setVersion] = useState("optimized");
   const optimizedVersions = useMemo(() =>
     result.status === "success" ? readOptimizedVersions(id, account, result.places) : {},
@@ -124,13 +137,33 @@ export default function TripDetailPage() {
     return () => { mounted.current = false; };
   }, [id, account]);
 
-  const goNextStage = (kind, day) => {
+  const goNextStage = (kind, day, add = false) => {
     if (kind === "map") {
       setNotice("지도 전용 화면은 다음 단계에서 연결할 예정이에요.");
       return;
     }
     const chosen = day || (view === "tabs" ? activeIndex + 1 : 1);
-    navigate("/route-edit?id=" + encodeURIComponent(id) + "&day=" + chosen);
+    setVersion("manual");
+    if (view === "tabs") setActiveIndex(Math.max(0, chosen - 1));
+    if (editMode) {
+      if (add) setAddRequest(current => ({ day: chosen, token: current.token + 1 }));
+      return;
+    }
+    navigate("/route-result?id=" + encodeURIComponent(id) + "&edit=1&day=" + chosen +
+      (add ? "&add=1" : ""));
+  };
+  const finishEditing = () => {
+    setAddRequest({ day: null, token: 0 });
+    navigate("/route-result?id=" + encodeURIComponent(id));
+  };
+  const goPlaceDetail = place => {
+    const placeId = Number(place.placeId);
+    if (!Number.isSafeInteger(placeId) || placeId <= 0) return;
+    navigate("/detail?id=" + encodeURIComponent(placeId), {
+      state: { place: { id: placeId, placeId, name: place.placeName,
+        latitude: place.latitude, longitude: place.longitude, address: place.address || "" },
+        from: "/route-result?id=" + encodeURIComponent(id) + (editMode ? "&edit=1&day=" + editDay : "") },
+    });
   };
 
   const startTitleEdit = () => {
@@ -203,7 +236,7 @@ export default function TripDetailPage() {
     </section>
   </main>;
 
-  return <main className="v16-detail-page">
+  return <main className={"v16-detail-page" + (editMode ? " is-editing" : "")}>
     <section className="v16-detail-summary">
       <p className="v16-detail-eyebrow">MY TRIP</p>
       {titleEditing ? <form className="v16-detail-title-form" onSubmit={saveTitle}>
@@ -232,15 +265,21 @@ export default function TripDetailPage() {
         <strong>{tripStayLabel(days.length)}</strong>
       </div>
       <div className="v16-detail-actions">
-        <button type="button" className="v16-detail-action-primary"
-          onClick={() => navigate("/route-optimize?id=" + encodeURIComponent(id) +
-            "&day=" + (view === "tabs" ? (activeIndex + 1) : 1))}>
-          <Icon name="route"/> 경로 최적화
-        </button>
-        <div className="v16-detail-secondary-actions">
-          <button type="button" onClick={() => goNextStage("map")}><Icon name="map"/> 지도 보기</button>
-          <button type="button" onClick={() => goNextStage("edit")}><Icon name="edit"/> 편집하기</button>
-        </div>
+        {editMode ? <>
+          <button type="button" className="v16-detail-action-primary v16-detail-finish"
+            onClick={finishEditing}><Icon name="check"/> 편집 완료</button>
+          <p className="v16-detail-edit-hint">장소를 드래그해 순서를 바꾸거나, 연필 아이콘으로 방문 정보를 수정해 주세요.</p>
+        </> : <>
+          <button type="button" className="v16-detail-action-primary"
+            onClick={() => navigate("/route-optimize?id=" + encodeURIComponent(id) +
+              "&day=" + (view === "tabs" ? (activeIndex + 1) : 1))}>
+            <Icon name="route"/> 경로 최적화
+          </button>
+          <div className="v16-detail-secondary-actions">
+            <button type="button" onClick={() => goNextStage("map")}><Icon name="map"/> 지도 보기</button>
+            <button type="button" onClick={() => goNextStage("edit")}><Icon name="edit"/> 편집하기</button>
+          </div>
+        </>}
       </div>
 
       {notice && <p role="status" className="v16-detail-notice">
@@ -248,16 +287,16 @@ export default function TripDetailPage() {
       </p>}
     </section>
     <section className="v16-detail-schedule" aria-label="여행 일정 목록">
-      <div className={"v16-detail-view-toolbar" + (hasOptimized ? " has-optimized" : "")}>
+      <div className={"v16-detail-view-toolbar" + (hasOptimized && !editMode ? " has-optimized" : "")}>
         <div className="v16-detail-view-toggle" role="group" aria-label="보기 방식 전환">
           <button type="button" aria-label="목록형" title="목록형" aria-pressed={view === "list"}
             className={view === "list" ? "is-active" : ""} onClick={() => setView("list")}>
-            <Icon name="list"/>{!hasOptimized && " 목록형"}</button>
+            <Icon name="list"/>{(!hasOptimized || editMode) && " 목록형"}</button>
           <button type="button" aria-label="버튼형" title="버튼형" aria-pressed={view === "tabs"}
             className={view === "tabs" ? "is-active" : ""} onClick={() => setView("tabs")}>
-            <Icon name="grid"/>{!hasOptimized && " 버튼형"}</button>
+            <Icon name="grid"/>{(!hasOptimized || editMode) && " 버튼형"}</button>
         </div>
-        {hasOptimized && <div className="v16-detail-version-toggle" role="group" aria-label="일정 버전 전환">
+        {hasOptimized && !editMode && <div className="v16-detail-version-toggle" role="group" aria-label="일정 버전 전환">
           <button type="button" aria-pressed={version === "manual"}
             className={version === "manual" ? "is-active" : ""} onClick={() => setVersion("manual")}>
             직접 만든 일정</button>
@@ -266,7 +305,7 @@ export default function TripDetailPage() {
             최적화한 일정</button>
         </div>}
       </div>
-      {hasOptimized && <p className="v16-detail-local-note">
+      {hasOptimized && !editMode && <p className="v16-detail-local-note">
         최적화한 일정은 현재 브라우저에 보관돼요. 다른 기기와 동기화되지 않아요.
       </p>}
       {view === "tabs" && <div className="v16-detail-day-scroller" role="group" aria-label="일차 선택">
@@ -277,8 +316,14 @@ export default function TripDetailPage() {
         </button>)}
       </div>}
       <div className="v16-detail-day-list">
-        {(view === "list" ? displayDays : [displayDays[activeIndex] || displayDays[0]]).map(day =>
-          <DaySection key={day.day} value={day} onEdit={selectedDay => goNextStage("edit", selectedDay)}/>)}
+        {(view === "list" ? (editMode ? days : displayDays) :
+          [editMode ? (days[activeIndex] || days[0]) : (displayDays[activeIndex] || displayDays[0])])
+          .map(day => <DaySection key={day.day} value={day} editMode={editMode}
+            tripId={id} onRefresh={result.retry} onPlaceDetail={goPlaceDetail}
+            requestAdd={editMode && day.day === editDay && params.get("add") === "1"
+              ? (addRequest.day === day.day ? addRequest.token + 1 : 1)
+              : addRequest.day === day.day ? addRequest.token : 0}
+            onEdit={(selectedDay, add) => goNextStage("edit", selectedDay, add)}/>)}
       </div>
     </section>
   </main>;
