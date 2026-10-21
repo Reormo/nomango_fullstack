@@ -4,6 +4,7 @@ import com.nomango.nomango.dto.TimelineResponseDto;
 import com.nomango.nomango.dto.TripPlaceOrderRequestDto;
 import com.nomango.nomango.dto.TripPlaceDeleteRequestDto;
 import com.nomango.nomango.dto.TripPlaceResponseDto;
+import com.nomango.nomango.dto.TripPlaceScheduleRequestDto;
 import com.nomango.nomango.entity.Place;
 import com.nomango.nomango.entity.Trip;
 import com.nomango.nomango.entity.TripPlace;
@@ -369,7 +370,7 @@ class TripPlaceServiceTest {
     }
 
     @Test
-    void 수동_순서에서_예약장소를_새로운_시작점으로_정하는_것은_거부한다() {
+    void 수동_순서에서_고정예약장소도_시작점으로_이동할수있다() {
         Place hotel = new Place("SEOUL", "기존 시작", "CAFE", "테스트", "서울", 37.5665, 126.9780, null);
         Place booked = new Place("SEOUL", "예약 장소", "FOOD", "테스트", "서울", 37.5670, 126.9790, null);
         TripPlace first = tripPlace(hotel, 1, false, true);
@@ -382,11 +383,11 @@ class TripPlaceServiceTest {
         TripPlaceOrderRequestDto request = new TripPlaceOrderRequestDto();
         request.setTripPlaceIds(List.of(92L, 91L));
 
-        assertThrows(IllegalArgumentException.class,
-                () -> tripPlaceService.updateManualOrder(1L, 1, request, "owner@example.com"));
-        assertTrue(first.getIsStartPoint());
-        assertFalse(second.getIsStartPoint());
-        verify(tripPlaceRepository, never()).saveAll(anyList());
+        tripPlaceService.updateManualOrder(1L, 1, request, "owner@example.com");
+        assertFalse(first.getIsStartPoint());
+        assertTrue(second.getIsStartPoint());
+        assertEquals(LocalTime.of(12, 0), second.getArrivalTime());
+        verify(tripPlaceRepository).saveAll(List.of(second, first));
     }
 
     @Test
@@ -433,7 +434,7 @@ class TripPlaceServiceTest {
     }
 
     @Test
-    void 고정예약이_다음장소면_시작점으로_자동지정하지_않는다() {
+    void 고정예약이_다음장소여도_시작점으로_지정할수있다() {
         TripPlace first = tripPlace(new Place("SEOUL", "숙소", "STAY", "테스트", "서울", 37.5, 127.0, null), 1, false, true);
         TripPlace booked = tripPlace(new Place("SEOUL", "예약 식당", "FOOD", "테스트", "서울", 37.51, 127.01, null), 2, true, false);
         ReflectionTestUtils.setField(first, "id", 101L);
@@ -443,7 +444,47 @@ class TripPlaceServiceTest {
         tripPlaceService.deleteDayPlaces(1L, 1,
                 new TripPlaceDeleteRequestDto(List.of(101L)), "owner@example.com");
         assertEquals(1, booked.getVisitOrder());
-        assertFalse(booked.getIsStartPoint());
+        assertTrue(booked.getIsStartPoint());
+    }
+
+    @Test
+    void 사용자가_방문시각을_지우면_고정도_풀고_시간을_실제로_null로_저장한다() {
+        TripPlace first = tripPlace(new Place("SEOUL", "숙소", "STAY", "테스트", "서울", 37.5, 127.0, null), 1, true, true);
+        ReflectionTestUtils.setField(first, "id", 301L);
+        first.setArrivalTime(LocalTime.of(9, 0));
+        when(tripPlaceRepository.findById(301L)).thenReturn(Optional.of(first));
+        when(tripPlaceRepository.findByTripIdAndDayOrderByVisitOrderAsc(1L, 1)).thenReturn(List.of(first));
+
+        TripPlaceScheduleRequestDto request = new TripPlaceScheduleRequestDto();
+        request.setFixed(false);
+        request.setClearArrivalTime(true);
+        request.setReorderByVisitTime(true);
+        tripPlaceService.updateSchedule(1L, 1, 301L, request, "owner@example.com");
+        assertNull(first.getArrivalTime());
+        assertFalse(first.isFixed());
+        assertTrue(first.getIsStartPoint());
+    }
+
+    @Test
+    void 시간설정이_앞선_장소가_앞으로_오고_시작점_고정도_허용한다() {
+        TripPlace first = tripPlace(new Place("SEOUL", "원래 시작", "STAY", "테스트", "서울", 37.5, 127.0, null), 1, false, true);
+        TripPlace second = tripPlace(new Place("SEOUL", "예약 장소", "FOOD", "테스트", "서울", 37.51, 127.01, null), 2, false, false);
+        ReflectionTestUtils.setField(first, "id", 401L);
+        ReflectionTestUtils.setField(second, "id", 402L);
+        first.setArrivalTime(LocalTime.of(13, 0));
+        when(tripPlaceRepository.findById(402L)).thenReturn(Optional.of(second));
+        when(tripPlaceRepository.findByTripIdAndDayOrderByVisitOrderAsc(1L, 1)).thenReturn(List.of(first, second));
+        TripPlaceScheduleRequestDto request = new TripPlaceScheduleRequestDto();
+        request.setFixed(true);
+        request.setArrivalTime(LocalTime.of(9, 30));
+        request.setReorderByVisitTime(true);
+        tripPlaceService.updateSchedule(1L, 1, 402L, request, "owner@example.com");
+        assertEquals(1, second.getVisitOrder());
+        assertEquals(2, first.getVisitOrder());
+        assertTrue(second.getIsStartPoint());
+        assertTrue(second.isFixed());
+        assertFalse(first.getIsStartPoint());
+        verify(tripPlaceRepository).saveAll(List.of(second, first));
     }
 
     private TripPlace tripPlace(Place place, int visitOrder, boolean fixed, boolean startPoint) {
