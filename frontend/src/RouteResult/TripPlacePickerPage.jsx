@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { createPortal } from "react-dom";
 import { getTripByIdApi, getTripPlacesApi, addPlaceToTripApi } from "../api/tripApi";
 import { getDestinationsApi, getDestinationPlacesApi } from "../api/destinationApi";
 import { getFoldersApi, getFolderPlacesApi } from "../api/placeApi";
@@ -84,7 +85,7 @@ export default function TripPlacePickerPage() {
   const [engagementError, setEngagementError] = useState(false);
   const [error, setError] = useState("");
   const [day, setDay] = useState(initialDay);
-  const [source, setSource] = useState("hotel");
+  const [source, setSource] = useState("all");
   const [category, setCategory] = useState("ALL");
   const [query, setQuery] = useState("");
   const [cart, setCart] = useState({});
@@ -100,8 +101,8 @@ export default function TripPlacePickerPage() {
   const known = useMemo(() => new Map(catalog.map(place => [placeIdOf(place), place])), [catalog]);
   // Every folder is read to rank its matching destination records, rather than
   // pretending the optional folder-wide count is the region count.
-  const currentSource = sources.find(item => item.id === source) || sources[0];
-  const regional = query.trim() ? catalog : (currentSource?.places || []);
+  const currentSource = sources.find(item => item.id === source);
+  const regional = query.trim() || source === "all" ? catalog : (currentSource?.places || []);
   const visible = useMemo(() => filterPlaceList(regional, category, query), [regional, category, query]);
   const addedIds = useMemo(() => new Set(tripPlaces.filter(p => Number(p.day) === actualDay)
     .map(p => Number(p.placeId)).filter(Number.isSafeInteger)), [tripPlaces, actualDay]);
@@ -115,7 +116,7 @@ export default function TripPlacePickerPage() {
   useEffect(() => {
     const initial = readDraft(storageKey);
     setDay(initial && Number.isSafeInteger(initial.day) ? initial.day : initialDay);
-    setSource(initial?.source || "hotel");
+    setSource(initial?.source || "all");
     setCategory(initial?.category || "ALL");
     setQuery(initial?.query || "");
     setCart(initial?.cart || {});
@@ -151,7 +152,7 @@ export default function TripPlacePickerPage() {
       setDestination(matched);
       setCatalog(regionalCatalog);
       setSources(scoped);
-      setSource(prev => scoped.some(s => s.id === prev) ? prev : "hotel");
+      setSource(prev => prev === "all" || scoped.some(s => s.id === prev) ? prev : "all");
       setStatus("success");
     } catch (e) {
       if (alive()) {setError(e?.message || "장소 목록을 불러오지 못했어요.");setStatus("error");}
@@ -225,19 +226,16 @@ export default function TripPlacePickerPage() {
   };
   if (!/^[1-9]\d*$/.test(String(tripId || ""))) return <main className="v166-page"><p role="alert">유효한 여행 ID가 필요해요.</p></main>;
   return <main className="v166-page">
-    <header className="v166-heading">
-      <button type="button" className="v166-back" aria-label="일정 편집으로 돌아가기"
-        onClick={() => navigate(pickerReturnPath(tripId, actualDay))}>←</button>
-      <h1>장소 추가</h1>
-      <span className="v166-heading-trip">{trip?.destination || ""}</span>
-    </header>
+
     {status === "loading" && <p role="status" className="v166-message">여행 장소를 불러오는 중...</p>}
     {status === "error" && <div role="alert" className="v166-message">{error}
       <button type="button" onClick={() => void load()}>다시 조회</button>
     </div>}
     {status === "success" && <>
       <section className="v166-days" aria-label="추가 날짜 선택">
-        <h2>어느 날에 추가할까요?</h2>
+        <div className="v166-days-head"><h2>어느 날에 추가할까요?</h2>
+          <span>{trip?.destination || ""} 여행</span>
+        </div>
         <div className="v166-day-strip">
           {days.map(item => <button type="button" key={item.day}
             className={actualDay === item.day ? "is-active" : ""} aria-pressed={actualDay === item.day}
@@ -261,13 +259,15 @@ export default function TripPlacePickerPage() {
       <section className="v166-collection">
         <h2>내 장소에서 찾기</h2>
         <div className="v166-source-strip" role="group" aria-label="내 장소 목록">
+          <button type="button" className={source === "all" ? "is-selected" : ""}
+            aria-pressed={source === "all"} onClick={() => { setSource("all"); setQuery(""); }}>전체</button>
           {sources.map(item => <button type="button" key={item.id}
             className={(source === item.id ? "is-selected " : "") + (item.highlight ? "is-related" : "")}
             aria-pressed={source === item.id} onClick={() => {setSource(item.id);setQuery("");}}>
             {item.name}</button>)}
         </div>
         <p className="v166-caption">{query ? destination.name + " 지역의 검색 결과" :
-          (currentSource?.name || "내 장소") + " · " + visible.length + "곳"}</p>
+          (source === "all" ? "전체 장소" : currentSource?.name || "내 장소") + " · " + visible.length + "곳"}</p>
       </section>
       {engagementError && <p className="v166-subtle" role="status">좋아요·리뷰 정보를 불러오지 못했어요.</p>}
       {visible.length ? <ul className="v166-results" aria-label="장소 목록">
@@ -276,11 +276,13 @@ export default function TripPlacePickerPage() {
           already={addedIds.has(place.id)} onToggle={pick} onDetail={openPlace}/>)}
       </ul> : <div className="v166-no-results">
         {query ? "해당 지역에서 검색된 장소가 없어요." :
+          source === "all" ? destination.name + "에 등록된 장소가 없어요." :
           source === "hotel" ? destination.name + "에 저장한 숙소가 없어요. 숙박 분류에서 장소를 검색해 보세요." :
           source === "favorites" ? destination.name + "에서 좋아하는 장소가 아직 없어요." :
           "이 폴더에 " + destination.name + " 장소가 없어요."}
       </div>}
-      <div className="v166-cart-dock" aria-label="선택한 장소 장바구니">
+      {createPortal(<div className={"v166-cart-dock" + (selectedIds.length ? " is-visible" : "")}
+        aria-label="선택한 장소 장바구니" aria-hidden={!selectedIds.length} inert={!selectedIds.length}>
         {selectedIds.length > 0 && <div className="v166-cart-info">
           <strong>{actualDay}일차에 담을 장소 · {selectedIds.length}곳</strong>
           <div className="v166-cart-chips">
@@ -298,7 +300,7 @@ export default function TripPlacePickerPage() {
             {saving ? "추가하는 중..." : selectedIds.length ?
               actualDay + "일차에 " + selectedIds.length + "개 장소 담기" : "장소를 선택해 주세요"}
           </button>}
-      </div>
+      </div>, document.body)}
     </>}
   </main>;
 }
