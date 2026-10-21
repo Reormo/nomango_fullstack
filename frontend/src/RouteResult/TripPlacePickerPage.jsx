@@ -20,19 +20,19 @@ function useStableKey(tripId, account) {
   return useMemo(() => {
     if (!/^\d+$/.test(String(tripId || "")) || !account || account === "anonymous") return null;
     // Account-specific browser session draft, never a shared localStorage catalog.
-    return "nomango:place-picker:v1:" + tripId + ":" + encodeURIComponent(account);
+    return "nomango:place-picker:v2:" + tripId + ":" + encodeURIComponent(account);
   }, [tripId, account]);
 }
 function readDraft(key) {
   if (!key || typeof sessionStorage === "undefined") return null;
   try {
     const parsed = JSON.parse(sessionStorage.getItem(key) || "null");
-    return parsed && parsed.version === 1 && typeof parsed.cart === "object" ? parsed : null;
+    return parsed && parsed.version === 2 && typeof parsed.cart === "object" ? parsed : null;
   } catch { return null; }
 }
 function writeDraft(key, draft) {
   if (!key || typeof sessionStorage === "undefined") return;
-  try { sessionStorage.setItem(key, JSON.stringify({ version: 1, ...draft })); }
+  try { sessionStorage.setItem(key, JSON.stringify({ version: 2, ...draft })); }
   catch { /* The current mounted selection still works without session persistence. */ }
 }
 function SearchIcon() {
