@@ -20,7 +20,7 @@ const places = [
 ];
 let reload;
 const data = (trip = shortTrip, entries = places, timelines = {}) => ({
-  status: "success", trip, places: entries, timelines, retry: reload,
+  status: "success", trip, places: entries, timelines, retry: reload, refreshInPlace: reload,
 });
 const Locator = () => { const location = useLocation(); return <output>{location.pathname + location.search}</output>; };
 const mount = () => render(<MemoryRouter initialEntries={["/route-result?id=12"]}><Routes>

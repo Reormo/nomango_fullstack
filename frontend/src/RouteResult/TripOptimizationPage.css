@@ -177,3 +177,7 @@
 @media(min-width:540px){.v165-time-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.v165-time-field{min-height:160px}.v165-time-field .v16-inline-clock-stepper{padding-left:3px;padding-right:3px}}
 @media(max-width:360px){.v165-segment-endpoint{padding:8px 6px}.v165-segment-endpoint .v165-minute input{width:49px}}
 @media(prefers-reduced-motion:reduce){.v165-day-tabs button{transition:none}}
+
+/* Keep both departure and arrival cards visually equal even with the optional clear action. */
+.v165-time-field{min-height:177px}
+@media(min-width:540px){.v165-time-field{min-height:183px}}

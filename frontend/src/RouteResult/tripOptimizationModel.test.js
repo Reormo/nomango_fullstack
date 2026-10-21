@@ -183,3 +183,21 @@ test("last destination permits dwell adjustment without redefining its arrival t
   expect(withStay.rows.find(r=>r.id==="6").minutes).toBe(90);
   expect(withStay.rows.find(r=>r.id==="6").end).toBe(base.arrival+90);
 });
+
+test("a delay inherited from an earlier appointment does not inflate this segment's own estimate",()=>{
+  const tour=[
+    {tripPlaceId:1,placeName:"출발점",visitOrder:1,latitude:22.30,longitude:114.17,isStartPoint:true},
+    {tripPlaceId:2,placeName:"M+",visitOrder:2,latitude:22.301,longitude:114.169,isFixed:true,arrivalTime:"11:00"},
+    {tripPlaceId:3,placeName:"만모사원",visitOrder:3,latitude:22.285,longitude:114.15,isFixed:true,arrivalTime:"12:30"},
+    {tripPlaceId:4,placeName:"마지막 장소",visitOrder:4,latitude:22.29,longitude:114.17},
+  ];
+  const segments=initializeOptimization(tour,{startTime:"12:00"}).segments;
+  const order=[segments[0].from,...segments.flatMap(s=>[...s.items,s.to])];
+  const plan=evaluatePlan({places:tour,segments,order,startTime:"12:00"});
+  const segmentIndex=segments.findIndex(s=>s.from==="2");
+  const info=segmentBreakdown({segment:segments[segmentIndex],index:segmentIndex,places:tour,
+    startTime:"12:00",plan});
+  expect(info.available).toBe(90);
+  expect(info.actualLate).toBeGreaterThanOrEqual(info.localLate);
+  expect(info.upstreamLate).toBeGreaterThan(0);
+});

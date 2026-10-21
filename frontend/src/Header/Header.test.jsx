@@ -39,3 +39,14 @@ test("folder header back returns to saved list, not to a previous arbitrary tab"
   expect(screen.getByLabelText("현재 주소")).toHaveTextContent("/saved-places");
   expect(screen.getByLabelText("현재 주소")).not.toHaveTextContent("folderId");
 });
+
+test("optimizer uses a single global route title and returns to the matching trip",()=>{
+  render(<MemoryRouter initialEntries={["/home","/route-optimize?id=12&day=3"]}>
+    <Header/><CurrentPath/>
+  </MemoryRouter>);
+  expect(screen.getByRole("heading",{name:"경로 최적화"})).toBeInTheDocument();
+  expect(screen.queryByText("너만 오면 go")).not.toBeInTheDocument();
+  expect(screen.getAllByRole("button",{name:"뒤로 가기"})).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button",{name:"뒤로 가기"}));
+  expect(screen.getByLabelText("현재 주소")).toHaveTextContent("/route-result?id=12");
+});
