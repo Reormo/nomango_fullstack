@@ -11,17 +11,20 @@ import { uncertainMutation } from "../utils/useMutationTask";
 import { getPlacePhoto } from "../data/placePhotos";
 import PlacePhoto from "../components/PlacePhoto";
 import { tripDays } from "./tripDetailModel";
+import { readOptimizedVersions, saveOptimizedDay } from "./tripOptimizationVersionStore";
+import { addOptimizedPlace } from "./optimizedVisitDraft";
 import { PLACE_CATEGORIES, placeIdOf, destinationForTrip, normalizeFolderPlace,
   classifySources, belongsToDestination, filterPlaceList, togglePlaceSelection,
   pickerReturnPath } from "./tripPlacePickerModel";
 import "./TripPlacePickerPage.css";
 
-function useStableKey(tripId, account) {
+function useStableKey(tripId, account, optimizedMode = false) {
   return useMemo(() => {
     if (!/^\d+$/.test(String(tripId || "")) || !account || account === "anonymous") return null;
     // Account-specific browser session draft, never a shared localStorage catalog.
-    return "nomango:place-picker:v4:" + tripId + ":" + encodeURIComponent(account);
-  }, [tripId, account]);
+    return "nomango:place-picker:v4:" + tripId + ":" + encodeURIComponent(account) +
+      (optimizedMode ? ":optimized" : "");
+  }, [tripId, account, optimizedMode]);
 }
 function readDraft(key) {
   if (!key || typeof sessionStorage === "undefined") return null;
@@ -82,9 +85,10 @@ export default function TripPlacePickerPage() {
   const [params] = useSearchParams();
   const tripId = params.get("id");
   const initialDay = Number(params.get("day")) || 1;
+  const optimizedMode = params.get("version") === "optimized";
   const navigate = useNavigate();
   const account = useSessionKey();
-  const storageKey = useStableKey(tripId, account);
+  const storageKey = useStableKey(tripId, account, optimizedMode);
   const [restoreKey, setRestoreKey] = useState(null);
   const [trip, setTrip] = useState(null);
   const [tripPlaces, setTripPlaces] = useState([]);
@@ -122,7 +126,13 @@ export default function TripPlacePickerPage() {
   const selectedIds = selection.filter(id =>
     (catalog.some(p => p.id === id) || sources.some(item => item.places.some(p => p.id === id))));
   const validDays = selectedDays.filter(dayNumber => days.some(d => d.day === dayNumber));
-  const appliedDays = validDays;
+  const appliedDays = optimizedMode ? validDays.filter(dayNumber => dayNumber === initialDay) : validDays;
+  const optimizedDraft = optimizedMode ? readOptimizedVersions(tripId, account, tripPlaces)[String(initialDay)] : null;
+  const optimizedPlaceIds = new Set(optimizedDraft?.order?.map(key =>
+    Number(tripPlaces.find(place => String(place.tripPlaceId ?? place.id) === String(key))?.placeId ??
+      optimizedDraft?.addedPlaces?.[String(key)]?.placeId)).filter(Number.isSafeInteger) || []);
+  const returnToEditor = () => "/route-result?id=" + encodeURIComponent(tripId) +
+    "&edit=1&day=" + encodeURIComponent(initialDay) + (optimizedMode ? "&version=optimized" : "");
   const duplicatesFor = visits => appliedDays.flatMap(dayNumber =>
     selectedIds.filter(id => visits.some(p => Number(p.day) === dayNumber && Number(p.placeId) === id))
       .map(id => ({ day: dayNumber, id, name: allKnown.get(id)?.name || "장소 " + id })));
@@ -221,7 +231,7 @@ export default function TripPlacePickerPage() {
     };
   }, [returnNotice]);
   const chooseDay = chosen => {
-    if (saving || blocked) return;
+    if (saving || blocked || optimizedMode) return;
     setReturnNotice(false);
     const next = selectedDays.includes(chosen)
       ? selectedDays.filter(v => v !== chosen)
@@ -237,7 +247,8 @@ export default function TripPlacePickerPage() {
   };
   const openPlace = place => {
     navigate("/detail?id=" + encodeURIComponent(place.id), {
-      state: { from: "/route-add-places?id=" + encodeURIComponent(tripId) + "&day=" + actualDay,
+      state: { from: "/route-add-places?id=" + encodeURIComponent(tripId) + "&day=" + actualDay +
+        (optimizedMode ? "&version=optimized" : ""),
         place: { ...place, id: place.id, placeId: place.id } },
     });
   };
@@ -249,7 +260,18 @@ export default function TripPlacePickerPage() {
       const latest = await getTripPlacesApi(tripId);
       if (!alive()) return;
       setTripPlaces(latest);
-      const duplicates = duplicatesFor(latest);
+      const versions = optimizedMode ? readOptimizedVersions(tripId, account, latest) : {};
+      const draft = versions[String(initialDay)];
+      if (optimizedMode && (!draft || draft.stale)) {
+        throw new Error("최적화안이 없거나 원본이 변경되었어요. 최적화안을 다시 확인해 주세요.");
+      }
+      const duplicateLocalIds = optimizedMode ? new Set(draft.order.map(key =>
+        Number(latest.find(place => String(place.tripPlaceId ?? place.id) === String(key))?.placeId ??
+          draft.addedPlaces?.[String(key)]?.placeId))) : null;
+      const duplicates = optimizedMode
+        ? selectedIds.filter(id => duplicateLocalIds.has(id))
+          .map(id => ({ day: initialDay, id, name: allKnown.get(id)?.name || "장소 " + id }))
+        : duplicatesFor(latest);
       const sameWarning = confirmed && duplicateConfirm &&
         duplicates.map(item => item.day + ":" + item.id).sort().join("|") ===
         duplicateConfirm.map(item => item.day + ":" + item.id).sort().join("|");
@@ -259,6 +281,21 @@ export default function TripPlacePickerPage() {
         return;
       }
       setDuplicateConfirm(null);
+      if (optimizedMode) {
+        // Browser-local optimized visits must NEVER call the original TripPlace POST.
+        let next = draft;
+        for (const selectedId of selectedIds) {
+          const place = allKnown.get(selectedId);
+          next = addOptimizedPlace(next, place);
+          if (!next) throw new Error("추가할 장소 정보를 확인하지 못했어요.");
+        }
+        if (!saveOptimizedDay(tripId, account, latest, initialDay, next)) {
+          throw new Error("최적화한 일정에 저장하지 못했어요. 저장 공간을 확인해 주세요.");
+        }
+        setSelection([]);
+        setReturnNotice(true);
+        return;
+      }
       for (const dayNumber of appliedDays) {
         let next = latest.filter(p => Number(p.day) === dayNumber)
           .reduce((max, p) => Math.max(max, Number(p.visitOrder)), 0) + 1;
@@ -301,7 +338,7 @@ export default function TripPlacePickerPage() {
         <div className="v166-day-strip">
           {days.map(item => <button type="button" key={item.day}
             className={selectedDays.includes(item.day) ? "is-active" : ""} aria-pressed={selectedDays.includes(item.day)}
-            disabled={saving || blocked} onClick={() => chooseDay(item.day)}>
+            disabled={saving || blocked || optimizedMode} onClick={() => chooseDay(item.day)}>
             <strong>{item.label}</strong><small>{item.dateLabel}</small>
           </button>)}
         </div>
@@ -335,7 +372,8 @@ export default function TripPlacePickerPage() {
       {visible.length ? <ul className="v166-results" aria-label="장소 목록">
         {visible.map(place => <PlaceItem key={place.id} place={place}
           engagement={engagement[place.id]} selected={selectedIds.includes(place.id)}
-          already={selectedDays.length > 0 && selectedDays.every(targetDay =>
+          already={optimizedMode ? optimizedPlaceIds.has(Number(place.id)) :
+            selectedDays.length > 0 && selectedDays.every(targetDay =>
              tripPlaces.some(visit => Number(visit.day) === targetDay && Number(visit.placeId) === Number(place.id)))} onToggle={pick} onDetail={openPlace}/>)}
       </ul> : <div className="v166-no-results">
         {query ? "해당 지역에서 검색된 장소가 없어요." :
@@ -348,7 +386,7 @@ export default function TripPlacePickerPage() {
         aria-label="장소 선택 및 저장" aria-hidden={!selectedIds.length && !returnNotice}
         inert={!selectedIds.length && !returnNotice}>
         {returnNotice && !selectedIds.length ? <button type="button" className="v166-confirm"
-          onClick={() => navigate(pickerReturnPath(tripId, actualDay))}>✓ 일정 편집으로 돌아가기</button> :
+          onClick={() => navigate(optimizedMode ? returnToEditor() : pickerReturnPath(tripId, actualDay))}>✓ 일정 편집으로 돌아가기</button> :
           selectedIds.length > 0 && <>
             <div className="v166-cart-chips">
               {selectedIds.map(id => <button type="button" key={id}
