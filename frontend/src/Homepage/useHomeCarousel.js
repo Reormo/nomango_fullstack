@@ -187,10 +187,11 @@ export default function useHomeCarousel(count, { loop = false, auto = false } = 
       if (children.length > 1 && children.some(node => node.offsetWidth > 0)) {
         const computed = window.getComputedStyle?.(el);
         const leftInset = parseFloat(computed?.paddingLeft) || 0;
+        const snapInset = parseFloat(computed?.scrollPaddingLeft) || 0;
         const base = children[0].offsetLeft;
         const centered = window.getComputedStyle?.(children[0])?.scrollSnapAlign?.includes("center");
         const nearest = children.map(node => {
-          const position = node.offsetLeft - base + leftInset -
+          const position = node.offsetLeft - base + leftInset - snapInset -
             (centered ? (el.clientWidth - node.offsetWidth) / 2 : 0);
           return Math.max(0, Math.min(max, position));
         });
