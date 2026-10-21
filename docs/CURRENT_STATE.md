@@ -707,3 +707,10 @@
 - At the same local HEAD, user ran `npm run build`: **production frontend build SUCCESS with warnings** (ESLint hooks/unused variables, old Browserslist data, and Node `fs.F_OK` deprecation). These warnings did not fail the build; no blanket lint cleanup was requested.
 - User also supplied an earlier **`MyReviewQueryServiceTest` backend BUILD SUCCESSFUL** log (6s), relevant to prior review-photo work, not changed by V16.8.2. Earlier frontend logs at `937532a` showed 99/100, superseded by the focused 56/56 passing validation at `431a09c` for the previously failing TripDetailPage and Home suites. **The full frontend suite at `431a09c` was NOT_RUN** based on user evidence.
 - **Still NOT_VERIFIED by Chrome feedback at this commit:** real scrollbar spring feel (mouse and keyboard, loop wrap, mobile touch), ticket half-cutouts matching the actual two-tone seam at various screen sizes. No production deployment or API/DB tests were part of this verification.
+
+### DATA_600_DESCRIPTIONS (2026-10-22)
+- 최신 장소 기준은 `backend/src/main/resources/data/places_insert.sql`의 **600개 장소**다. 기존 EC2 운영 백업의 375개 장소는 배포 이전 레거시 상태이며 최신 장소 수의 기준이 아니다.
+- 사용자 제공 `장소 소개글 최종 수정.xlsx`의 600개 기존/신규 설명을 최신 seed 600행의 지역·이름·주소·좌표·카테고리·기존 설명과 1:1 전수 대조했고 불일치 0건을 확인했다.
+- 최신 seed 600행에서 **description 문자열만** 사용자 신규 소개글로 교체했다. 장소 추가/삭제, ID 재배치, 카테고리 변경, DB 적용은 포함하지 않는다.
+- 현재 사용자 로컬 375개 복원/마이그레이션 실험 DB는 600개 장소 적용 검증의 기준으로 사용하지 않는다. 600개 로컬 DB 업데이트 및 운영 DB 600개 전환은 별도 검증/승인 작업이다. 기존 사용자·여행·저장 장소 FK를 보존하지 않는 운영 테이블 교체는 금지한다.
+- 코드 반영은 로컬 DB/운영 DB의 데이터 변경이나 운영 배포를 의미하지 않는다. Excel 소개글의 외부 사실 검증은 별도 작업이다.
