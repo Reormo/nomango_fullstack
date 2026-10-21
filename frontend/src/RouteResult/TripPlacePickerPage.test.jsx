@@ -96,26 +96,52 @@ test("region-limited search overrides current folder; category uses existing sev
   fireEvent.click(within(screen.getByRole("group",{name:"장소 분류"})).getByRole("button",{name:"맛집"}));
   expect(screen.getByText("해당 지역에서 검색된 장소가 없어요.")).toBeInTheDocument();
 });
-test("each day has an independent basket and selected places are added in selection order",async()=>{
+test("checks persist across day switching and target day receives all selected places",async()=>{
   mount();
   await screen.findByRole("button",{name:"홍콩 숙소 선택"});
   fireEvent.click(within(screen.getByRole("group",{name:"내 장소 목록"})).getByRole("button",{name:"좋아하는 장소"}));
   fireEvent.click(screen.getByRole("button",{name:"레이디스 마켓 선택"}));
   expect(document.querySelector(".v166-cart-dock")).toHaveClass("is-visible");
-  expect(document.querySelector(".v166-cart-dock")).toHaveAttribute("aria-hidden","false");
   fireEvent.click(within(screen.getByRole("region",{name:"추가 날짜 선택"})).getByRole("button",{name:/2일차/}));
-  expect(screen.queryByRole("button",{name:"장소를 선택해 주세요"})).not.toBeInTheDocument();
-  expect(document.querySelector(".v166-cart-dock")).not.toHaveClass("is-visible");
-  expect(document.querySelector(".v166-cart-dock")).toHaveAttribute("aria-hidden","true");
-  fireEvent.click(screen.getByRole("button",{name:"빅토리아 하버 선택"}));
+  expect(screen.getByRole("button",{name:"레이디스 마켓 선택 해제"})).toHaveAttribute("aria-pressed","true");
   expect(screen.getByRole("button",{name:"2일차에 1개 장소 담기"})).toBeInTheDocument();
-  fireEvent.click(within(screen.getByRole("region",{name:"추가 날짜 선택"})).getByRole("button",{name:/1일차/}));
-  expect(screen.getByRole("button",{name:"1일차에 1개 장소 담기"})).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button",{name:"빅토리아 하버 선택"}));
-  fireEvent.click(screen.getByRole("button",{name:"1일차에 2개 장소 담기"}));
+  expect(screen.getByRole("button",{name:"2일차에 2개 장소 담기"})).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button",{name:"2일차에 2개 장소 담기"}));
   await waitFor(()=>expect(addPlaceToTripApi).toHaveBeenCalledTimes(2));
-  expect(addPlaceToTripApi.mock.calls.map(([args])=>[args.placeId,args.visitOrder,args.day])).toEqual([[2,1,1],[3,2,1]]);
-  expect(await screen.findByText("/route-result?id=12&edit=1&day=1")).toBeInTheDocument();
+  expect(addPlaceToTripApi.mock.calls.map(([args])=>[args.placeId,args.visitOrder,args.day])).toEqual([[2,1,2],[3,2,2]]);
+  expect(await screen.findByText("/route-result?id=12&edit=1&day=2")).toBeInTheDocument();
+});
+test("switching back to day 1 retains chosen checkmarks without saving to that day",async()=>{
+  mount();
+  await screen.findByRole("button",{name:"홍콩 숙소 선택"});
+  fireEvent.click(screen.getByRole("button",{name:"홍콩 숙소 선택"}));
+  fireEvent.click(within(screen.getByRole("region",{name:"추가 날짜 선택"})).getByRole("button",{name:/2일차/}));
+  expect(screen.getByRole("button",{name:"홍콩 숙소 선택 해제"})).toHaveAttribute("aria-pressed","true");
+  fireEvent.click(within(screen.getByRole("region",{name:"추가 날짜 선택"})).getByRole("button",{name:/1일차/}));
+  expect(screen.getByRole("button",{name:"홍콩 숙소 선택 해제"})).toHaveAttribute("aria-pressed","true");
+  expect(addPlaceToTripApi).not.toHaveBeenCalled();
+});
+test("selected place already added on a new day remains checked but cannot be duplicated",async()=>{
+  getTripPlacesApi.mockResolvedValue([{tripPlaceId:99,placeId:1,day:2,visitOrder:1}]);
+  mount();
+  await screen.findByRole("button",{name:"홍콩 숙소 선택"});
+  fireEvent.click(screen.getByRole("button",{name:"홍콩 숙소 선택"}));
+  fireEvent.click(within(screen.getByRole("region",{name:"추가 날짜 선택"})).getByRole("button",{name:/2일차/}));
+  expect(screen.getByRole("button",{name:"홍콩 숙소 선택 해제"})).toHaveAttribute("aria-pressed","true");
+  expect(screen.getByRole("button",{name:"선택한 장소가 이미 이 날짜에 있어요"})).toBeDisabled();
+  fireEvent.click(screen.getByRole("button",{name:"홍콩 숙소 선택 해제"}));
+  expect(document.querySelector(".v166-cart-dock")).not.toHaveClass("is-visible");
+});
+test("picker selection uses icon-only plus and animated check with accessible state", async()=>{
+  mount();
+  await screen.findByRole("button",{name:"홍콩 숙소 선택"});
+  const button = screen.getByRole("button",{name:"홍콩 숙소 선택"});
+  expect(button).toHaveTextContent("+");
+  expect(button).not.toHaveTextContent("선택");
+  expect(button).toHaveAttribute("aria-pressed","false");
+  fireEvent.click(button);
+  expect(screen.getByRole("button",{name:"홍콩 숙소 선택 해제"})).toHaveAttribute("aria-pressed","true");
 });
 test("detail opens public place page without selecting it",async()=>{
   mount();
