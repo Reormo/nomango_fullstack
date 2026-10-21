@@ -149,6 +149,37 @@ test("timeline clock is left of number, and star goes directly to review writer"
   fireEvent.click(within(day).getByRole("button", { name: "오사카성 리뷰 작성" }));
   expect(screen.getByText("/detail/review?id=100")).toBeInTheDocument();
 });
+test("per-day clock toggle slides order column forward without changing stored visit times", () => {
+  useTripResult.mockImplementation(() => data(shortTrip, places.map((p,i) => ({
+    ...p, placeId:100+i, arrivalTime:i ? "11:20" : "09:00" }))));
+  mount();
+  const first = screen.getByRole("region",{name:"1일차 일정"});
+  const second = screen.getByRole("region",{name:"2일차 일정"});
+  const toggle = within(first).getByRole("button",{name:"1일차 방문 시간 숨기기"});
+  expect(toggle).toHaveAttribute("aria-pressed","true");
+  expect(within(first).getByText("09:00")).toHaveAttribute("aria-hidden","false");
+  fireEvent.click(toggle);
+  expect(within(first).getByRole("button",{name:"1일차 방문 시간 표시하기"}))
+    .toHaveAttribute("aria-pressed","false");
+  expect(within(first).getByText("09:00")).toHaveAttribute("aria-hidden","true");
+  expect(within(first).getByText("09:00").closest(".v16-detail-timeline")).toHaveClass("is-time-hidden");
+  expect(within(second).getByRole("button",{name:"2일차 방문 시간 숨기기"})).toHaveAttribute("aria-pressed","true");
+  fireEvent.click(within(first).getByRole("button",{name:"1일차 시간 표시 도움말"}));
+  expect(within(first).getByRole("note")).toHaveTextContent("실제 방문 시간은 변경되지 않아요");
+  fireEvent.click(screen.getByRole("button",{name:"버튼형"}));
+  fireEvent.click(screen.getByRole("button",{name:"목록형"}));
+  expect(screen.getByRole("region",{name:"1일차 일정"})
+    .querySelector(".v16-detail-timeline")).toHaveClass("is-time-hidden");
+  expect(reload).not.toHaveBeenCalled();
+});
+test("review shortcut has star and a small Review caption with no bordered card", () => {
+  useTripResult.mockImplementation(() => data(shortTrip, places.map((p,i) => ({
+    ...p, placeId:100+i }))));
+  mount();
+  const button = screen.getByRole("button", { name:"오사카성 리뷰 작성" });
+  expect(button).toHaveClass("v16-detail-review-link");
+  expect(within(button).getByText("리뷰").tagName).toBe("SMALL");
+});
 test("edit button keeps the same title, day card and toolbar while switching controls", () => {
   useTripResult.mockImplementation(() => data(shortTrip, places.map((p,i) => ({ ...p, placeId: 100 + i }))));
   mount();
