@@ -16,3 +16,6 @@
 
 /* Prevent touch selection and unintended scroll while pressing time arrows. */
 .v16-inline-clock-arrow{touch-action:none;user-select:none;-webkit-user-select:none}
+
+.v16-inline-clock-control{display:grid;justify-items:center;gap:4px;min-width:0}
+.v16-inline-clock-hold-hint{font-size:10px;line-height:1.45;color:var(--color-text-muted);text-align:center}

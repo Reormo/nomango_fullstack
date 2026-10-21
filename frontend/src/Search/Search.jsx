@@ -250,7 +250,7 @@ function Search() {
       </button>
     </div>}
     <section className="search-hero">
-      <h1 className="search-title">어디로 떠나볼까요?</h1>
+      <h1 className="search-title">무엇을 검색할까요?</h1>
       <form className="search-input-wrap" onSubmit={event => { event.preventDefault(); runSearch(query); }}>
         <button type="submit" className="search-icon-submit" aria-label="검색" disabled={search.status === "loading" && query.trim() === search.keyword}><SearchIcon /></button>
         <input type="text" value={query} maxLength={100} onChange={event => { setQuery(event.target.value); setInputError(""); }}

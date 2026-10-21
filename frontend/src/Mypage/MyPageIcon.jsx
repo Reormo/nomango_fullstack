@@ -7,6 +7,7 @@ const shapes = {
     <path d="M9 7V5a3 3 0 0 1 6 0v2M4 13h16M12 13v3" />
   </>,
   bookmark: <path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4V4.5Z" />,
+  folder: <path d="M3 6.5a2 2 0 0 1 2-2h5l2.2 2.5H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-11Z" />,
   history: <>
     <path d="M3 10a9 9 0 1 1 1.4 6" />
     <path d="M3 4v6h6M12 7v5l3.5 2" />

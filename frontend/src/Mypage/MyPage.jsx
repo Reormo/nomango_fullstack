@@ -10,8 +10,8 @@ import MyPageIcon from "./MyPageIcon";
 import "./MyPage.css";
 
 const TRAVEL_SHORTCUTS = [
+  { label: "저장한 장소", path: "/saved-places", icon: "folder" },
   { label: "지난 여행", path: "/mypage/past-trips", icon: "luggage" },
-  { label: "저장한 장소", path: "/saved-places", icon: "bookmark" },
   { label: "최근 본 장소", path: "/mypage/recent-places", icon: "history" },
   { label: "작성한 리뷰", path: "/mypage/reviews", icon: "review" },
 ];

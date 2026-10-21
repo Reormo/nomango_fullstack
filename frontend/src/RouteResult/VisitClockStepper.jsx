@@ -81,7 +81,7 @@ export default function VisitClockStepper({ value, disabled, onStep, label = "�
   const hour = valid ? Number(value.slice(0, 2)) : 0;
   const minute = valid ? Number(value.slice(3)) : 0;
   const step = (part, direction) => onStep(part, direction);
-  return <div className="v16-inline-clock-stepper" role="group" aria-label={label}>
+  return <div className="v16-inline-clock-control"><div className="v16-inline-clock-stepper" role="group" aria-label={label}>
     <ClockSegment part="period" label="오전 오후" display={valid ? (hour < 12 ? "오전" : "오후") : "--"}
       valueNow={valid ? (hour < 12 ? 0 : 1) : undefined} max={1} disabled={disabled} onStep={step}/>
     <ClockSegment part="hour" label="시" display={valid ? String(hour % 12 || 12).padStart(2,"0") : "--"}
@@ -89,6 +89,6 @@ export default function VisitClockStepper({ value, disabled, onStep, label = "�
     <span className="v16-inline-clock-colon" aria-hidden="true">:</span>
     <ClockSegment part="minute" label="분" display={valid ? String(minute).padStart(2,"0") : "--"}
       valueNow={valid ? minute : undefined} max={59} disabled={disabled} onStep={step}/>
-  </div>;
+  </div><small className="v16-inline-clock-hold-hint">화살표를 꾹 누르면 시간이 빠르게 변경돼요.</small></div>;
 }
 
