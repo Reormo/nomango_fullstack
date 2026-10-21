@@ -59,7 +59,7 @@ export default function PastTrips() {
     if (result.complete) { setEditing(false); setSelectedIds([]); }
   };
   const openTrip = trip => {
-    navigate("/route-result?id=" + encodeURIComponent(trip.id), {
+    navigate("/route-result?id=" + encodeURIComponent(trip.id) + "&origin=past", {
       state: { routeId: trip.id, tripId: trip.id, scheduleId: trip.id },
     });
   };
