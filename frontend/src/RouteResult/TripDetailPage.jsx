@@ -4,12 +4,13 @@ import { createPortal } from "react-dom";
 import useTripResult from "./useTripResult";
 import useSessionKey from "../utils/useSessionKey";
 import { getAuthSnapshot } from "../utils/authState";
-import { getTripByIdApi, getTripPlacesApi, deleteTripDayPlacesApi, renameTripTitleApi } from "../api/tripApi";
+import { getTripByIdApi, getTripPlacesApi, getTripsApi, deleteTripDayPlacesApi, renameTripTitleApi } from "../api/tripApi";
 import { uncertainMutation } from "../utils/useMutationTask";
 import { defaultDetailView, formatTripDate, tripDays, tripStayLabel } from "./tripDetailModel";
 import { readOptimizedVersions, saveOptimizedDay } from "./tripOptimizationVersionStore";
 import { clockLabel, placeKey } from "./tripOptimizationModel";
 import { optimizedStay } from "./optimizedVisitDraft";
+import { uniqueTripTitle } from "./tripTitleDedup";
 import TripOptimizedEditor from "./TripOptimizedEditor";
 import TripInlineEditor from "./TripInlineEditor";
 import "./TripDetailPage.css";
@@ -185,6 +186,7 @@ export default function TripDetailPage() {
   const [titleUnknown, setTitleUnknown] = useState(false);
   const [titleNotice, setTitleNotice] = useState("");
   const titleLock = useRef(false);
+  const titleCancelled = useRef(false);
   const mounted = useRef(true);
   const latest = useRef({ id, account });
   latest.current = { id, account };
@@ -373,19 +375,21 @@ export default function TripDetailPage() {
 
   const startTitleEdit = () => {
     if (titleSaving || result.status !== "success") return;
+    titleCancelled.current = false;
     setTitleDraft(result.trip.title);
     setTitleEditing(true);
     if (!titleUnknown) setTitleNotice("");
   };
   const saveTitle = async event => {
-    event.preventDefault();
+    event?.preventDefault?.();
+    if (titleCancelled.current) return;
     if (titleLock.current || titleUnknown || result.status !== "success") return;
-    const title = titleDraft.trim();
-    if (!title || title.length > 100) {
+    const requestedTitle = titleDraft.trim();
+    if (!requestedTitle || requestedTitle.length > 100) {
       setTitleNotice("일정명은 1~100자로 입력해 주세요.");
       return;
     }
-    if (title === result.trip.title) {
+    if (requestedTitle === result.trip.title) {
       setTitleEditing(false);
       setTitleNotice("");
       return;
@@ -398,6 +402,9 @@ export default function TripDetailPage() {
     setTitleNotice("");
     let updated = false;
     try {
+      const titles = await getTripsApi();
+      if (!alive()) return;
+      const title = uniqueTripTitle(requestedTitle, titles, tripId);
       const saved = await renameTripTitleApi({ tripId, title });
       updated = true;
       if (!alive()) return;
@@ -406,7 +413,7 @@ export default function TripDetailPage() {
       if (!alive()) return;
       if (verified.title !== title) throw new Error("저장된 일정명을 확인할 수 없습니다.");
       setTitleEditing(false);
-      setTitleNotice("일정명을 변경했어요.");
+      setTitleNotice("");
       void result.retry();
     } catch (error) {
       if (!alive()) return;
@@ -444,19 +451,16 @@ export default function TripDetailPage() {
   return <main className={"v16-detail-page" + (editMode ? " is-editing" : "")}>
     <section className="v16-detail-summary">
       <p className="v16-detail-eyebrow">{editMode ? "편집 중" : "MY TRIP"}</p>
-      {titleEditing ? <form className="v16-detail-title-form" onSubmit={saveTitle}>
-        <input autoFocus aria-label="일정명" value={titleDraft} maxLength={100} disabled={titleSaving || titleUnknown}
+      {titleEditing ? <h1><form className="v16-detail-title-form" onSubmit={saveTitle}>
+        <input autoFocus aria-label="일정명" value={titleDraft} maxLength={100}
+          disabled={titleSaving || titleUnknown}
           onChange={event => setTitleDraft(event.target.value)}
+          onBlur={saveTitle}
           onKeyDown={event => { if (event.key === "Escape" && !titleSaving) {
-            setTitleEditing(false); if (!titleUnknown) setTitleNotice("");
+            titleCancelled.current = true; setTitleEditing(false);
+            if (!titleUnknown) setTitleNotice("");
           } }}/>
-        <div className="v16-detail-title-form-actions">
-          <button type="submit" disabled={titleSaving || titleUnknown}>{titleSaving ? "저장 중..." : "저장"}</button>
-          <button type="button" disabled={titleSaving} onClick={() => {
-            setTitleEditing(false); if (!titleUnknown) setTitleNotice("");
-          }}>취소</button>
-        </div>
-      </form> : <h1 aria-labelledby="v16-trip-detail-title"><button type="button" className="v16-detail-title-action"
+      </form></h1> : <h1 aria-labelledby="v16-trip-detail-title"><button type="button" className="v16-detail-title-action"
         onClick={startTitleEdit} aria-label="일정명 수정" title="일정명 수정">
         <span id="v16-trip-detail-title">{result.trip.title}</span><Icon name="edit"/>
       </button></h1>}

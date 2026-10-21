@@ -3,11 +3,11 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import TripDetailPage from "./TripDetailPage";
 import useTripResult from "./useTripResult";
-import { getTripByIdApi, getTripPlacesApi, deleteTripDayPlacesApi, optimizeTripDayApi, renameTripTitleApi } from "../api/tripApi";
+import { getTripByIdApi, getTripPlacesApi, getTripsApi, deleteTripDayPlacesApi, optimizeTripDayApi, renameTripTitleApi } from "../api/tripApi";
 jest.mock("./useTripResult", () => ({ __esModule: true, default: jest.fn() }));
 jest.mock("../utils/useSessionKey", () => ({ __esModule: true, default: () => "account:test" }));
 jest.mock("../utils/authState", () => ({ getAuthSnapshot: () => ({ accountKey: "account:test" }) }));
-jest.mock("../api/tripApi", () => ({ getTripByIdApi: jest.fn(), getTripPlacesApi: jest.fn(), optimizeTripDayApi: jest.fn(), renameTripTitleApi: jest.fn(),
+jest.mock("../api/tripApi", () => ({ getTripByIdApi: jest.fn(), getTripPlacesApi: jest.fn(), getTripsApi: jest.fn(), optimizeTripDayApi: jest.fn(), renameTripTitleApi: jest.fn(),
   addPlaceToTripApi: jest.fn(), updateTripPlaceManualOrderApi: jest.fn(), updateTripPlaceScheduleApi: jest.fn(),
   updateTripPlaceMemoApi: jest.fn(), deleteTripDayPlacesApi: jest.fn() }));
 jest.mock("../api/placeApi", () => ({ searchPlacesApi: jest.fn(), getFoldersApi: jest.fn(), getFolderPlacesApi: jest.fn() }));
@@ -35,6 +35,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   reload = jest.fn();
   getTripByIdApi.mockResolvedValue(shortTrip);
+  getTripsApi.mockResolvedValue([shortTrip]);
   useTripResult.mockImplementation(() => data());
 });
 
@@ -217,7 +218,7 @@ test("tap the title to rename only it and confirm the persisted title via GET", 
   mount();
   fireEvent.click(screen.getByRole("button", { name: "일정명 수정" }));
   fireEvent.change(screen.getByRole("textbox", { name: "일정명" }), { target: { value: "  " + title + "  " } });
-  fireEvent.click(screen.getByRole("button", { name: "저장" }));
+  fireEvent.blur(screen.getByRole("textbox", { name: "일정명" }));
   await waitFor(() => expect(renameTripTitleApi).toHaveBeenCalledWith({ tripId: "12", title }));
   expect(renameTripTitleApi).toHaveBeenCalledTimes(1);
   await waitFor(() => expect(getTripByIdApi).toHaveBeenCalledWith("12"));
@@ -227,10 +228,10 @@ test("blank or cancelled edits never write", () => {
   mount();
   fireEvent.click(screen.getByRole("button", { name: "일정명 수정" }));
   fireEvent.change(screen.getByRole("textbox", { name: "일정명" }), { target: { value: " " } });
-  fireEvent.click(screen.getByRole("button", { name: "저장" }));
+  fireEvent.blur(screen.getByRole("textbox", { name: "일정명" }));
   expect(screen.getByText("일정명은 1~100자로 입력해 주세요.")).toBeInTheDocument();
   expect(renameTripTitleApi).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "취소" }));
+  fireEvent.keyDown(screen.getByRole("textbox", { name: "일정명" }), { key: "Escape" });
   expect(screen.getByRole("heading", { name: "오사카 여행" })).toBeInTheDocument();
 });
 test("ambiguous rename never writes twice and requires read-only refresh", async () => {
@@ -238,9 +239,9 @@ test("ambiguous rename never writes twice and requires read-only refresh", async
   mount();
   fireEvent.click(screen.getByRole("button", { name: "일정명 수정" }));
   fireEvent.change(screen.getByRole("textbox", { name: "일정명" }), { target: { value: "새 제목" } });
-  fireEvent.click(screen.getByRole("button", { name: "저장" }));
+  fireEvent.blur(screen.getByRole("textbox", { name: "일정명" }));
   expect(await screen.findByText(/일정명 변경 여부를 확인하지 못했어요/)).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "저장" })).toBeDisabled();
+  expect(screen.getByRole("textbox", { name: "일정명" })).toBeDisabled();
   fireEvent.click(screen.getByRole("button", { name: "일정 다시 조회" }));
   expect(reload).toHaveBeenCalledTimes(1);
   expect(renameTripTitleApi).toHaveBeenCalledTimes(1);

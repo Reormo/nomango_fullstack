@@ -193,3 +193,8 @@
  .v16-detail-view-toggle::before,.v16-detail-version-toggle::before,.v16-detail-time-switch-track,.v16-detail-time-switch-track>span{transition:none}
  .v16-detail-day-list{animation:none!important}
 }
+
+/* Rename in place at the original font size, like a desktop file label. */
+.v16-detail-summary h1 .v16-detail-title-form{display:block;gap:0;margin:0}
+.v16-detail-summary h1 .v16-detail-title-form input{width:100%;min-width:0;max-width:100%;padding:0 1px 1px;border:0;border-bottom:1px solid #347fe8;border-radius:0;outline:none;background:transparent;font:inherit;font-size:inherit;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;box-shadow:none}
+.v16-detail-summary h1 .v16-detail-title-form input:focus-visible{outline:0;box-shadow:0 2px 0 -1px #347fe8}
