@@ -128,10 +128,13 @@ export default function TripPlacePickerPage() {
     (catalog.some(p => p.id === id) || sources.some(item => item.places.some(p => p.id === id))));
   const validDays = selectedDays.filter(dayNumber => days.some(d => d.day === dayNumber));
   const appliedDays = validDays;
-  const optimizedDraft = optimizedMode ? readOptimizedVersions(tripId, account, tripPlaces)[String(initialDay)] : null;
-  const optimizedPlaceIds = new Set(optimizedDraft?.order?.map(key =>
-    Number(tripPlaces.find(place => String(place.tripPlaceId ?? place.id) === String(key))?.placeId ??
-      optimizedDraft?.addedPlaces?.[String(key)]?.placeId)).filter(Number.isSafeInteger) || []);
+  const optimizedVersions = optimizedMode ? readOptimizedVersions(tripId, account, tripPlaces) : {};
+  const optimizedIdsByDay = Object.fromEntries(Object.entries(optimizedVersions).map(([dayNumber, draft]) => [
+    dayNumber, new Set(draft.order.map(key => Number(
+      draft.sourcePlaces?.[String(key)]?.placeId ??
+      tripPlaces.find(visit => String(visit.tripPlaceId ?? visit.id) === String(key))?.placeId ??
+      draft.addedPlaces?.[String(key)]?.placeId)).filter(Number.isSafeInteger)),
+  ]));
   const returnToEditor = () => "/route-result?id=" + encodeURIComponent(tripId) +
     "&edit=1&day=" + encodeURIComponent(appliedDays[0] || initialDay) +
     (optimizedMode ? "&version=optimized" : "") + originSuffix;
@@ -381,10 +384,7 @@ export default function TripPlacePickerPage() {
         {visible.map(place => <PlaceItem key={place.id} place={place}
           engagement={engagement[place.id]} selected={selectedIds.includes(place.id)}
           already={optimizedMode ? selectedDays.length > 0 && selectedDays.every(targetDay =>
-            readOptimizedVersions(tripId, account, tripPlaces)[String(targetDay)]?.order?.some(key =>
-              Number(readOptimizedVersions(tripId, account, tripPlaces)[String(targetDay)]?.sourcePlaces?.[String(key)]?.placeId ??
-                tripPlaces.find(visit => String(visit.tripPlaceId ?? visit.id) === String(key))?.placeId ??
-                readOptimizedVersions(tripId, account, tripPlaces)[String(targetDay)]?.addedPlaces?.[String(key)]?.placeId) === Number(place.id))) :
+              optimizedIdsByDay[String(targetDay)]?.has(Number(place.id))) :
             selectedDays.length > 0 && selectedDays.every(targetDay =>
              tripPlaces.some(visit => Number(visit.day) === targetDay && Number(visit.placeId) === Number(place.id)))} onToggle={pick} onDetail={openPlace}/>)}
       </ul> : <div className="v166-no-results">
