@@ -170,9 +170,9 @@ test("holding a minute arrow repeats after the initial delay, then stops on rele
     mount();
     fireEvent.click(screen.getByRole("button",{name:"오사카성 방문 정보 수정"}));
     const arrow=screen.getByRole("button",{name:"분 아래 화살표"});
-    fireEvent.pointerDown(arrow,{pointerType:"mouse",button:0});
+    fireEvent.mouseDown(arrow,{button:0});
     act(()=>jest.advanceTimersByTime(715));
-    fireEvent.pointerUp(arrow);
+    fireEvent.mouseUp(arrow);
     fireEvent.click(arrow);
     expect(screen.getByRole("spinbutton",{name:"분"})).toHaveAttribute("aria-valuetext","03");
     act(()=>jest.advanceTimersByTime(500));

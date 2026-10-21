@@ -48,6 +48,7 @@ function ClockSegment({ part, label, display, valueNow, max, disabled, onStep })
     clearInterval(holdInterval.current);
   }, []);
   const start = direction => {
+    if (holdTimeout.current || holdInterval.current) return;
     stop();
     longHeld.current = false;
     holdTimeout.current = setTimeout(() => {
@@ -59,10 +60,13 @@ function ClockSegment({ part, label, display, valueNow, max, disabled, onStep })
   const arrow = direction => <button type="button" className={"v16-inline-clock-arrow is-" + direction}
     disabled={disabled} aria-label={label + (direction === "up" ? " 위 화살표" : " 아래 화살표")}
     onPointerDown={event => {
-      if (event.pointerType === "mouse" && event.button !== 0) return;
+      if (event.pointerType === "mouse" && event.button != null && event.button !== 0) return;
       start(direction);
     }}
     onPointerUp={stop} onPointerCancel={stop} onPointerLeave={stop}
+    onMouseDown={event => { if (event.button === 0) start(direction); }}
+    onMouseUp={stop} onMouseLeave={stop}
+    onTouchStart={() => start(direction)} onTouchEnd={stop} onTouchCancel={stop}
     onClick={() => {
       if (longHeld.current) { longHeld.current = false; return; }
       latestStep.current(part, direction);

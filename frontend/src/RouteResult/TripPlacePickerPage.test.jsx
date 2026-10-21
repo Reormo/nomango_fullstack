@@ -94,8 +94,36 @@ test("all days can be cleared and submission requires selected days",async()=>{
   fireEvent.click(screen.getByRole("button",{name:"홍콩 숙소 선택"}));
   expect(screen.getByRole("button",{name:"1곳 선택 완료"})).toBeDisabled();
   expect(addPlaceToTripApi).not.toHaveBeenCalled();
+  expect(screen.queryByText("추가할 일차를 선택해 주세요.")).not.toBeInTheDocument();
   fireEvent.click(within(days).getByRole("button",{name:/2일차/}));
   expect(screen.getByRole("button",{name:"1곳 선택 완료"})).toBeEnabled();
+});
+test("deselecting all days clears every faint already-in-day check without altering the basket",async()=>{
+  getTripPlacesApi.mockResolvedValue([{tripPlaceId:99,placeId:1,day:1,visitOrder:1}]);
+  mount();
+  const place=await screen.findByRole("button",{name:"홍콩 숙소 선택"});
+  expect(place).toHaveClass("is-already");
+  fireEvent.click(within(screen.getByRole("region",{name:"추가 날짜 선택"}))
+    .getByRole("button",{name:/1일차/}));
+  expect(screen.getByRole("button",{name:"홍콩 숙소 선택"})).not.toHaveClass("is-already");
+  expect(screen.queryByText("추가할 일차를 선택해 주세요.")).not.toBeInTheDocument();
+});
+test("reentering resets target day but preserves picked places and filters from session",async()=>{
+  const first=mount();
+  await screen.findByRole("button",{name:"홍콩 숙소 선택"});
+  fireEvent.click(screen.getByRole("button",{name:"홍콩 숙소 선택"}));
+  fireEvent.click(within(screen.getByRole("region",{name:"추가 날짜 선택"}))
+    .getByRole("button",{name:/2일차/}));
+  fireEvent.click(within(screen.getByRole("region",{name:"추가 날짜 선택"}))
+    .getByRole("button",{name:/1일차/}));
+  fireEvent.change(screen.getByRole("searchbox",{name:"홍콩 장소 검색"}),{target:{value:"숙소"}});
+  first.unmount();
+  mount();
+  const days=screen.getByRole("region",{name:"추가 날짜 선택"});
+  expect(within(days).getByRole("button",{name:/1일차/})).toHaveAttribute("aria-pressed","true");
+  expect(within(days).getByRole("button",{name:/2일차/})).toHaveAttribute("aria-pressed","false");
+  expect(screen.getByRole("searchbox",{name:"홍콩 장소 검색"})).toHaveValue("숙소");
+  expect(await screen.findByRole("button",{name:"홍콩 숙소 선택 해제"})).toHaveAttribute("aria-pressed","true");
 });
 test("region-limited search overrides current folder; category uses existing seven codes",async()=>{
   mount();
@@ -176,7 +204,8 @@ test("already added place is a subdued check until deliberately selected",async(
   expect(place).toHaveClass("is-already");
   expect(place).toHaveAttribute("aria-pressed","false");
   fireEvent.click(place);
-  expect(screen.getByRole("button",{name:"홍콩 숙소 선택 해제"})).not.toHaveClass("is-already");
+  expect(within(screen.getByRole("list",{name:"장소 목록"}))
+    .getByRole("button",{name:"홍콩 숙소 선택 해제"})).not.toHaveClass("is-already");
   expect(addPlaceToTripApi).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button",{name:"1곳 선택 완료"}));
   expect(await screen.findByRole("alertdialog",{name:"중복 장소 추가 확인"})).toBeInTheDocument();

@@ -134,8 +134,9 @@ export default function TripPlacePickerPage() {
   }, [catalog, sources]);
   useEffect(() => {
     const initial = readDraft(storageKey);
-    setDay(initial && Number.isSafeInteger(initial.day) ? initial.day : initialDay);
-    setSelectedDays(Array.isArray(initial?.selectedDays) ? initial.selectedDays : [initialDay]);
+    setDay(initialDay);
+    // Reopening the picker resets only the target days, not its saved basket/filters.
+    setSelectedDays([initialDay]);
     setSource(initial?.source || "all");
     setCategory(initial?.category || "ALL");
     setQuery(initial?.query || "");
@@ -304,7 +305,6 @@ export default function TripPlacePickerPage() {
             <strong>{item.label}</strong><small>{item.dateLabel}</small>
           </button>)}
         </div>
-      {selectedDays.length === 0 && <p className="v166-day-empty" role="status">추가할 일차를 선택해 주세요.</p>}
       </section>
       <div className="v166-search-wrap">
         <SearchIcon/>
@@ -335,7 +335,8 @@ export default function TripPlacePickerPage() {
       {visible.length ? <ul className="v166-results" aria-label="장소 목록">
         {visible.map(place => <PlaceItem key={place.id} place={place}
           engagement={engagement[place.id]} selected={selectedIds.includes(place.id)}
-          already={tripPlaces.some(visit => Number(visit.day) === actualDay && Number(visit.placeId) === Number(place.id))} onToggle={pick} onDetail={openPlace}/>)}
+          already={selectedDays.length > 0 && selectedDays.includes(actualDay) &&
+             tripPlaces.some(visit => Number(visit.day) === actualDay && Number(visit.placeId) === Number(place.id))} onToggle={pick} onDetail={openPlace}/>)}
       </ul> : <div className="v166-no-results">
         {query ? "해당 지역에서 검색된 장소가 없어요." :
           source === "all" ? destination.name + "에 등록된 장소가 없어요." :
