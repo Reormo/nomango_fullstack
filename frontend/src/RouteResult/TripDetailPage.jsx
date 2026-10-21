@@ -7,8 +7,10 @@ import { getAuthSnapshot } from "../utils/authState";
 import { getTripByIdApi, getTripPlacesApi, deleteTripDayPlacesApi, renameTripTitleApi } from "../api/tripApi";
 import { uncertainMutation } from "../utils/useMutationTask";
 import { defaultDetailView, formatTripDate, tripDays, tripStayLabel } from "./tripDetailModel";
-import { readOptimizedVersions } from "./tripOptimizationVersionStore";
+import { readOptimizedVersions, saveOptimizedDay } from "./tripOptimizationVersionStore";
 import { clockLabel, placeKey } from "./tripOptimizationModel";
+import { optimizedStay } from "./optimizedVisitDraft";
+import TripOptimizedEditor from "./TripOptimizedEditor";
 import TripInlineEditor from "./TripInlineEditor";
 import "./TripDetailPage.css";
 
@@ -63,7 +65,8 @@ function PlaceTimeline({ day, onEdit, onPlaceDetail, onReview, showTimes }) {
   </div>;
 }
 
-function DaySection({ value, onEdit, onPlaceDetail, onReview, editMode, tripId, onRefresh, openFirst, openPlace,
+function DaySection({ value, onEdit, onPlaceDetail, onReview, editMode, optimizedEdit, optimizedDraft, onSaveOptimized,
+  tripId, onRefresh, openFirst, openPlace,
   showTimes, onToggleTimes, deleteMode, onToggleDelete, deleteSelected, onSelectDelete, deleteBusy }) {
   return <section className="v16-detail-day-card" aria-label={value.label + " 일정"}>
     <header className="v16-detail-day-heading">
@@ -89,7 +92,7 @@ function DaySection({ value, onEdit, onPlaceDetail, onReview, editMode, tripId, 
         </div>
       </div>
       <div className="v16-detail-day-actions">
-        {editMode ? <>
+        {editMode && !optimizedEdit ? <>
           <button type="button" className="v16-detail-day-add" aria-label={value.label + "에 장소 추가"}
             disabled={deleteBusy} onClick={() => onEdit(value.day, true)}><Icon name="plus"/></button>
           <button type="button" className={"v16-detail-day-trash" + (deleteMode ? " is-active" : "")}
@@ -102,7 +105,9 @@ function DaySection({ value, onEdit, onPlaceDetail, onReview, editMode, tripId, 
           onClick={() => onEdit(value.day, false, true)}><Icon name="edit"/> 편집</button>}
       </div>
     </header>
-    {editMode ? <TripInlineEditor tripId={tripId} day={value} onRefresh={onRefresh}
+    {editMode && optimizedEdit ? <TripOptimizedEditor key={value.day} day={value}
+        draft={optimizedDraft} onSave={onSaveOptimized} onPlaceDetail={onPlaceDetail}/>
+      : editMode ? <TripInlineEditor tripId={tripId} day={value} onRefresh={onRefresh}
         onPlaceDetail={onPlaceDetail} onAddPlaces={() => onEdit(value.day, true)}
         autoOpenFirst={openFirst} autoOpenPlace={openPlace} deleteMode={deleteMode}
         externalDeleteSelection={deleteSelected} onExternalDeleteSelection={onSelectDelete}
@@ -121,6 +126,8 @@ export default function TripDetailPage() {
   const account = useSessionKey();
   const id = params.get("id");
   const editMode = params.get("edit") === "1";
+  const editVersion = params.get("version") === "optimized" ? "optimized" : "manual";
+  const optimizedEdit = editMode && editVersion === "optimized";
   const editDay = Number(params.get("day")) || 1;
   const openFirst = params.get("open") === "first";
   const openPlace = /^\d+$/.test(params.get("place") || "") ? params.get("place") : null;
@@ -131,15 +138,17 @@ export default function TripDetailPage() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [hiddenTimeDays, setHiddenTimeDays] = useState({});
   const [version, setVersion] = useState("optimized");
+  const [optimizedRevision, setOptimizedRevision] = useState(0);
   const returnVersion = useRef("optimized");
   const optimizedVersions = useMemo(() =>
     result.status === "success" ? readOptimizedVersions(id, account, result.places) : {},
-    [result.status, result.places, id, account]);
+    [result.status, result.places, id, account, optimizedRevision]);
   const hasOptimized = Object.keys(optimizedVersions).length > 0;
+  const activeVersion = editMode ? editVersion : version;
   const displayDays = useMemo(() => days.map(day => {
     const draft = optimizedVersions[String(day.day)];
-    if (version !== "optimized" || !draft || draft.stale) {
-      return { ...day, optimizedStale: Boolean(draft?.stale && version === "optimized") };
+    if (activeVersion !== "optimized" || !draft || draft.stale) {
+      return { ...day, optimizedStale: Boolean(draft?.stale && activeVersion === "optimized") };
     }
     const rows = draft.rows || [];
     const arranged = draft.order.map((key, index) => {
@@ -147,12 +156,15 @@ export default function TripDetailPage() {
       const matching = rows.find(row => String(row.id) === String(key) &&
         ["start", "fixed", "place", "end"].includes(row.type));
       return original ? { ...original, visitOrder: index + 1,
-        arrivalTime: matching?.time != null ? clockLabel(matching.time) : original.arrivalTime } : null;
+        arrivalTime: matching ? (matching.time != null ? clockLabel(matching.time) : "") : original.arrivalTime,
+        stayDuration: optimizedStay(draft, original),
+        memo: draft.memoOverrides && Object.prototype.hasOwnProperty.call(draft.memoOverrides, String(key))
+          ? draft.memoOverrides[String(key)] : original.memo } : null;
     }).filter(Boolean);
     return { ...day, optimized: true, places: arranged,
       timeline: { status: "success", items: arranged.map(place =>
         ({ visitOrder: place.visitOrder, arrivalTime: place.arrivalTime })) } };
-  }), [days, optimizedVersions, version]);
+  }), [days, optimizedVersions, activeVersion]);
   const [notice, setNotice] = useState("");
   const [editWarning, setEditWarning] = useState(null);
   const [bulkDeleteMode, setBulkDeleteMode] = useState(false);
@@ -277,12 +289,36 @@ export default function TripDetailPage() {
       if (alive()) setBulkBusy(false);
     }
   };
-  const enterEditor = (chosen, first = false) => {
-    returnVersion.current = version;
-    setVersion("manual");
+  const enterEditor = (chosen, first = false, targetVersion = "manual") => {
+    returnVersion.current = targetVersion;
+    setVersion(targetVersion);
     if (view === "tabs") setActiveIndex(Math.max(0, chosen - 1));
     navigate("/route-result?id=" + encodeURIComponent(id) + "&edit=1&day=" + chosen +
-      (first ? "&open=first" : ""));
+      (first ? "&open=first" : "") + (targetVersion === "optimized" ? "&version=optimized" : ""));
+  };
+  const saveOptimizedEdit = (day, nextDraft) => {
+    const current = readOptimizedVersions(id, account, result.places)[String(day)];
+    if (!current || current.stale || !Array.isArray(nextDraft.order) ||
+      current.order.length !== nextDraft.order.length ||
+      new Set(nextDraft.order.map(String)).size !== current.order.length ||
+      nextDraft.order.some(key => !current.order.includes(String(key)))) return false;
+    const stored = saveOptimizedDay(id, account, result.places, day, nextDraft);
+    if (stored) setOptimizedRevision(count => count + 1);
+    return stored;
+  };
+  const switchEditVersion = target => {
+    if (target === editVersion) return;
+    const chosen = view === "tabs" ? activeIndex + 1 : editDay;
+    if (target === "optimized") {
+      const draft = optimizedVersions[String(chosen)];
+      if (draft && !draft.stale) {
+        setEditWarning({chosen,first:false,isCareful:draft.mode !== "quick",fromEdit:true});
+        return;
+      }
+      navigate("/route-result?id="+encodeURIComponent(id)+"&edit=1&day="+chosen+"&version=optimized");
+      return;
+    }
+    navigate("/route-result?id="+encodeURIComponent(id)+"&edit=1&day="+chosen);
   };
   const goNextStage = (kind, day, add = false, first = false) => {
     if (bulkBusy) return;
@@ -304,7 +340,7 @@ export default function TripDetailPage() {
         // Old browser-local snapshots lack a mode; prefer the stronger warning.
         const isCareful = target ? target.mode !== "quick" :
           valid.some(([, draft]) => draft.mode !== "quick");
-        setEditWarning({ chosen, first, isCareful });
+        setEditWarning({ chosen, first, isCareful, fromEdit: false });
         return;
       }
     }
@@ -312,7 +348,7 @@ export default function TripDetailPage() {
   };
   const finishEditing = () => {
     if (bulkBusy) return;
-    setVersion(returnVersion.current);
+    setVersion(editVersion);
     navigate("/route-result?id=" + encodeURIComponent(id));
   };
   const goPlaceDetail = place => {
@@ -450,21 +486,24 @@ export default function TripDetailPage() {
       </p>}
     </section>
     <section className="v16-detail-schedule" aria-label="여행 일정 목록">
-      <div className={"v16-detail-view-toolbar" + (hasOptimized && !editMode ? " has-optimized" : "")}>
+      <div className={"v16-detail-view-toolbar" + (hasOptimized ? " has-optimized" : "")}>
         <div className="v16-detail-view-toggle" role="group" aria-label="보기 방식 전환">
           <button type="button" aria-label="목록형" title="목록형" aria-pressed={view === "list"}
             className={view === "list" ? "is-active" : ""} onClick={() => setView("list")}>
-            <Icon name="list"/>{(!hasOptimized || editMode) && " 목록형"}</button>
+            <Icon name="list"/>{!hasOptimized && " 목록형"}</button>
           <button type="button" aria-label="버튼형" title="버튼형" aria-pressed={view === "tabs"}
             className={view === "tabs" ? "is-active" : ""} onClick={() => setView("tabs")}>
-            <Icon name="grid"/>{(!hasOptimized || editMode) && " 버튼형"}</button>
+            <Icon name="grid"/>{!hasOptimized && " 버튼형"}</button>
         </div>
-        {hasOptimized && !editMode && <div className="v16-detail-version-toggle" role="group" aria-label="일정 버전 전환">
-          <button type="button" aria-pressed={version === "manual"}
-            className={version === "manual" ? "is-active" : ""} onClick={() => setVersion("manual")}>
+        {hasOptimized && <div className="v16-detail-version-toggle" role="group"
+          aria-label={editMode ? "편집 일정 버전 전환" : "일정 버전 전환"}>
+          <button type="button" aria-pressed={activeVersion === "manual"}
+            className={activeVersion === "manual" ? "is-active" : ""}
+            onClick={() => editMode ? switchEditVersion("manual") : setVersion("manual")}>
             직접 만든 일정</button>
-          <button type="button" aria-pressed={version === "optimized"}
-            className={version === "optimized" ? "is-active" : ""} onClick={() => setVersion("optimized")}>
+          <button type="button" aria-pressed={activeVersion === "optimized"}
+            className={activeVersion === "optimized" ? "is-active" : ""}
+            onClick={() => editMode ? switchEditVersion("optimized") : setVersion("optimized")}>
             최적화한 일정</button>
         </div>}
       </div>
@@ -479,9 +518,11 @@ export default function TripDetailPage() {
         </button>)}
       </div>}
       <div className="v16-detail-day-list">
-        {(view === "list" ? (editMode ? days : displayDays) :
-          [editMode ? (days[activeIndex] || days[0]) : (displayDays[activeIndex] || displayDays[0])])
-          .map(day => <DaySection key={day.day} value={day} editMode={editMode}
+        {(view === "list" ? (editMode && !optimizedEdit ? days : displayDays) :
+          [editMode && !optimizedEdit ? (days[activeIndex] || days[0]) : (displayDays[activeIndex] || displayDays[0])])
+          .map(day => <DaySection key={day.day + ":" + activeVersion} value={day} editMode={editMode}
+            optimizedEdit={optimizedEdit} optimizedDraft={optimizedVersions[String(day.day)]}
+            onSaveOptimized={saveOptimizedEdit}
             tripId={id} onRefresh={result.refreshInPlace} onPlaceDetail={goPlaceDetail}
             onReview={goReview} openFirst={editMode && openFirst && day.day === editDay}
             openPlace={editMode && day.day === editDay ? openPlace : null}
@@ -526,12 +567,12 @@ export default function TripDetailPage() {
             <button type="button" onClick={() => {
               const { chosen, first } = editWarning;
               setEditWarning(null);
-              enterEditor(chosen, first);
+              enterEditor(chosen, first, "optimized");
             }}>그래도 편집하기</button>
           </div>
         </div>
       </div>, document.body)}
-    {editMode && createPortal(<div className={"v16-inline-floating-delete" +
+    {editMode && !optimizedEdit && createPortal(<div className={"v16-inline-floating-delete" +
       (bulkDeleteMode && bulkSelected.length ? " is-visible" : "")}
       role="region" aria-label="전체 일차 선택한 장소 삭제"
       aria-hidden={!(bulkDeleteMode && bulkSelected.length)}
@@ -542,7 +583,7 @@ export default function TripDetailPage() {
         <Icon name="trash"/> 삭제하기 <strong>{bulkSelected.length}</strong>
       </button>
     </div>, document.body)}
-    {editMode && bulkConfirm && createPortal(<div className="v16-inline-delete-overlay">
+    {editMode && !optimizedEdit && bulkConfirm && createPortal(<div className="v16-inline-delete-overlay">
       <div className="v16-inline-delete-dialog" role="alertdialog" aria-modal="true"
         aria-label="전체 일차 선택한 장소 삭제 확인" aria-describedby="v16-bulk-delete-message">
         <strong>선택한 장소를 일정에서 삭제할까요?</strong>
