@@ -42,13 +42,11 @@ function SortableVisit({ place, index, open, onToggle, onPlaceDetail, children, 
           {place.placeName}
           {place.placeId && <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>}
         </button>
-        <div className="v16-inline-place-meta">
-          {(place.arrivalTime || Number(place.stayDuration) > 0) && <>
-            <span>방문 {place.arrivalTime ? timeLabel(place.arrivalTime) : "--:--"}</span>
-            <span aria-hidden="true">·</span>
-            <span>머무르기 {Number(place.stayDuration) > 0 ? place.stayDuration : "--"}분</span>
-          </>}
-        </div>
+        {(place.arrivalTime || Number(place.stayDuration) > 0) && <div className="v16-inline-place-meta">
+          <span>방문 {place.arrivalTime ? timeLabel(place.arrivalTime) : "--:--"}</span>
+          <span aria-hidden="true">·</span>
+          <span>머무르기 {Number(place.stayDuration) > 0 ? place.stayDuration : "--"}분</span>
+        </div>}
         {place.memo && !open && <p className="v16-detail-memo">{place.memo}</p>}
       </div>
       {deleteMode ? <button type="button" className={"v16-inline-select" + (checked ? " is-selected" : "")}

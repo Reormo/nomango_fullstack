@@ -295,6 +295,7 @@ export default function TripDetailPage() {
   const enterEditor = (chosen, first = false, targetVersion = "manual") => {
     setVersion(targetVersion);
     if (view === "tabs") setActiveIndex(Math.max(0, chosen - 1));
+    if (targetVersion === "manual" && !first) setView("list");
     navigate("/route-result?id=" + encodeURIComponent(id) + "&edit=1&day=" + chosen +
       (first ? "&open=first" : "") + (targetVersion === "optimized" ? "&version=optimized" : ""));
   };
@@ -335,21 +336,15 @@ export default function TripDetailPage() {
       return;
     }
     if (editMode) return;
-    if (version === "optimized") {
-      const valid = Object.entries(optimizedVersions).filter(([, draft]) => !draft.stale);
-      if (valid.length) {
-        const selected = optimizedVersions[String(chosen)];
-        const target = selected && !selected.stale ? selected : null;
-        // Old browser-local snapshots lack a mode; prefer the stronger warning.
-        const isCareful = target ? target.mode !== "quick" :
-          valid.some(([, draft]) => draft.mode !== "quick");
-        if (!target?.manuallyEdited) {
-          setEditWarning({ chosen, first, isCareful, fromEdit: false });
-          return;
-        }
-      }
+    const candidate = version === "optimized" ? optimizedVersions[String(chosen)] : null;
+    const selectedOptimization = candidate && !candidate.stale ? candidate : null;
+    if (selectedOptimization && !selectedOptimization.manuallyEdited) {
+      setEditWarning({ chosen, first,
+        isCareful: selectedOptimization.mode !== "quick", fromEdit: false });
+      return;
     }
-    enterEditor(chosen, first, version === "optimized" ? "optimized" : "manual");
+    // A day without an actual optimized snapshot must open the original editor.
+    enterEditor(chosen, first, selectedOptimization ? "optimized" : "manual");
   };
   const finishEditing = () => {
     if (bulkBusy) return;
