@@ -202,7 +202,8 @@ test("ticket rail uses equal side gutters, a real perforation line and no side h
   expect(appCss).toContain("--app-width: 344px");
   expect(css).toContain("width:calc(100% + 2 * var(--home-rail-gutter))");
   expect(css).toContain("margin-inline:calc(-1 * var(--home-rail-gutter))");
-  expect(css).toContain(".home-v12 .home-city-rail,.home-v12 .home-hot-rail{padding-inline:0}");
+  expect(css).toContain("padding-inline:var(--home-rail-gutter)");
+  expect(css).toContain("scroll-padding-inline:var(--home-rail-gutter)");
   expect(css).toContain("padding:7px 16px 12px;scroll-padding-inline:16px");
   expect(css).toContain(".home-v12 .home-trip-rail>.home-boarding-pass-shadow{flex:0 0 calc(100% - 32px)");
   expect(css).toContain(".home-boarding-pass-shape{-webkit-mask-image:none;mask-image:none}");
