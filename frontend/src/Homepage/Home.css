@@ -596,6 +596,10 @@ html[data-theme="dark"] .travel-list {
    seam between its flexible upper panel and 48px footer (49px includes border).
    The whole ticket is masked as one piece so the cutouts also clip the shadow. */
 .home-v12 .home-boarding-pass-shape{--home-notch-center:calc(100% - 49px)}
+/* Keep the upper panel distinctly pale blue and the fixed footer white:
+   their color transition is exactly the cutout and perforation boundary. */
+.home-v12 .home-boarding-pass .home-pass-main{background:linear-gradient(140deg,#e8f5ff,#f0f8ff)}
+.home-v12 .home-boarding-pass .home-pass-bottom{background:var(--color-surface)}
 /* The zero-height seam is between the two differently colored flex siblings.
    Its dashed line overlays their shared boundary without shifting either. */
 .home-v12 .home-boarding-pass .home-ticket-perforation{
