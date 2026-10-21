@@ -362,3 +362,64 @@ test("booking deep link opens only the targeted visit's schedule editor",()=>{
   expect(within(day).getByRole("button",{name:"오사카성 방문 정보 수정"})).toBeInTheDocument();
   expect(screen.getByRole("button",{name:"버튼형"})).toHaveAttribute("aria-pressed","true");
 });
+
+test("quick optimized itinerary asks before editing and cancellation leaves it unchanged",()=>{
+  window.localStorage.clear();
+  const {saveOptimizedDay}=require("./tripOptimizationVersionStore");
+  expect(saveOptimizedDay(12,"account:test",places,1,{
+    mode:"quick",order:["1","2"],rows:[
+      {type:"start",id:"1",name:"오사카성",time:540},
+      {type:"end",id:"2",name:"도톤보리",time:600}],
+    warnings:[],
+  })).toBe(true);
+  try {
+    mount();
+    fireEvent.click(screen.getByRole("button",{name:"편집하기"}));
+    const dialog=screen.getByRole("alertdialog",{name:"최적화한 일정 편집 경고"});
+    expect(dialog.closest(".v16-detail-edit-guard-overlay")).toHaveClass("is-quick");
+    expect(dialog).toHaveTextContent("최적화한 동선이 달라질 수 있어요");
+    fireEvent.click(within(dialog).getByRole("button",{name:"취소"}));
+    expect(screen.queryByRole("alertdialog",{name:"최적화한 일정 편집 경고"})).not.toBeInTheDocument();
+    expect(screen.getByRole("button",{name:"최적화한 일정"})).toHaveAttribute("aria-pressed","true");
+    fireEvent.click(screen.getByRole("button",{name:"편집하기"}));
+    fireEvent.click(screen.getByRole("button",{name:"그래도 편집하기"}));
+    expect(screen.getByText("/route-result?id=12&edit=1&day=1")).toBeInTheDocument();
+    expect(screen.getByRole("button",{name:"편집 완료"})).toBeInTheDocument();
+  }finally{window.localStorage.clear();}
+});
+test("careful optimized itinerary uses a red warning but still allows user edits",()=>{
+  window.localStorage.clear();
+  const {saveOptimizedDay}=require("./tripOptimizationVersionStore");
+  expect(saveOptimizedDay(12,"account:test",places,1,{
+    mode:"careful",order:["1","2"],rows:[
+      {type:"start",id:"1",name:"오사카성",time:540},
+      {type:"end",id:"2",name:"도톤보리",time:600}],
+    warnings:[],
+  })).toBe(true);
+  try {
+    mount();
+    fireEvent.click(screen.getByRole("button",{name:"1일차 편집"}));
+    const dialog=screen.getByRole("alertdialog",{name:"최적화한 일정 편집 경고"});
+    expect(dialog.closest(".v16-detail-edit-guard-overlay")).toHaveClass("is-careful");
+    expect(dialog).toHaveTextContent("예약과 동선의 최적화 결과가 달라질 수 있어요");
+    fireEvent.keyDown(dialog,{key:"Escape"});
+    expect(screen.queryByRole("alertdialog",{name:"최적화한 일정 편집 경고"})).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button",{name:"편집하기"}));
+    fireEvent.click(screen.getByRole("button",{name:"그래도 편집하기"}));
+    expect(screen.getByRole("button",{name:"편집 완료"})).toBeInTheDocument();
+  }finally{window.localStorage.clear();}
+});
+test("a manually selected itinerary can be edited without an optimizer consent modal",()=>{
+  window.localStorage.clear();
+  const {saveOptimizedDay}=require("./tripOptimizationVersionStore");
+  saveOptimizedDay(12,"account:test",places,1,{
+    mode:"careful",order:["1","2"],rows:[],warnings:[],
+  });
+  try{
+    mount();
+    fireEvent.click(screen.getByRole("button",{name:"직접 만든 일정"}));
+    fireEvent.click(screen.getByRole("button",{name:"편집하기"}));
+    expect(screen.queryByRole("alertdialog",{name:"최적화한 일정 편집 경고"})).not.toBeInTheDocument();
+    expect(screen.getByRole("button",{name:"편집 완료"})).toBeInTheDocument();
+  }finally{window.localStorage.clear();}
+});
