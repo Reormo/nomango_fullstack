@@ -1,0 +1,117 @@
+import React from "react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import TripPlacePickerPage from "./TripPlacePickerPage";
+import { getTripByIdApi, getTripPlacesApi, addPlaceToTripApi } from "../api/tripApi";
+import { getDestinationsApi, getDestinationPlacesApi } from "../api/destinationApi";
+import { getFoldersApi, getFolderPlacesApi } from "../api/placeApi";
+import { getPlaceEngagementApi } from "../api/placeEngagementApi";
+
+jest.mock("../utils/useSessionKey", () => ({ __esModule: true, default: () => "account:test" }));
+jest.mock("../utils/authState", () => ({ getAuthSnapshot: () => ({ accountKey: "account:test" }) }));
+jest.mock("../api/tripApi", () => ({
+  getTripByIdApi: jest.fn(), getTripPlacesApi: jest.fn(), addPlaceToTripApi: jest.fn(),
+}));
+jest.mock("../api/destinationApi", () => ({
+  getDestinationsApi: jest.fn(), getDestinationPlacesApi: jest.fn(),
+}));
+jest.mock("../api/placeApi", () => ({
+  getFoldersApi: jest.fn(), getFolderPlacesApi: jest.fn(),
+}));
+jest.mock("../api/placeEngagementApi", () => ({ getPlaceEngagementApi: jest.fn() }));
+jest.mock("../components/PlacePhoto", () => () => <span>사진</span>);
+const trip = { id:12, title:"홍콩 여행", destination:"홍콩", startDate:"2026-11-12", endDate:"2026-11-15" };
+const hk = (id, name, placeCategory) => ({ id, name, placeCategory, region:"홍콩" });
+const home = hk(1, "홍콩 숙소", "STAY");
+const market = hk(2, "레이디스 마켓", "SHOPPING");
+const harbour = hk(3, "빅토리아 하버", "LANDMARK");
+const japanese = { id:10, name:"도쿄 타워", region:"일본", placeCategory:"LANDMARK" };
+const folders = [
+  {id:10,name:"좋아하는 장소",systemType:"FAVORITES"},
+  {id:11,name:"일본 여행",systemType:null},
+  {id:12,name:"홍콩 여행",systemType:null},
+];
+const paths = {
+  10:[market,harbour,japanese], 11:[japanese], 12:[home,market,harbour],
+};
+const Locator=()=>{const l=useLocation();return <output>{l.pathname+l.search}</output>};
+const mount=(path="/route-add-places?id=12&day=1")=>render(<MemoryRouter initialEntries={[path]}>
+  <Routes><Route path="/route-add-places" element={<TripPlacePickerPage/>}/>
+    <Route path="/route-result" element={<Locator/>}/>
+    <Route path="/detail" element={<Locator/>}/></Routes></MemoryRouter>);
+beforeEach(()=>{
+  jest.clearAllMocks();sessionStorage.clear();
+  getTripByIdApi.mockResolvedValue(trip);
+  getTripPlacesApi.mockResolvedValue([]);
+  getDestinationsApi.mockResolvedValue([{name:"홍콩",code:"hong-kong"}]);
+  getDestinationPlacesApi.mockResolvedValue([home,market,harbour]);
+  getFoldersApi.mockResolvedValue(folders);
+  getFolderPlacesApi.mockImplementation(async id=>paths[id]||[]);
+  getPlaceEngagementApi.mockImplementation(async ids=>ids.map(id=>({
+    placeId:id, likeCount:id+10, reviewCount:id, averageRating:id===1?4.5:null,
+  })));
+  addPlaceToTripApi.mockImplementation(async ({placeId})=>({tripPlaceId:placeId}));
+});
+afterEach(()=>sessionStorage.clear());
+test("opens with hotels, then favorites and region-ranked all folders in one strip",async()=>{
+  mount();
+  expect(await screen.findByRole("button",{name:"홍콩 숙소 선택"})).toBeInTheDocument();
+  const group=screen.getByRole("group",{name:"내 장소 목록"});
+  const labels=within(group).getAllByRole("button").map(x=>x.textContent);
+  expect(labels).toEqual(["내 숙소","좋아하는 장소","홍콩 여행","일본 여행"]);
+  expect(within(group).getByRole("button",{name:"홍콩 여행"})).toHaveClass("is-related");
+  expect(within(group).getByRole("button",{name:"일본 여행"})).not.toHaveClass("is-related");
+  expect(screen.getByText("★ 4.5")).toBeInTheDocument();
+  fireEvent.click(within(group).getByRole("button",{name:"좋아하는 장소"}));
+  expect(screen.getByRole("button",{name:"레이디스 마켓 선택"})).toBeInTheDocument();
+  expect(screen.queryByRole("button",{name:"도쿄 타워 선택"})).not.toBeInTheDocument();
+});
+test("region-limited search overrides current folder; category uses existing seven codes",async()=>{
+  mount();
+  await screen.findByRole("button",{name:"홍콩 숙소 선택"});
+  fireEvent.change(screen.getByRole("searchbox",{name:"홍콩 장소 검색"}),{target:{value:"마켓"}});
+  expect(screen.getByRole("button",{name:"레이디스 마켓 선택"})).toBeInTheDocument();
+  expect(screen.queryByRole("button",{name:"홍콩 숙소 선택"})).not.toBeInTheDocument();
+  const cats=within(screen.getByRole("group",{name:"장소 분류"})).getAllByRole("button");
+  expect(cats.map(x=>x.textContent)).toEqual(["전체","명소","문화","자연","맛집","쇼핑","체험","숙박"]);
+  fireEvent.click(within(screen.getByRole("group",{name:"장소 분류"})).getByRole("button",{name:"맛집"}));
+  expect(screen.getByText("해당 지역에서 검색된 장소가 없어요.")).toBeInTheDocument();
+});
+test("each day has an independent basket and selected places are added in selection order",async()=>{
+  mount();
+  await screen.findByRole("button",{name:"홍콩 숙소 선택"});
+  fireEvent.click(within(screen.getByRole("group",{name:"내 장소 목록"})).getByRole("button",{name:"좋아하는 장소"}));
+  fireEvent.click(screen.getByRole("button",{name:"레이디스 마켓 선택"}));
+  fireEvent.click(within(screen.getByRole("region",{name:"추가 날짜 선택"})).getByRole("button",{name:/2일차/}));
+  expect(screen.getByRole("button",{name:"장소를 선택해 주세요"})).toBeDisabled();
+  fireEvent.click(screen.getByRole("button",{name:"빅토리아 하버 선택"}));
+  expect(screen.getByRole("button",{name:"2일차에 1개 장소 담기"})).toBeInTheDocument();
+  fireEvent.click(within(screen.getByRole("region",{name:"추가 날짜 선택"})).getByRole("button",{name:/1일차/}));
+  expect(screen.getByRole("button",{name:"1일차에 1개 장소 담기"})).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button",{name:"빅토리아 하버 선택"}));
+  fireEvent.click(screen.getByRole("button",{name:"1일차에 2개 장소 담기"}));
+  await waitFor(()=>expect(addPlaceToTripApi).toHaveBeenCalledTimes(2));
+  expect(addPlaceToTripApi.mock.calls.map(([args])=>[args.placeId,args.visitOrder,args.day])).toEqual([[2,1,1],[3,2,1]]);
+  expect(await screen.findByText("/route-result?id=12&edit=1&day=1")).toBeInTheDocument();
+});
+test("detail opens public place page without selecting it",async()=>{
+  mount();
+  await screen.findByRole("button",{name:"홍콩 숙소 선택"});
+  fireEvent.click(screen.getByRole("button",{name:"홍콩 숙소 상세 보기"}));
+  expect(screen.getByText("/detail?id=1")).toBeInTheDocument();
+  expect(addPlaceToTripApi).not.toHaveBeenCalled();
+});
+test("does not show unconfirmed destination and never mixes another region",async()=>{
+  getDestinationsApi.mockResolvedValue([]);
+  mount();
+  expect(await screen.findByText(/이 여행의 지역 목록을 찾지 못했어요/)).toBeInTheDocument();
+  expect(getDestinationPlacesApi).not.toHaveBeenCalled();
+  expect(addPlaceToTripApi).not.toHaveBeenCalled();
+});
+test("already-added place is disabled in the same day, but selectable in another",async()=>{
+  getTripPlacesApi.mockResolvedValue([{ tripPlaceId:99, placeId:1, day:1, visitOrder:1 }]);
+  mount();
+  expect(await screen.findByRole("button",{name:"홍콩 숙소 이미 추가됨"})).toBeDisabled();
+  fireEvent.click(within(screen.getByRole("region",{name:"추가 날짜 선택"})).getByRole("button",{name:/2일차/}));
+  expect(screen.getByRole("button",{name:"홍콩 숙소 선택"})).not.toBeDisabled();
+});
