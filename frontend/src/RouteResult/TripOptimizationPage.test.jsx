@@ -250,3 +250,10 @@ test("careful optimization preserves a configured pinned-place stay for later op
   expect(saved.mode).toBe("careful");
   expect(saved.stayOverrides["3"]).toBe(95);
 });
+
+test("careful route shows calculated recommendation and the segment setup next step",()=>{
+  mount();
+  fireEvent.click(screen.getByRole("button",{name:/꼼꼼한 최적화/}));
+  expect(screen.getByText(/NomanGo가 자동 계산을 끝내 먼저 효율적으로 장소를 배치했어요/)).toBeInTheDocument();
+  expect(screen.getByText("이제 조금만 더 설정하면 NomanGo가 완성해드려요!")).toBeInTheDocument();
+});

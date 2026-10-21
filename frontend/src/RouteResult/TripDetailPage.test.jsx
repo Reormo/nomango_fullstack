@@ -486,3 +486,34 @@ test("edit-mode version switch changes workspaces, with confirmation only on opt
     expect(screen.getByRole("button",{name:"오사카성 방문 정보 수정"})).toBeInTheDocument();
   }finally{window.localStorage.clear();}
 });
+
+test("once optimized visit data has actually changed, re-entering its editor skips the warning",()=>{
+  window.localStorage.clear();
+  const {saveOptimizedDay}=require("./tripOptimizationVersionStore");
+  expect(saveOptimizedDay(12,"account:test",places,1,{
+    mode:"careful",order:["1","2"],
+    rows:[{type:"start",id:"1",name:"오사카성",time:540},
+      {type:"end",id:"2",name:"도톤보리",time:600}],warnings:[],
+    manuallyEdited:true
+  })).toBe(true);
+  try {
+    mount();
+    fireEvent.click(screen.getByRole("button",{name:"편집하기"}));
+    expect(screen.queryByRole("alertdialog",{name:"최적화한 일정 편집 경고"})).not.toBeInTheDocument();
+    expect(screen.getByRole("group",{name:"편집 일정 버전 전환"})).toBeInTheDocument();
+  }finally{window.localStorage.clear();}
+});
+test("trip title blur automatically adds a free suffix when another owned trip has the same title",async()=>{
+  getTripsApi.mockResolvedValue([
+    shortTrip,{id:17,title:"홍콩"},{id:18,title:"홍콩 (1)"}
+  ]);
+  const requested="홍콩 (2)";
+  renameTripTitleApi.mockResolvedValue({...shortTrip,title:requested});
+  getTripByIdApi.mockResolvedValue({...shortTrip,title:requested});
+  mount();
+  fireEvent.click(screen.getByRole("button",{name:"일정명 수정"}));
+  fireEvent.change(screen.getByRole("textbox",{name:"일정명"}),{target:{value:"홍콩"}});
+  fireEvent.blur(screen.getByRole("textbox",{name:"일정명"}));
+  await waitFor(()=>expect(renameTripTitleApi).toHaveBeenCalledWith({tripId:"12",title:requested}));
+  expect(screen.queryByText("일정명을 변경했어요.")).not.toBeInTheDocument();
+});
