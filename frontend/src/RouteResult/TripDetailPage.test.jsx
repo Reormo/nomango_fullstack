@@ -27,6 +27,7 @@ const mount = () => render(<MemoryRouter initialEntries={["/route-result?id=12"]
   <Route path="/route-result" element={<><TripDetailPage/><Locator/></>}/>
   <Route path="/route-optimize" element={<Locator/>}/>
   <Route path="/route-edit" element={<Locator/>}/>
+  <Route path="/route-add-places" element={<Locator/>}/>
   <Route path="/detail" element={<Locator/>}/>
 </Routes></MemoryRouter>);
 beforeEach(() => {
@@ -116,10 +117,7 @@ test("day card adds a per-day plus and displays the count beside the date", () =
   const day = screen.getByRole("region", { name: "1일차 일정" });
   expect(within(day).getByText("2곳")).toBeInTheDocument();
   fireEvent.click(within(day).getByRole("button", { name: "1일차에 장소 추가" }));
-  expect(screen.getByText("/route-result?id=12&edit=1&day=1&add=1")).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "편집 완료" })).toBeInTheDocument();
-  expect(screen.getByRole("heading", { name: "오사카 여행" })).toBeInTheDocument();
-  expect(screen.getByRole("group", { name: "보기 방식 전환" })).toBeInTheDocument();
+  expect(screen.getByText("/route-add-places?id=12&day=1")).toBeInTheDocument();
 });
 test("empty day also retains its own accessible plus", () => {
   useTripResult.mockImplementation(() => data(shortTrip, []));
@@ -127,7 +125,7 @@ test("empty day also retains its own accessible plus", () => {
   const day = screen.getByRole("region", { name: "3일차 일정" });
   expect(within(day).getByText("0곳")).toBeInTheDocument();
   fireEvent.click(within(day).getByRole("button", { name: "3일차에 장소 추가" }));
-  expect(screen.getByText("/route-result?id=12&edit=1&day=3&add=1")).toBeInTheDocument();
+  expect(screen.getByText("/route-add-places?id=12&day=3")).toBeInTheDocument();
 });
 test("detail place name navigates to the existing place detail route", () => {
   useTripResult.mockImplementation(() => data(shortTrip, places.map((p,i) => ({ ...p, placeId: 100 + i }))));
@@ -151,6 +149,14 @@ test("edit button keeps the same title, day card and toolbar while switching con
   expect(screen.getByRole("button", { name: "오사카성 장소 상세 보기" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "편집 완료" }));
   expect(screen.getByRole("button", { name: "경로 최적화" })).toBeInTheDocument();
+});
+test("plus inside edit mode also navigates to the dedicated day-scoped picker", () => {
+  useTripResult.mockImplementation(() => data(shortTrip, places));
+  mount();
+  fireEvent.click(screen.getByRole("button", { name: "편집하기" }));
+  const day = screen.getByRole("region", { name: "1일차 일정" });
+  fireEvent.click(within(day).getByRole("button", { name: "＋ 장소 추가" }));
+  expect(screen.getByText("/route-add-places?id=12&day=1")).toBeInTheDocument();
 });
 test("tap the title to rename only it and confirm the persisted title via GET", async () => {
   const title = "가을 오사카 여행";
