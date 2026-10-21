@@ -164,8 +164,9 @@ test("per-day clock toggle slides order column forward without changing stored v
   expect(within(first).getByText("09:00")).toHaveAttribute("aria-hidden","true");
   expect(within(first).getByText("09:00").closest(".v16-detail-timeline")).toHaveClass("is-time-hidden");
   expect(within(second).getByRole("button",{name:"2일차 방문 시간 숨기기"})).toHaveAttribute("aria-pressed","true");
-  fireEvent.click(within(first).getByRole("button",{name:"1일차 시간 표시 도움말"}));
-  expect(within(first).getByRole("note")).toHaveTextContent("실제 방문 시간은 변경되지 않아요");
+  const help = within(first).getByRole("button",{name:"1일차 시간 표시 도움말"});
+  expect(help).toHaveAttribute("aria-describedby","v16-time-help-1");
+  expect(first.querySelector(".v16-detail-time-help")).toHaveTextContent("실제 방문 시간은 변경되지 않아요");
   fireEvent.click(screen.getByRole("button",{name:"버튼형"}));
   fireEvent.click(screen.getByRole("button",{name:"목록형"}));
   expect(screen.getByRole("region",{name:"1일차 일정"})
