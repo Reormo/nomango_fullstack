@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Home from "./Home";
 
@@ -160,43 +160,60 @@ describe("V12 personalized home and real rankings", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "다시 조회" })[0]);
     await waitFor(() => expect(getHomeRankingsApi).toHaveBeenCalledTimes(2));
   });
-  it("keeps the hot-place thumb at either end while manually scrubbing", async () => {
+  it("scrubbed scrollbar follows elastically and settles with the same spring at both ends", async () => {
     mount();
     const rail = await screen.findByLabelText("최근 인기 장소 자동 순환 가로 스크롤");
     const slider = screen.getByRole("slider", { name: "지금 뜨는 장소 가로 이동" });
-
-    // jsdom has no actual horizontal layout; supply deterministic card offsets.
     Array.from(rail.children).forEach((card, index) => {
-      Object.defineProperty(card, "offsetLeft", { configurable: true, value: index * 100 });
+      Object.defineProperties(card, {
+        offsetLeft: { configurable: true, value: index * 100 },
+        offsetWidth: { configurable: true, value: 89 },
+      });
     });
-    // The infinite rail renders three copies; endpoints stay in the middle group.
     const groupSpan = rail.children[rail.children.length / 3].offsetLeft - rail.children[0].offsetLeft;
     Object.defineProperty(rail, "scrollWidth", { configurable: true, value: groupSpan * 3 });
     Object.defineProperty(rail, "clientWidth", { configurable: true, value: 100 });
     rail.scrollLeft = groupSpan;
 
-    fireEvent.pointerDown(slider);
-    fireEvent.change(slider, { target: { value: "100" } });
-    fireEvent.scroll(rail);
-    expect(rail.scrollLeft).toBe(groupSpan * 2);
-    expect(slider.value).toBe("100");
-    fireEvent.pointerUp(slider);
-    fireEvent.scroll(rail);
-    expect(rail.scrollLeft).toBe(groupSpan * 2);
-    expect(slider.value).toBe("100");
+    // Control frames rather than relying on layout or real timers in jsdom.
+    const nativeRaf = window.requestAnimationFrame, nativeCancel = window.cancelAnimationFrame;
+    const frames = new Map();
+    let nextId = 0;
+    window.requestAnimationFrame = callback => { frames.set(++nextId, callback); return nextId; };
+    window.cancelAnimationFrame = id => { frames.delete(id); };
+    const tick = stamp => {
+      const pending = [...frames.values()];
+      frames.clear();
+      act(() => pending.forEach(callback => callback(stamp)));
+    };
+    try {
+      fireEvent.pointerDown(slider);
+      fireEvent.change(slider, { target: { value: "100" } });
+      expect(slider.value).toBe("100");
+      expect(rail.scrollLeft).toBe(groupSpan); // Thumb leads the smoothly-following photos.
+      tick(performance.now() + 16);
+      expect(rail.scrollLeft).toBeGreaterThan(groupSpan);
+      expect(rail.scrollLeft).toBeLessThan(groupSpan * 2);
+      fireEvent.pointerUp(slider);
+      tick(performance.now() + 1000);
+      expect(rail.scrollLeft).toBe(groupSpan * 2);
 
-    fireEvent.pointerDown(slider);
-    fireEvent.change(slider, { target: { value: "0" } });
-    fireEvent.scroll(rail);
-    fireEvent.pointerUp(slider);
-    fireEvent.scroll(rail);
-    expect(rail.scrollLeft).toBe(groupSpan);
-    expect(slider.value).toBe("0");
+      fireEvent.pointerDown(slider);
+      fireEvent.change(slider, { target: { value: "0" } });
+      tick(performance.now() + 16);
+      expect(rail.scrollLeft).toBeLessThan(groupSpan * 2);
+      fireEvent.pointerUp(slider);
+      tick(performance.now() + 1000);
+      expect(rail.scrollLeft).toBe(groupSpan);
+    } finally {
+      window.requestAnimationFrame = nativeRaf;
+      window.cancelAnimationFrame = nativeCancel;
+    }
   });
 
 });
 
-test("ticket rail uses equal side gutters, a real perforation line and no side holes", () => {
+test("boarding passes have real centered half notches with tear line on the color boundary", () => {
   const css = fs.readFileSync(path.join(__dirname, "Home.css"), "utf8");
   const appCss = fs.readFileSync(path.join(__dirname, "../App.css"), "utf8");
   expect(appCss).toContain("--app-width: 344px");
@@ -206,7 +223,11 @@ test("ticket rail uses equal side gutters, a real perforation line and no side h
   expect(css).toContain("scroll-padding-inline:var(--home-rail-gutter)");
   expect(css).toContain("padding:7px 16px 12px;scroll-padding-inline:16px");
   expect(css).toContain(".home-v12 .home-trip-rail>.home-boarding-pass-shadow{flex:0 0 calc(100% - 32px)");
-  expect(css).toContain(".home-boarding-pass-shape{-webkit-mask-image:none;mask-image:none}");
+  expect(css).toContain("--home-notch-center:calc(100% - 49px)");
+  expect(css).toContain("radial-gradient(circle at 0 var(--home-notch-center)");
+  expect(css).toContain("radial-gradient(circle at 100% var(--home-notch-center)");
+  expect(css).toContain("flex:0 0 0;height:0;margin:0;border:0;position:relative");
+  expect(css).toContain("top:-1px;left:14px;right:14px;height:2px");
   expect(css).toContain("background:repeating-linear-gradient(90deg,#a8c5d8");
   expect(css).toContain("scroll-snap-align:center");
 });
