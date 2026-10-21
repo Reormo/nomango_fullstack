@@ -151,7 +151,7 @@ function Segment({ segment, index, byId, stays, overrides, evaluation, expanded,
     </div>}
     {breakdown?.upstreamLate>0 && <p className="v165-upstream">
       앞선 구간에서 넘어온 지연 약 {breakdown.upstreamLate}분이 누적 예상 도착 시간에 반영돼요.
-    </p>
+    </p>}
     {expanded && <div className="v165-segment-travel">
       <p>현재 방문 순서에 해당하는 이동 시간을 변경할 수 있어요. 장소 순서가 바뀌면 연결되는 구간도 달라져요.</p>
       {ids.slice(1).map((id, i) => {
