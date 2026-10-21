@@ -17,3 +17,12 @@ test("search keyword, recent keyword and page changes preserve the mounted route
 test("detail identity still resets when its query changes", () => {
   expect(getRouteBoundaryKey("/detail", "?id=1")).not.toBe(getRouteBoundaryKey("/detail", "?id=2"));
 });
+
+test("itinerary detail and editor share the same boundary for one trip", () => {
+  const detail = getRouteBoundaryKey("/route-result", "?id=12");
+  expect(getRouteBoundaryKey("/route-result", "?id=12&edit=1&day=2")).toBe(detail);
+  expect(getRouteBoundaryKey("/route-result", "?id=12&edit=1&day=2&version=optimized")).toBe(detail);
+  expect(getRouteBoundaryKey("/route-result", "?id=12&edit=1&day=1&open=first")).toBe(detail);
+  expect(getRouteBoundaryKey("/route-result", "?id=12&edit=1&day=1&place=123")).toBe(detail);
+  expect(getRouteBoundaryKey("/route-result", "?id=13")).not.toBe(detail);
+});
