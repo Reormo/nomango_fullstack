@@ -34,7 +34,7 @@ function PlaceTimeline({ day, onEdit, onPlaceDetail }) {
     {places.map((place, index) => {
       const matching = timeline?.status === "success" ?
         timeline.items.find(item => Number(item.visitOrder) === Number(place.visitOrder)) : null;
-      const time = matching?.arrivalTime || place.arrivalTime || "";
+      const time = place.arrivalTime || matching?.arrivalTime || "";
       return <article className="v16-detail-place" key={place.tripPlaceId ?? place.id}>
         <span className="v16-detail-sequence" aria-hidden="true">{index + 1}</span>
         <div className="v16-detail-place-copy">
