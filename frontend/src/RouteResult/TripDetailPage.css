@@ -110,3 +110,24 @@
 .v16-detail-day-heading .v16-detail-day-trash{display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--color-border);border-radius:11px;background:var(--color-surface);color:var(--color-danger);font:inherit;font-size:12px;cursor:pointer}
 .v16-detail-day-heading .v16-detail-day-trash.is-active{width:auto;min-width:45px;border:none;color:var(--color-text-strong);font-weight:750}
 .v16-detail-day-heading .v16-detail-day-edit:focus-visible,.v16-detail-day-heading .v16-detail-day-trash:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
+
+/* Day-specific display controls; these affect presentation only, never saved times. */
+.v16-detail-day-title-line{display:flex;align-items:center;gap:7px;min-width:0}
+.v16-detail-day-time-controls{display:flex;align-items:center;gap:3px;position:relative}
+.v16-detail-day-heading .v16-detail-time-toggle,.v16-detail-day-heading .v16-detail-time-help-trigger{display:grid;place-items:center;border:0;background:transparent;min-height:27px;min-width:27px;padding:3px;cursor:pointer;color:var(--color-text-muted)}
+.v16-detail-day-heading .v16-detail-time-toggle.is-on{color:var(--color-accent-text)}
+.v16-detail-day-heading .v16-detail-time-toggle svg{width:17px;height:17px}
+.v16-detail-day-heading .v16-detail-time-help-trigger{min-height:17px;min-width:17px;width:17px;height:17px;padding:0;border:1px solid var(--color-text-muted);border-radius:50%;font-size:10px;font-weight:700;line-height:1}
+.v16-detail-day-heading .v16-detail-time-toggle:focus-visible,.v16-detail-day-heading .v16-detail-time-help-trigger:focus-visible{outline:2px solid var(--color-focus);outline-offset:2px}
+.v16-detail-time-help{position:absolute;top:calc(100% + 7px);left:-32px;width:min(245px,73vw);z-index:12;border:1px solid var(--color-border);border-radius:10px;padding:10px 12px;background:var(--color-surface);box-shadow:0 5px 18px var(--color-shadow);color:var(--color-text);font-size:11px;font-weight:500;line-height:1.55}
+.v16-detail-time-left{overflow:hidden;transition:flex-basis 290ms cubic-bezier(.22,1,.36,1),width 290ms cubic-bezier(.22,1,.36,1),min-width 290ms cubic-bezier(.22,1,.36,1),opacity 210ms ease,padding 290ms ease}
+.v16-detail-timeline.is-time-hidden .v16-detail-time-left{flex-basis:0;min-width:0;width:0;padding:0;opacity:0}
+.v16-detail-place:not(:last-child)::after{transition:left 290ms cubic-bezier(.22,1,.36,1)}
+.v16-detail-timeline.is-time-hidden .v16-detail-place:not(:last-child)::after{left:13px}
+.v16-detail-place-heading .v16-detail-review-link{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;flex:0 0 32px;width:32px;height:39px;border:0;border-radius:7px;padding:0;background:transparent;color:#daa024;cursor:pointer}
+.v16-detail-place-heading .v16-detail-review-link svg{width:18px;height:18px}
+.v16-detail-place-heading .v16-detail-review-link small{font-size:9px;font-weight:650;line-height:1;color:var(--color-text-muted)}
+.v16-detail-place-heading .v16-detail-review-link:hover{background:var(--color-surface-muted)}
+@media (prefers-reduced-motion:reduce){
+  .v16-detail-time-left,.v16-detail-place:not(:last-child)::after{transition:none}
+}
