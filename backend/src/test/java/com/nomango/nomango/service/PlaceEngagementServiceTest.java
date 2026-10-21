@@ -36,6 +36,21 @@ class PlaceEngagementServiceTest {
         assertEquals(0L, counts.get(0).reviewCount());
         assertEquals(0L, counts.get(1).likeCount());
         assertEquals(0L, counts.get(1).reviewCount());
+        assertNull(counts.get(0).averageRating());
+        assertNull(counts.get(1).averageRating());
+    }
+
+    @Test
+    void returned_average_uses_real_review_aggregate() {
+        var service = new PlaceEngagementService(saved, reviews);
+        com.nomango.nomango.repository.PlaceAverageRatingProjection row =
+                mock(com.nomango.nomango.repository.PlaceAverageRatingProjection.class);
+        when(row.getPlaceId()).thenReturn(10L);
+        when(row.getAverageRating()).thenReturn(4.5);
+        when(reviews.averageRatingsByPlaceIds(List.of(10L))).thenReturn(List.of(row));
+        var data = service.getCounts(List.of(10L));
+        assertEquals(4.5, data.get(0).averageRating());
+        assertEquals(0L, data.get(0).reviewCount());
     }
 
     @Test
