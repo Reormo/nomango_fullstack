@@ -575,3 +575,14 @@ html[data-theme="dark"] .travel-list {
   .home-trip-rail:active,.home-city-rail:active,.home-hot-rail:active{cursor:grabbing}
 }
 .home-hot-count{display:block;font-size:10px;font-weight:700;line-height:1.35;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+
+/* Carousels extend to the right viewport edge without an empty trailing corner. */
+.home-v12 .home-trip-section,.home-v12 .home-rank-section{--home-rail-gutter:20px}
+.home-v12 .home-rail-wrap{width:calc(100% + var(--home-rail-gutter));margin-right:calc(-1 * var(--home-rail-gutter));min-width:0}
+.home-v12 .home-rail-slider{padding-right:var(--home-rail-gutter)}
+.home-v12 .home-city-rail,.home-v12 .home-hot-rail{padding-right:var(--home-rail-gutter)}
+.home-v12 .home-trip-rail{padding-right:var(--home-rail-gutter);scroll-padding-right:var(--home-rail-gutter)}
+/* Flat ticket sides, no semicircular punch marks or ghost outlines. */
+.home-boarding-pass-shape{-webkit-mask-image:none;mask-image:none}
+.home-boarding-pass-shape::before,.home-ticket-perforation::before,.home-ticket-perforation::after{content:none}
+@media(max-width:390px){.home-v12 .home-trip-section,.home-v12 .home-rank-section{--home-rail-gutter:16px}}

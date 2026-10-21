@@ -9,8 +9,9 @@ export function mainTabForRoute(pathname) {
   if (path === "/total") return "/recommend";
   if (path.startsWith("/route-create") || path.startsWith("/route-result") ||
       path.startsWith("/calendar")) return "/schedule";
+  if (path.startsWith("/my-schedule")) return "/schedule";
   if (path.startsWith("/mypage/") || path.startsWith("/saved-places") ||
-      path.startsWith("/my-schedule") || path.startsWith("/inquiry")) return "/mypage";
+      path.startsWith("/inquiry")) return "/mypage";
   if (path === "/popular-all") return "/home";
   return null;
 }
@@ -18,7 +19,10 @@ export function mainTabForRoute(pathname) {
 export default function getMainTabTransition(previousPath, nextPath) {
   // Only a destination that really is a bottom tab receives a tab slide;
   // detail/back navigation and ordinary subpage links keep their own motion.
-  const after = MAIN_TAB_ROUTES.indexOf((nextPath || "").toLowerCase());
+  const destination = (nextPath || "").toLowerCase();
+  const after = MAIN_TAB_ROUTES.indexOf(destination);
+  if (previousPath === "/home" && (destination.startsWith("/route-create") ||
+      destination === "/my-schedule")) return "route-transition--tab-from-right";
   const fromTab = mainTabForRoute(previousPath);
   const before = MAIN_TAB_ROUTES.indexOf(fromTab);
   if (before < 0 || after < 0 || before === after) return "";

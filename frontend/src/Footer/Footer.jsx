@@ -32,7 +32,8 @@ const Footer = () => {
       pathname.startsWith("/calendar") ||
       pathname.startsWith("/route-create") ||
       pathname.startsWith("/route-result") ||
-      pathname.startsWith("/route-add-places")
+      pathname.startsWith("/route-add-places") ||
+      pathname.startsWith("/my-schedule")
     ) {
       return "calendar";
     }
@@ -40,7 +41,6 @@ const Footer = () => {
     if (
       pathname.startsWith("/mypage") ||
       pathname.startsWith("/saved-places") ||
-      pathname.startsWith("/my-schedule") ||
       pathname.startsWith("/inquiry")
     ) {
       return "mypage";

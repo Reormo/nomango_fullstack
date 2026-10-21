@@ -95,7 +95,7 @@ function TripSection({ trips, status, retry, isSignedIn }) {
   return <section className="home-trip-section" aria-labelledby="home-trip-title">
     <div className="home-v12-heading">
       <div><p className="home-v12-eyebrow">MY TRIPS</p><h2 id="home-trip-title">이어서 계획하기</h2></div>
-      <Link to="/my-schedule" className="home-text-action">전체 일정</Link>
+      <Link to="/schedule" className="home-text-action">전체 일정</Link>
     </div>
     <div className="home-rail-wrap"><div className={`home-v12-rail home-trip-rail ${trips.length === 1 ? "home-single-rail" : ""}`}
       aria-label="내 여행 일정 목록" {...slides.railProps}>
@@ -171,9 +171,11 @@ function HotPlaceTile({ item, rank, duplicate = false }) {
           30일 활동 {item.engagementCount} · 좋아요 {item.likeCount} / 리뷰 {item.reviewCount}
         </small>}
     </div>
-    {!isPreview && <button className="home-hot-open" type="button" tabIndex={duplicate ? -1 : 0}
+    {<button className="home-hot-open" type="button" tabIndex={duplicate ? -1 : 0}
       aria-label={`${rank}위 ${item.name} 상세 보기`}
-      onClick={() => navigate(`/detail?id=${encodeURIComponent(item.placeId)}&source=home`)} />}
+      onClick={() => navigate(isPreview
+        ? `/search?keyword=${encodeURIComponent(item.name)}`
+        : `/detail?id=${encodeURIComponent(item.placeId)}&source=home`)} />}
     {isPreview && item.previewPhotoSource && <a className="home-hot-demo-credit" href={item.previewPhotoSource}
       target="_blank" rel="noopener noreferrer" tabIndex={duplicate ? -1 : 0} aria-label={`${item.name} 예시 사진 출처`}>사진 출처</a>}
   </article>;

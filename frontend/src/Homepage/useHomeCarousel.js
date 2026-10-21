@@ -118,13 +118,16 @@ export default function useHomeCarousel(count, { loop = false, auto = false } = 
     drag.current = { x: event.clientX, left: el.scrollLeft,
       snap: el.style.scrollSnapType, moved: false, id: event.pointerId };
     suppressNextClick.current = false;
-    el.setPointerCapture?.(event.pointerId);
+    // Preserve native Link click until the pointer actually drags the rail.
   };
   const onPointerMove = event => {
     const dragState = drag.current, el = ref.current;
     if (!dragState || !el || event.pointerId !== dragState.id) return;
     const delta = event.clientX - dragState.x;
-    if (Math.abs(delta) > 10) dragState.moved = true;
+    if (Math.abs(delta) > 10 && !dragState.moved) {
+      dragState.moved = true;
+      el.setPointerCapture?.(event.pointerId);
+    }
     if (!dragState.moved) return;
     el.style.scrollSnapType = "none";
     el.classList.add("is-dragging");
