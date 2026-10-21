@@ -11,7 +11,7 @@ import { uncertainMutation } from "../utils/useMutationTask";
 import { getPlacePhoto } from "../data/placePhotos";
 import PlacePhoto from "../components/PlacePhoto";
 import { tripDays } from "./tripDetailModel";
-import { readOptimizedVersions, saveOptimizedDay } from "./tripOptimizationVersionStore";
+import { readOptimizedVersions, saveOptimizedDays } from "./tripOptimizationVersionStore";
 import { addOptimizedPlace } from "./optimizedVisitDraft";
 import { PLACE_CATEGORIES, placeIdOf, destinationForTrip, normalizeFolderPlace,
   classifySources, belongsToDestination, filterPlaceList, togglePlaceSelection,
@@ -86,6 +86,7 @@ export default function TripPlacePickerPage() {
   const tripId = params.get("id");
   const initialDay = Number(params.get("day")) || 1;
   const optimizedMode = params.get("version") === "optimized";
+  const originSuffix = params.get("origin") === "past" ? "&origin=past" : "";
   const navigate = useNavigate();
   const account = useSessionKey();
   const storageKey = useStableKey(tripId, account, optimizedMode);
@@ -126,13 +127,14 @@ export default function TripPlacePickerPage() {
   const selectedIds = selection.filter(id =>
     (catalog.some(p => p.id === id) || sources.some(item => item.places.some(p => p.id === id))));
   const validDays = selectedDays.filter(dayNumber => days.some(d => d.day === dayNumber));
-  const appliedDays = optimizedMode ? validDays.filter(dayNumber => dayNumber === initialDay) : validDays;
+  const appliedDays = validDays;
   const optimizedDraft = optimizedMode ? readOptimizedVersions(tripId, account, tripPlaces)[String(initialDay)] : null;
   const optimizedPlaceIds = new Set(optimizedDraft?.order?.map(key =>
     Number(tripPlaces.find(place => String(place.tripPlaceId ?? place.id) === String(key))?.placeId ??
       optimizedDraft?.addedPlaces?.[String(key)]?.placeId)).filter(Number.isSafeInteger) || []);
   const returnToEditor = () => "/route-result?id=" + encodeURIComponent(tripId) +
-    "&edit=1&day=" + encodeURIComponent(initialDay) + (optimizedMode ? "&version=optimized" : "");
+    "&edit=1&day=" + encodeURIComponent(appliedDays[0] || initialDay) +
+    (optimizedMode ? "&version=optimized" : "") + originSuffix;
   const duplicatesFor = visits => appliedDays.flatMap(dayNumber =>
     selectedIds.filter(id => visits.some(p => Number(p.day) === dayNumber && Number(p.placeId) === id))
       .map(id => ({ day: dayNumber, id, name: allKnown.get(id)?.name || "장소 " + id })));
@@ -231,7 +233,7 @@ export default function TripPlacePickerPage() {
     };
   }, [returnNotice]);
   const chooseDay = chosen => {
-    if (saving || blocked || optimizedMode) return;
+    if (saving || blocked) return;
     setReturnNotice(false);
     const next = selectedDays.includes(chosen)
       ? selectedDays.filter(v => v !== chosen)
@@ -248,7 +250,7 @@ export default function TripPlacePickerPage() {
   const openPlace = place => {
     navigate("/detail?id=" + encodeURIComponent(place.id), {
       state: { from: "/route-add-places?id=" + encodeURIComponent(tripId) + "&day=" + actualDay +
-        (optimizedMode ? "&version=optimized" : ""),
+        (optimizedMode ? "&version=optimized" : "") + originSuffix,
         place: { ...place, id: place.id, placeId: place.id } },
     });
   };
@@ -261,17 +263,19 @@ export default function TripPlacePickerPage() {
       if (!alive()) return;
       setTripPlaces(latest);
       const versions = optimizedMode ? readOptimizedVersions(tripId, account, latest) : {};
-      const draft = versions[String(initialDay)];
-      if (optimizedMode && (!draft || draft.stale)) {
-        throw new Error("최적화안이 없거나 원본이 변경되었어요. 최적화안을 다시 확인해 주세요.");
+      if (optimizedMode && appliedDays.some(dayNumber => !versions[String(dayNumber)])) {
+        throw new Error("선택한 일차에 아직 최적화안이 없어요. 먼저 그 일차의 경로를 최적화해 주세요.");
       }
-      const duplicateLocalIds = optimizedMode ? new Set(draft.order.map(key =>
-        Number(latest.find(place => String(place.tripPlaceId ?? place.id) === String(key))?.placeId ??
-          draft.addedPlaces?.[String(key)]?.placeId))) : null;
       const duplicates = optimizedMode
-        ? selectedIds.filter(id => duplicateLocalIds.has(id))
-          .map(id => ({ day: initialDay, id, name: allKnown.get(id)?.name || "장소 " + id }))
-        : duplicatesFor(latest);
+        ? appliedDays.flatMap(dayNumber => {
+          const draft = versions[String(dayNumber)];
+          const ids = new Set(draft.order.map(key =>
+            Number(draft.sourcePlaces?.[String(key)]?.placeId ??
+              latest.find(place => String(place.tripPlaceId ?? place.id) === String(key))?.placeId ??
+              draft.addedPlaces?.[String(key)]?.placeId)));
+          return selectedIds.filter(id => ids.has(id))
+            .map(id => ({ day: dayNumber, id, name: allKnown.get(id)?.name || "장소 " + id }));
+        }) : duplicatesFor(latest);
       const sameWarning = confirmed && duplicateConfirm &&
         duplicates.map(item => item.day + ":" + item.id).sort().join("|") ===
         duplicateConfirm.map(item => item.day + ":" + item.id).sort().join("|");
@@ -283,13 +287,17 @@ export default function TripPlacePickerPage() {
       setDuplicateConfirm(null);
       if (optimizedMode) {
         // Browser-local optimized visits must NEVER call the original TripPlace POST.
-        let next = draft;
-        for (const selectedId of selectedIds) {
-          const place = allKnown.get(selectedId);
-          next = addOptimizedPlace(next, place);
-          if (!next) throw new Error("추가할 장소 정보를 확인하지 못했어요.");
+        const changedDays = {};
+        for (const dayNumber of appliedDays) {
+          let next = versions[String(dayNumber)];
+          for (const selectedId of selectedIds) {
+            const place = allKnown.get(selectedId);
+            next = addOptimizedPlace(next, place);
+            if (!next) throw new Error("추가할 장소 정보를 확인하지 못했어요.");
+          }
+          changedDays[dayNumber] = next;
         }
-        if (!saveOptimizedDay(tripId, account, latest, initialDay, next)) {
+        if (!saveOptimizedDays(tripId, account, latest, changedDays)) {
           throw new Error("최적화한 일정에 저장하지 못했어요. 저장 공간을 확인해 주세요.");
         }
         setSelection([]);
@@ -338,7 +346,7 @@ export default function TripPlacePickerPage() {
         <div className="v166-day-strip">
           {days.map(item => <button type="button" key={item.day}
             className={selectedDays.includes(item.day) ? "is-active" : ""} aria-pressed={selectedDays.includes(item.day)}
-            disabled={saving || blocked || optimizedMode} onClick={() => chooseDay(item.day)}>
+            disabled={saving || blocked} onClick={() => chooseDay(item.day)}>
             <strong>{item.label}</strong><small>{item.dateLabel}</small>
           </button>)}
         </div>
@@ -372,7 +380,11 @@ export default function TripPlacePickerPage() {
       {visible.length ? <ul className="v166-results" aria-label="장소 목록">
         {visible.map(place => <PlaceItem key={place.id} place={place}
           engagement={engagement[place.id]} selected={selectedIds.includes(place.id)}
-          already={optimizedMode ? optimizedPlaceIds.has(Number(place.id)) :
+          already={optimizedMode ? selectedDays.length > 0 && selectedDays.every(targetDay =>
+            readOptimizedVersions(tripId, account, tripPlaces)[String(targetDay)]?.order?.some(key =>
+              Number(readOptimizedVersions(tripId, account, tripPlaces)[String(targetDay)]?.sourcePlaces?.[String(key)]?.placeId ??
+                tripPlaces.find(visit => String(visit.tripPlaceId ?? visit.id) === String(key))?.placeId ??
+                readOptimizedVersions(tripId, account, tripPlaces)[String(targetDay)]?.addedPlaces?.[String(key)]?.placeId) === Number(place.id))) :
             selectedDays.length > 0 && selectedDays.every(targetDay =>
              tripPlaces.some(visit => Number(visit.day) === targetDay && Number(visit.placeId) === Number(place.id)))} onToggle={pick} onDetail={openPlace}/>)}
       </ul> : <div className="v166-no-results">
