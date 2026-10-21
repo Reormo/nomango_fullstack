@@ -263,6 +263,22 @@ export default function TripInlineEditor({
                     </span>
                   </div>
                 </div>
+                <div className="v16-inline-stay">
+                  <label htmlFor={"v16-inline-stay-" + placeKey(place)}>머무르기 <span>분 단위 · 기본 60분</span></label>
+                  <div className="v16-inline-stay-controls">
+                    <input id={"v16-inline-stay-" + placeKey(place)} aria-label="머무르기 (분)"
+                      type="number" inputMode="numeric" min="1" max="1440" step="1"
+                      value={draft.stay} disabled={busy || blocked}
+                      onChange={event => setDraft(current => ({...current,stay:event.target.value}))}/>
+                    <div className="v16-inline-stay-presets" role="group" aria-label="머무르기 빠른 선택">
+                      {[30,60,90,120].map(minutes => <button key={minutes} type="button"
+                        disabled={busy || blocked} aria-pressed={Number(draft.stay) === minutes}
+                        onClick={() => setDraft(current => ({...current,stay:minutes}))}>
+                        {minutes}분
+                      </button>)}
+                    </div>
+                  </div>
+                </div>
                 <label className="v16-inline-memo-field">메모
                   <textarea rows={2} maxLength={500} value={draft.memo} disabled={busy || blocked}
                     placeholder="간단한 메모 (선택)" onChange={event => setDraft(d => ({ ...d, memo: event.target.value }))}/>
