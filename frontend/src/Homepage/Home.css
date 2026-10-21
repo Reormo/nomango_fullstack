@@ -580,8 +580,13 @@ html[data-theme="dark"] .travel-list {
 .home-v12 .home-trip-section,.home-v12 .home-rank-section{--home-rail-gutter:20px}
 .home-v12 .home-rail-wrap{width:calc(100% + 2 * var(--home-rail-gutter));margin-inline:calc(-1 * var(--home-rail-gutter));min-width:0}
 .home-v12 .home-rail-slider{padding-inline:var(--home-rail-gutter)}
-/* The ranking photos can scroll flush to either edge; headings stay inset. */
-.home-v12 .home-city-rail,.home-v12 .home-hot-rail{padding-inline:0}
+/* On entry and at the final card keep breathing room; while moving,
+   the rail's first/last padding scrolls away instead of becoming a fixed inset. */
+.home-v12 .home-city-rail,.home-v12 .home-hot-rail{
+  box-sizing:border-box;
+  padding-inline:var(--home-rail-gutter);
+  scroll-padding-inline:var(--home-rail-gutter);
+}
 /* Each boarding pass has the same visible left and right breathing room. */
 .home-v12 .home-trip-rail{box-sizing:border-box;padding:7px 16px 12px;scroll-padding-inline:16px}
 .home-v12 .home-trip-rail>.home-boarding-pass-shadow{flex:0 0 calc(100% - 32px);box-sizing:border-box}
