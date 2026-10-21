@@ -213,6 +213,84 @@ test("switching itinerary version inside the editor persists after Done; cancell
     expect(screen.getByRole("button", { name: "버튼형" })).toHaveAttribute("aria-pressed", "true");
   } finally { window.localStorage.clear(); }
 });
+test("reopening the same trip restores its last selected view and itinerary version", () => {
+  const { saveOptimizedDay } = require("./tripOptimizationVersionStore");
+  expect(saveOptimizedDay(12, "account:test", places, 1, {
+    mode: "quick", order: ["1", "2"],
+    rows: [{ type: "start", id: "1", name: "오사카성", time: 540 },
+      { type: "end", id: "2", name: "도톤보리", time: 630 }],
+    warnings: [],
+  })).toBe(true);
+  const first = mount();
+  expect(screen.getByRole("button", { name: "목록형" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "직접 만든 일정" })).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(screen.getByRole("button", { name: "버튼형" }));
+  fireEvent.click(screen.getByRole("button", { name: "최적화한 일정" }));
+  first.unmount();
+
+  // The itinerary screen was completely unmounted, as after leaving for /schedule.
+  const second = mount();
+  expect(screen.getByRole("button", { name: "버튼형" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "최적화한 일정" })).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(screen.getByRole("button", { name: "직접 만든 일정" }));
+  second.unmount();
+
+  const third = mount();
+  expect(screen.getByRole("button", { name: "버튼형" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "직접 만든 일정" })).toHaveAttribute("aria-pressed", "true");
+  third.unmount();
+});
+
+test("different trip without prior settings opens list and manual despite earlier trip choices", () => {
+  const { saveTripDisplayPreferences } = require("./tripDetailPreferenceStore");
+  expect(saveTripDisplayPreferences(12, "account:test", { view: "tabs", version: "optimized" })).toBe(true);
+  mount("/route-result?id=13");
+  expect(screen.getByRole("button", { name: "목록형" })).toHaveAttribute("aria-pressed", "true");
+  // This trip has no local optimized snapshots; version preference remains manual.
+  const { readTripDisplayPreferences } = require("./tripDetailPreferenceStore");
+  expect(readTripDisplayPreferences(13, "account:test")).toEqual({ view: "list", version: "manual" });
+});
+
+test("clearing browser storage returns both defaults and does not invent an optimized draft", () => {
+  const { saveOptimizedDay } = require("./tripOptimizationVersionStore");
+  const { saveTripDisplayPreferences } = require("./tripDetailPreferenceStore");
+  expect(saveOptimizedDay(12, "account:test", places, 1, {
+    mode: "quick", order: ["1", "2"], rows: [], warnings: [],
+  })).toBe(true);
+  expect(saveTripDisplayPreferences(12, "account:test", { view: "tabs", version: "optimized" })).toBe(true);
+  const prior = mount();
+  expect(screen.getByRole("button", { name: "버튼형" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "최적화한 일정" })).toHaveAttribute("aria-pressed", "true");
+  prior.unmount();
+  window.localStorage.clear();
+  mount();
+  expect(screen.getByRole("button", { name: "목록형" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.queryByRole("button", { name: "최적화한 일정" })).not.toBeInTheDocument();
+});
+
+test("an orphaned optimized preference falls back to manual without clearing the chosen layout", () => {
+  const { saveTripDisplayPreferences, readTripDisplayPreferences } = require("./tripDetailPreferenceStore");
+  expect(saveTripDisplayPreferences(12, "account:test", { view: "tabs", version: "optimized" })).toBe(true);
+  mount();
+  expect(screen.getByRole("button", { name: "버튼형" })).toHaveAttribute("aria-pressed", "true");
+  expect(readTripDisplayPreferences(12, "account:test")).toEqual({ view: "tabs", version: "manual" });
+});
+
+test("optimizer warning cancellation does not overwrite a saved manual version", () => {
+  const { saveOptimizedDay } = require("./tripOptimizationVersionStore");
+  const { readTripDisplayPreferences } = require("./tripDetailPreferenceStore");
+  expect(saveOptimizedDay(12, "account:test", places, 1, {
+    mode: "careful", order: ["1", "2"], rows: [], warnings: [],
+  })).toBe(true);
+  mount("/route-result?id=12&edit=1&day=1");
+  expect(readTripDisplayPreferences(12, "account:test").version).toBe("manual");
+  fireEvent.click(screen.getByRole("button", { name: "최적화한 일정" }));
+  fireEvent.click(screen.getByRole("button", { name: "취소" }));
+  expect(readTripDisplayPreferences(12, "account:test").version).toBe("manual");
+  fireEvent.click(screen.getByRole("button", { name: "편집 완료" }));
+  expect(screen.getByRole("button", { name: "직접 만든 일정" })).toHaveAttribute("aria-pressed", "true");
+});
+
 test("detail day edit button opens first stop editor with unchanged detail layout", () => {
   mount();
   const day = screen.getByRole("region", { name: "1일차 일정" });
@@ -467,7 +545,7 @@ test("booking deep link opens only the targeted visit's schedule editor",()=>{
   const day=screen.getByRole("region",{name:"1일차 일정"});
   expect(within(day).getByRole("button",{name:"도톤보리 수정 닫기"})).toBeInTheDocument();
   expect(within(day).getByRole("button",{name:"오사카성 방문 정보 수정"})).toBeInTheDocument();
-  expect(screen.getByRole("button",{name:"버튼형"})).toHaveAttribute("aria-pressed","true");
+  expect(screen.getByRole("button",{name:"목록형"})).toHaveAttribute("aria-pressed","true");
 });
 
 test("quick optimized itinerary asks before editing and cancellation leaves it unchanged",()=>{
