@@ -506,12 +506,16 @@ export const updateTripPlaceScheduleApi = async ({
     if (typeof schedule.fixed !== "boolean") throw new Error("고정 시간 설정을 확인해주세요.");
     payload.fixed = schedule.fixed;
   }
-  if (schedule?.arrivalTime != null) {
+  if (schedule?.clearArrivalTime === true) {
+    if (schedule.arrivalTime != null) throw new Error("시간을 입력하거나 삭제해 주세요.");
+    payload.clearArrivalTime = true;
+  } else if (schedule?.arrivalTime != null) {
     if (!/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(schedule.arrivalTime)) {
       throw new Error("도착 시간을 확인해주세요.");
     }
     payload.arrivalTime = schedule.arrivalTime;
   }
+  if (schedule?.reorderByVisitTime === true) payload.reorderByVisitTime = true;
   if (schedule?.stayDuration != null) {
     const minutes = Number(schedule.stayDuration);
     if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440) {
