@@ -172,7 +172,8 @@ export default function TripOptimizationPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [day, signature, result.status, id, account]);
   const initial = useMemo(() => initializeOptimization(places, { startTime, endTime }), [places, startTime, endTime]);
-  const order = mode === "quick" ? quickOrder(places) :
+  const quickRoute = useMemo(() => quickOrder(places), [places]);
+  const order = mode === "quick" ? quickRoute :
     segments.length ? [segments[0].from, ...segments.flatMap(s => [...s.items, s.to])] : null;
   const plan = order ? evaluatePlan({
     places, segments, order, stays, travelOverrides: overrides, startTime, endTime,
