@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { getTripPlacesApi, updateTripPlaceManualOrderApi,
+import { createPortal } from "react-dom";
+import { getTripPlacesApi, deleteTripDayPlacesApi, updateTripPlaceManualOrderApi,
   updateTripPlaceMemoApi, updateTripPlaceScheduleApi } from "../api/tripApi";
 import { uncertainMutation } from "../utils/useMutationTask";
 import { placeKey } from "./tripOptimizationModel";
@@ -11,7 +12,7 @@ import "./TripInlineEditor.css";
 const timeLabel = raw => String(raw || "").slice(0, 5);
 const initialDraft = p => ({ time: timeLabel(p?.arrivalTime), fixed: Boolean(p?.isFixed), memo: p?.memo || "" });
 
-function SortableVisit({ place, index, open, onToggle, onPlaceDetail, children, disabled }) {
+function SortableVisit({ place, index, open, onToggle, onPlaceDetail, children, disabled, deleteMode, checked, onSelect }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: "edit:" + placeKey(place), disabled,
   });
@@ -22,7 +23,10 @@ function SortableVisit({ place, index, open, onToggle, onPlaceDetail, children, 
         aria-label={place.placeName + " 순서 이동"} {...attributes} {...listeners} title="드래그하여 방문 순서 이동">
         <svg viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 6h12M4 10h12M4 14h12"/></svg>
       </button>
-      <span className="v16-detail-sequence">{index + 1}</span>
+      <span className="v16-inline-position">
+        <span className="v16-detail-sequence">{index + 1}</span>
+        {place.isStartPoint && <span className="v16-inline-start">시작</span>}
+      </span>
       <div className="v16-inline-visit-content">
         <button type="button" className="v16-inline-place-link" disabled={!place.placeId}
           onClick={() => onPlaceDetail(place)} aria-label={place.placeName + " 장소 상세 보기"}>
@@ -30,13 +34,16 @@ function SortableVisit({ place, index, open, onToggle, onPlaceDetail, children, 
           {place.placeId && <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>}
         </button>
         <div className="v16-inline-place-meta">
-          {place.isStartPoint && <span className="v16-inline-start">시작</span>}
           {place.isFixed && <span className="v16-inline-fixed">시간 고정</span>}
           {place.arrivalTime && <time>{timeLabel(place.arrivalTime)}</time>}
         </div>
         {place.memo && !open && <p className="v16-detail-memo">{place.memo}</p>}
       </div>
-      <button type="button" className={"v16-inline-edit-trigger" + (open ? " is-open" : "")}
+      {deleteMode ? <button type="button" className={"v16-inline-select" + (checked ? " is-selected" : "")}
+        aria-label={place.placeName + (checked ? " 삭제 선택 해제" : " 삭제 선택")}
+        aria-pressed={checked} onClick={() => onSelect(placeKey(place))}>
+        {checked ? "✓" : ""}
+      </button> : <button type="button" className={"v16-inline-edit-trigger" + (open ? " is-open" : "")}
         aria-label={place.placeName + (open ? " 수정 닫기" : " 방문 정보 수정")} aria-expanded={open}
         onClick={() => onToggle(placeKey(place))} title={open ? "수정 닫기" : "방문 정보 수정"}>
         <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" strokeWidth="1.8" aria-hidden="true">
@@ -44,18 +51,25 @@ function SortableVisit({ place, index, open, onToggle, onPlaceDetail, children, 
             <path d="M12 20h9M16.5 3.5l4 4L9 19H5v-4z"/>}
         </svg>
       </button>
+      }
     </div>
-    {open && children}
+    {open && !deleteMode && children}
   </article>;
 }
 
-export default function TripInlineEditor({ tripId, day, onRefresh, onPlaceDetail, onAddPlaces }) {
+export default function TripInlineEditor({
+  tripId, day, onRefresh, onPlaceDetail, onAddPlaces, autoOpenFirst = false,
+  deleteMode = false, onFinishDelete = () => {},
+}) {
   const [editing, setEditing] = useState(null);
   const [draft, setDraft] = useState(initialDraft(null));
   const [busy, setBusy] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [notice, setNotice] = useState("");
   const [orderDraft, setOrderDraft] = useState(null);
+  const [deleteSelected, setDeleteSelected] = useState([]);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const openedFirst = useRef(null);
   const mutationLock = useRef(false);
   const places = day.places;
   const ordered = orderDraft && orderDraft.length === places.length &&
@@ -70,8 +84,44 @@ export default function TripInlineEditor({ tripId, day, onRefresh, onPlaceDetail
     setOrderDraft(null);
   }, [places.map(p => placeKey(p) + ":" + p.visitOrder).join("|")]);
 
+  useEffect(() => {
+    if (autoOpenFirst && !deleteMode && places.length && openedFirst.current === null) {
+      const first = places[0];
+      const id = placeKey(first);
+      setEditing(id);
+      setDraft(initialDraft(first));
+      openedFirst.current = id;
+    }
+  }, [autoOpenFirst, deleteMode, places]);
+  useEffect(() => {
+    setDeleteSelected([]);
+    setConfirmDelete(false);
+    if (deleteMode) setEditing(null);
+  }, [deleteMode]);
+  const toggleDeleteSelection = id => {
+    if (busy || blocked || !deleteMode) return;
+    setDeleteSelected(current => current.includes(id)
+      ? current.filter(item => item !== id) : [...current, id]);
+  };
+  const deleteSelectedPlaces = () => {
+    if (!deleteMode || !deleteSelected.length || busy || blocked) return;
+    const ids = deleteSelected.map(Number);
+    setConfirmDelete(false);
+    void execute(async () => {
+      const remaining = await deleteTripDayPlacesApi({ tripId, day: day.day, tripPlaceIds: ids });
+      if (remaining.some(p => ids.includes(Number(p.tripPlaceId)))) {
+        throw new Error("삭제 응답을 확인하지 못했어요.");
+      }
+    }, "선택한 장소를 삭제했어요.").then(success => {
+      if (success) {
+        setDeleteSelected([]);
+        setOrderDraft(null);
+        onFinishDelete();
+      }
+    });
+  };
   const toggleEdit = id => {
-    if (busy || blocked) return;
+    if (busy || blocked || deleteMode) return;
     if (editing === id) { setEditing(null); return; }
     const entry = places.find(p => placeKey(p) === id);
     setDraft(initialDraft(entry));
@@ -118,7 +168,7 @@ export default function TripInlineEditor({ tripId, day, onRefresh, onPlaceDetail
     }, "방문 정보를 저장했어요.");
   };
   const moveVisit = (source, target) => {
-    if (busy || blocked || source === target) return;
+    if (busy || blocked || deleteMode || source === target) return;
     const ids = ordered.map(placeKey);
     const from = ids.indexOf(source), to = ids.indexOf(target);
     if (from < 0 || to < 0) return;
@@ -152,7 +202,9 @@ export default function TripInlineEditor({ tripId, day, onRefresh, onPlaceDetail
           {ordered.map((place, index) =>
             <SortableVisit key={placeKey(place)} place={place} index={index}
               open={editing === placeKey(place)} onToggle={toggleEdit}
-              onPlaceDetail={onPlaceDetail} disabled={busy || blocked}>
+              onPlaceDetail={onPlaceDetail} disabled={busy || blocked || deleteMode}
+              deleteMode={deleteMode} checked={deleteSelected.includes(placeKey(place))}
+              onSelect={toggleDeleteSelection}>
               <div className="v16-inline-panel">
                 <div className="v16-inline-panel-head">
                   <strong>방문 정보</strong>
@@ -187,7 +239,30 @@ export default function TripInlineEditor({ tripId, day, onRefresh, onPlaceDetail
     {blocked && <button type="button" className="v16-inline-refresh" onClick={() => {
       setBlocked(false); setOrderDraft(null); setNotice(""); void onRefresh();
     }}>일정 다시 조회</button>}
-    <button type="button" className="v16-inline-add-bottom" disabled={busy || blocked}
+    <button type="button" className="v16-inline-add-bottom" disabled={busy || blocked || deleteMode}
       onClick={onAddPlaces}>＋ 장소 추가</button>
+    {createPortal(<div className={"v16-inline-floating-delete" + (
+      deleteMode && deleteSelected.length > 0 ? " is-visible" : "")}
+      role="region" aria-label={day.day + "일차 선택한 장소 삭제"}
+      aria-hidden={!(deleteMode && deleteSelected.length)} inert={!(deleteMode && deleteSelected.length)}>
+      <button type="button" disabled={busy || blocked || !deleteSelected.length}
+        aria-label={"선택한 장소 " + deleteSelected.length + "개 삭제하기"}
+        onClick={() => setConfirmDelete(true)}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+          width="19" height="19" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+        삭제하기 <strong>{deleteSelected.length}</strong>
+      </button>
+    </div>, document.body)}
+    {confirmDelete && createPortal(<div className="v16-inline-delete-overlay">
+      <div className="v16-inline-delete-dialog" role="alertdialog" aria-modal="true"
+        aria-label="선택한 일정 장소 삭제 확인" aria-describedby="v16-inline-delete-message">
+        <strong>선택한 장소를 삭제할까요?</strong>
+        <p id="v16-inline-delete-message">{day.day}일차에서 {deleteSelected.length}개 장소가 삭제됩니다. 장소 자체나 저장 폴더의 데이터는 삭제되지 않아요.</p>
+        <div>
+          <button type="button" autoFocus onClick={() => setConfirmDelete(false)}>취소</button>
+          <button type="button" onClick={deleteSelectedPlaces}>삭제 확인</button>
+        </div>
+      </div>
+    </div>, document.body)}
   </div>;
 }
