@@ -142,7 +142,7 @@ const Header = () => {
       const query = new URLSearchParams(location.search);
       const tripId = query.get("id");
       const day = Number(query.get("day")) || 1;
-      navigate(tripId && /^[1-9]\\d*$/.test(tripId)
+      navigate(tripId && /^[1-9]\d*$/.test(tripId)
         ? "/route-result?id=" + encodeURIComponent(tripId) + "&edit=1&day=" + day
         : "/schedule");
     } else if (path === "/detail") returnFromDetail(navigate);
