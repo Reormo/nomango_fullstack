@@ -203,11 +203,16 @@ export default function TripPlacePickerPage() {
     if (!returnNotice) return;
     const timeout = setTimeout(() => setReturnNotice(false), 2000);
     const dismiss = () => setReturnNotice(false);
+    const dismissOutside = event => {
+      if (!event.target?.closest?.(".v166-cart-dock")) setReturnNotice(false);
+    };
+    window.addEventListener("pointerdown", dismissOutside);
     window.addEventListener("scroll", dismiss, { passive: true, capture: true });
     window.addEventListener("wheel", dismiss, { passive: true });
     window.addEventListener("touchmove", dismiss, { passive: true });
     return () => {
       clearTimeout(timeout);
+      window.removeEventListener("pointerdown", dismissOutside);
       window.removeEventListener("scroll", dismiss, true);
       window.removeEventListener("wheel", dismiss);
       window.removeEventListener("touchmove", dismiss);
