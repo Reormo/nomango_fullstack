@@ -52,7 +52,7 @@ function ClockSegment({ part, label, display, valueNow, max, disabled, onStep })
       start(direction);
     }}
     onPointerUp={stop} onPointerCancel={stop} onPointerLeave={stop}
-    onMouseDown={event => { if (event.button === 0) start(direction); }}
+    onMouseDown={event => { if (event.button === 0) { event.preventDefault(); start(direction); } }}
     onMouseUp={stop} onMouseLeave={stop}
     onTouchStart={() => start(direction)} onTouchEnd={stop} onTouchCancel={stop}
     onClick={() => {

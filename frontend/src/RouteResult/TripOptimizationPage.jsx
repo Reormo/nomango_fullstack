@@ -332,7 +332,7 @@ export default function TripOptimizationPage() {
         </div>
         <div className="v165-time-field">
           <strong>도착하고 싶은 시간</strong>
-          <span className="v165-time-place">도착지 · {places[places.length-1]?.placeName || "미정"}</span>
+          <span className="v165-time-place">도착지 · {(byId[initial.segments[initial.segments.length-1]?.to] || places[places.length-1])?.placeName || "미정"}</span>
           <VisitClockStepper label="도착하고 싶은 시간" value={endTime}
             onStep={(part,direction)=>updateDayTime("endTime",part,direction)}/>
           <button type="button" className="v165-clear" disabled={!endTime} onClick={()=>{
