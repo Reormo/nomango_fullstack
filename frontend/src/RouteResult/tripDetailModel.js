@@ -24,7 +24,8 @@ export function tripDays(trip, places = [], timelines = {}) {
     };
   });
 }
-export const defaultDetailView = dayCount => dayCount >= 8 ? "tabs" : "list";
+// All trips start as a list when there is no stored display preference.
+export const defaultDetailView = () => "list";
 export const formatTripDate = date => String(date || "").replace(/-/g, ".");
 export function tripStayLabel(count) {
   return count > 0 ? (count - 1) + "박 " + count + "일" : "";
