@@ -53,18 +53,33 @@ beforeEach(()=>{
   addPlaceToTripApi.mockImplementation(async ({placeId})=>({tripPlaceId:placeId}));
 });
 afterEach(()=>sessionStorage.clear());
-test("opens with hotels, then favorites and region-ranked all folders in one strip",async()=>{
+test("opens all regional places by default, then favorites and region-ranked folders in one strip",async()=>{
   mount();
   expect(await screen.findByRole("button",{name:"홍콩 숙소 선택"})).toBeInTheDocument();
+  expect(screen.getByRole("button",{name:"레이디스 마켓 선택"})).toBeInTheDocument();
   const group=screen.getByRole("group",{name:"내 장소 목록"});
+  expect(within(group).getByRole("button",{name:"전체"})).toHaveAttribute("aria-pressed","true");
   const labels=within(group).getAllByRole("button").map(x=>x.textContent);
-  expect(labels).toEqual(["내 숙소","좋아하는 장소","홍콩 여행","일본 여행"]);
+  expect(labels).toEqual(["전체","내 숙소","좋아하는 장소","홍콩 여행","일본 여행"]);
+  expect(screen.queryByRole("button",{name:"장소를 선택해 주세요"})).not.toBeInTheDocument();
+  expect(document.querySelector(".v166-cart-dock")).not.toHaveClass("is-visible");
+  expect(document.querySelector(".v166-cart-dock")).toHaveAttribute("aria-hidden","true");
   expect(within(group).getByRole("button",{name:"홍콩 여행"})).toHaveClass("is-related");
   expect(within(group).getByRole("button",{name:"일본 여행"})).not.toHaveClass("is-related");
   expect(await screen.findByText("★ 4.5")).toBeInTheDocument();
   fireEvent.click(within(group).getByRole("button",{name:"좋아하는 장소"}));
   expect(screen.getByRole("button",{name:"레이디스 마켓 선택"})).toBeInTheDocument();
   expect(screen.queryByRole("button",{name:"도쿄 타워 선택"})).not.toBeInTheDocument();
+});
+test("deselecting the final place hides and disables the basket instead of showing disabled CTA", async () => {
+  mount();
+  await screen.findByRole("button",{name:"홍콩 숙소 선택"});
+  fireEvent.click(screen.getByRole("button",{name:"홍콩 숙소 선택"}));
+  expect(screen.getByRole("button",{name:"1일차에 1개 장소 담기"})).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button",{name:"홍콩 숙소 선택 해제"}));
+  expect(screen.queryByRole("button",{name:"1일차에 1개 장소 담기"})).not.toBeInTheDocument();
+  expect(document.querySelector(".v166-cart-dock")).toHaveAttribute("aria-hidden","true");
+  expect(document.querySelector(".v166-cart-dock")).not.toHaveClass("is-visible");
 });
 test("region-limited search overrides current folder; category uses existing seven codes",async()=>{
   mount();
@@ -82,8 +97,12 @@ test("each day has an independent basket and selected places are added in select
   await screen.findByRole("button",{name:"홍콩 숙소 선택"});
   fireEvent.click(within(screen.getByRole("group",{name:"내 장소 목록"})).getByRole("button",{name:"좋아하는 장소"}));
   fireEvent.click(screen.getByRole("button",{name:"레이디스 마켓 선택"}));
+  expect(document.querySelector(".v166-cart-dock")).toHaveClass("is-visible");
+  expect(document.querySelector(".v166-cart-dock")).toHaveAttribute("aria-hidden","false");
   fireEvent.click(within(screen.getByRole("region",{name:"추가 날짜 선택"})).getByRole("button",{name:/2일차/}));
-  expect(screen.getByRole("button",{name:"장소를 선택해 주세요"})).toBeDisabled();
+  expect(screen.queryByRole("button",{name:"장소를 선택해 주세요"})).not.toBeInTheDocument();
+  expect(document.querySelector(".v166-cart-dock")).not.toHaveClass("is-visible");
+  expect(document.querySelector(".v166-cart-dock")).toHaveAttribute("aria-hidden","true");
   fireEvent.click(screen.getByRole("button",{name:"빅토리아 하버 선택"}));
   expect(screen.getByRole("button",{name:"2일차에 1개 장소 담기"})).toBeInTheDocument();
   fireEvent.click(within(screen.getByRole("region",{name:"추가 날짜 선택"})).getByRole("button",{name:/1일차/}));
