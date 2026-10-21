@@ -138,7 +138,11 @@ const Header = () => {
     setIsShareOpen(false);
     setIsDeleteOpen(false);
 
-    if (path === "/route-add-places") {
+    if (path === "/route-optimize") {
+      const tripId = new URLSearchParams(location.search).get("id");
+      navigate(tripId && /^[1-9]\\d*$/.test(tripId)
+        ? "/route-result?id=" + encodeURIComponent(tripId) : "/schedule");
+    } else if (path === "/route-add-places") {
       const query = new URLSearchParams(location.search);
       const tripId = query.get("id");
       const day = Number(query.get("day")) || 1;
@@ -329,6 +333,17 @@ const Header = () => {
       );
     }
 
+    if (path === "/route-optimize") {
+      return <>
+        <div className="header-side">
+          <button type="button" className="icon-btn" onClick={handleBackClick} aria-label="뒤로 가기">
+            <BackIcon/>
+          </button>
+        </div>
+        <div className="header-center"><h2 className="header-title">경로 최적화</h2></div>
+        <div className="header-side"/>
+      </>;
+    }
     if (path === "/route-result") {
       return (
         <>
