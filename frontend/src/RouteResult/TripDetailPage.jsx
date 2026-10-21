@@ -103,11 +103,13 @@ function DaySection({ value, onEdit, onPlaceDetail, onReview, editMode, optimize
         {editMode ? (optimizedEdit ? <>
           <button type="button" className="v16-detail-day-add"
             aria-label={value.label + "에 최적화 장소 추가"}
+            disabled={!optimizedDraft || optimizedDraft.stale}
             onClick={() => onEdit(value.day,true)}><Icon name="plus"/></button>
           <button type="button" className={"v16-detail-day-trash" + (optimizedDeleteMode ? " is-active" : "")}
             aria-label={value.label + (optimizedDeleteMode ? " 최적화 삭제 선택 완료" : " 최적화 장소 삭제 선택")}
             aria-pressed={optimizedDeleteMode}
-            onClick={() => setOptimizedDeleteMode(v => !v)}>
+            disabled={!optimizedDraft || optimizedDraft.stale}
+            onClick={() => setOptimizedDeleteMode(v => !v)}> 
             {optimizedDeleteMode ? "완료" : <Icon name="trash"/>}
           </button>
         </> : <>
