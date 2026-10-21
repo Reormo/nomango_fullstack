@@ -145,3 +145,18 @@
 .v16-bulk-delete-days li{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:9px;border:1px solid #d9e7f6;background:#f3f8ff;font-size:12px}
 .v16-bulk-delete-days li strong{color:#2169b8}
 .v16-bulk-delete-days li span{color:var(--color-text-muted)}
+
+/* Explicit consent before changing an optimized itinerary's underlying source. */
+.v16-detail-edit-guard-overlay{position:fixed;inset:0;z-index:160;display:grid;place-items:center;padding:16px;background:rgba(20,32,48,.50)}
+.v16-detail-edit-guard-dialog{width:min(100%,410px);max-height:82dvh;overflow:auto;border-radius:16px;background:var(--color-surface);border:1px solid var(--color-border);box-shadow:0 15px 40px rgba(20,32,48,.23);padding:20px}
+.v16-detail-edit-guard-dialog>strong{display:block;margin:8px 0 10px;font-size:16px;font-weight:850;line-height:1.4;color:var(--color-text-strong)}
+.v16-detail-edit-guard-dialog p{margin:0 0 20px;font-size:12px;line-height:1.75;color:var(--color-text)}
+.v16-detail-edit-guard-icon{display:grid;place-items:center;width:26px;height:26px;border:2px solid #b27a25;border-radius:50%;font-size:15px;font-weight:900;color:#a9741c}
+.v16-detail-edit-guard-overlay.is-careful .v16-detail-edit-guard-dialog{border:2px solid #de6671;background:#fff5f5}
+.v16-detail-edit-guard-overlay.is-careful .v16-detail-edit-guard-icon{border-color:#c83b4b;color:#c83b4b}
+.v16-detail-edit-guard-overlay.is-careful .v16-detail-edit-guard-dialog>strong{color:#9e2432}
+.v16-detail-edit-guard-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+.v16-detail-edit-guard-actions button{min-height:39px;border:1px solid var(--color-border);border-radius:9px;padding:9px 12px;background:var(--color-surface);color:var(--color-text);font:inherit;font-size:12px;font-weight:800}
+.v16-detail-edit-guard-actions button:last-child{border-color:#df9f43;background:#b97824;color:#fff}
+.v16-detail-edit-guard-overlay.is-careful .v16-detail-edit-guard-actions button:last-child{border-color:#bf3748;background:#bf3748;color:#fff}
+.v16-detail-edit-guard-actions button:focus-visible{outline:3px solid var(--color-focus);outline-offset:3px}
