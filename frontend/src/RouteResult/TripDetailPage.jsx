@@ -311,7 +311,7 @@ export default function TripDetailPage() {
     const chosen = view === "tabs" ? activeIndex + 1 : editDay;
     if (target === "optimized") {
       const draft = optimizedVersions[String(chosen)];
-      if (draft && !draft.stale) {
+      if (draft && !draft.stale && !draft.manuallyEdited) {
         setEditWarning({chosen,first:false,isCareful:draft.mode !== "quick",fromEdit:true});
         return;
       }
@@ -340,11 +340,13 @@ export default function TripDetailPage() {
         // Old browser-local snapshots lack a mode; prefer the stronger warning.
         const isCareful = target ? target.mode !== "quick" :
           valid.some(([, draft]) => draft.mode !== "quick");
-        setEditWarning({ chosen, first, isCareful, fromEdit: false });
-        return;
+        if (!target?.manuallyEdited) {
+          setEditWarning({ chosen, first, isCareful, fromEdit: false });
+          return;
+        }
       }
     }
-    enterEditor(chosen, first);
+    enterEditor(chosen, first, version === "optimized" ? "optimized" : "manual");
   };
   const finishEditing = () => {
     if (bulkBusy) return;
