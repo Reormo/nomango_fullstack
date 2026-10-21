@@ -7,7 +7,10 @@ import { getTripByIdApi, getTripPlacesApi, optimizeTripDayApi, renameTripTitleAp
 jest.mock("./useTripResult", () => ({ __esModule: true, default: jest.fn() }));
 jest.mock("../utils/useSessionKey", () => ({ __esModule: true, default: () => "account:test" }));
 jest.mock("../utils/authState", () => ({ getAuthSnapshot: () => ({ accountKey: "account:test" }) }));
-jest.mock("../api/tripApi", () => ({ getTripByIdApi: jest.fn(), getTripPlacesApi: jest.fn(), optimizeTripDayApi: jest.fn(), renameTripTitleApi: jest.fn() }));
+jest.mock("../api/tripApi", () => ({ getTripByIdApi: jest.fn(), getTripPlacesApi: jest.fn(), optimizeTripDayApi: jest.fn(), renameTripTitleApi: jest.fn(),
+  addPlaceToTripApi: jest.fn(), updateTripPlaceManualOrderApi: jest.fn(), updateTripPlaceScheduleApi: jest.fn(),
+  updateTripPlaceMemoApi: jest.fn() }));
+jest.mock("../api/placeApi", () => ({ searchPlacesApi: jest.fn(), getFoldersApi: jest.fn(), getFolderPlacesApi: jest.fn() }));
 
 const shortTrip = { id: 12, title: "오사카 여행", destination: "오사카",
   startDate: "2026-11-12", endDate: "2026-11-15", latitude: null, longitude: null };
@@ -24,6 +27,7 @@ const mount = () => render(<MemoryRouter initialEntries={["/route-result?id=12"]
   <Route path="/route-result" element={<><TripDetailPage/><Locator/></>}/>
   <Route path="/route-optimize" element={<Locator/>}/>
   <Route path="/route-edit" element={<Locator/>}/>
+  <Route path="/detail" element={<Locator/>}/>
 </Routes></MemoryRouter>);
 beforeEach(() => {
   jest.clearAllMocks();
@@ -112,7 +116,10 @@ test("day card adds a per-day plus and displays the count beside the date", () =
   const day = screen.getByRole("region", { name: "1일차 일정" });
   expect(within(day).getByText("2곳")).toBeInTheDocument();
   fireEvent.click(within(day).getByRole("button", { name: "1일차에 장소 추가" }));
-  expect(screen.getByText("/route-edit?id=12&day=1")).toBeInTheDocument();
+  expect(screen.getByText("/route-result?id=12&edit=1&day=1&add=1")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "편집 완료" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "오사카 여행" })).toBeInTheDocument();
+  expect(screen.getByRole("group", { name: "보기 방식 전환" })).toBeInTheDocument();
 });
 test("empty day also retains its own accessible plus", () => {
   useTripResult.mockImplementation(() => data(shortTrip, []));
@@ -120,7 +127,30 @@ test("empty day also retains its own accessible plus", () => {
   const day = screen.getByRole("region", { name: "3일차 일정" });
   expect(within(day).getByText("0곳")).toBeInTheDocument();
   fireEvent.click(within(day).getByRole("button", { name: "3일차에 장소 추가" }));
-  expect(screen.getByText("/route-edit?id=12&day=3")).toBeInTheDocument();
+  expect(screen.getByText("/route-result?id=12&edit=1&day=3&add=1")).toBeInTheDocument();
+});
+test("detail place name navigates to the existing place detail route", () => {
+  useTripResult.mockImplementation(() => data(shortTrip, places.map((p,i) => ({ ...p, placeId: 100 + i }))));
+  mount();
+  fireEvent.click(screen.getByRole("button", { name: "오사카성 장소 상세 보기" }));
+  expect(screen.getByText("/detail?id=100")).toBeInTheDocument();
+});
+test("edit button keeps the same title, day card and toolbar while switching controls", () => {
+  useTripResult.mockImplementation(() => data(shortTrip, places.map((p,i) => ({ ...p, placeId: 100 + i }))));
+  mount();
+  fireEvent.click(screen.getByRole("button", { name: "편집하기" }));
+  expect(screen.getByRole("heading", { name: "오사카 여행" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "목록형" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("region", { name: "1일차 일정" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "편집 완료" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "경로 최적화" })).not.toBeInTheDocument();
+  expect(screen.queryByLabelText(/마지막 도착 시간|출발 시간/)).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /순서 이동/ })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "오사카성 방문 정보 수정" }));
+  expect(screen.getByLabelText("메모")).toHaveAttribute("rows", "2");
+  expect(screen.getByRole("button", { name: "오사카성 장소 상세 보기" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "편집 완료" }));
+  expect(screen.getByRole("button", { name: "경로 최적화" })).toBeInTheDocument();
 });
 test("tap the title to rename only it and confirm the persisted title via GET", async () => {
   const title = "가을 오사카 여행";
