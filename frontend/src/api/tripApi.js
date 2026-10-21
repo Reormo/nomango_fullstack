@@ -581,6 +581,28 @@ export const optimizeTripDayApi = async ({
   );
 };
 
+// Manual editing must preserve user-entered visit times. The legacy order API
+// recomputes timelines and remains available to legacy clients.
+export const updateTripPlaceManualOrderApi = async ({ tripId, day, tripPlaceIds }) => {
+  const safeTripId = assertPositiveInteger(tripId, "여행 id가 필요합니다.");
+  const safeDay = assertPositiveInteger(day, "일차 day 값이 필요합니다.");
+  if (!Array.isArray(tripPlaceIds) || !tripPlaceIds.length) throw new Error("방문 순서를 확인해주세요.");
+  const ids = tripPlaceIds.map(id => assertPositiveInteger(id, "방문 항목 ID가 필요합니다."));
+  if (new Set(ids).size !== ids.length) throw new Error("방문 항목 ID는 중복될 수 없습니다.");
+  const response = await api.patch(
+    `${TRIP_BASE_URL}/${safeTripId}/days/${safeDay}/places/order/manual`,
+    { tripPlaceIds: ids }
+  );
+  const rows = requireList(response.data);
+  const ordered = rows.map(p => normalizeTripPlace(p, safeDay)).sort((a, b) => a.visitOrder - b.visitOrder);
+  if (ordered.length !== ids.length || ordered.some((place, i) =>
+    String(place.tripPlaceId) !== String(ids[i]) || Number(place.visitOrder) !== i + 1 ||
+    Number(place.day) !== safeDay)) {
+    throw new Error("방문 순서 저장 결과를 확인하지 못했습니다.");
+  }
+  return ordered;
+};
+
 export const updateTripPlaceOrderApi = async ({
   tripId, day, tripPlaceIds, startTime = DEFAULT_START_TIME,
 }) => {
