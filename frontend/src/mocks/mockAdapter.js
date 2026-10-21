@@ -202,6 +202,44 @@ function handle(method, path, data, params) {
         return saveDayOrder(trip, dayPlaces, params.startTime);
       }
     }
+    part = suffix.match(/^\/days\/(\d+)\/places$/);
+    if (part && method === "delete") {
+      const dayPlaces = all.filter(row => row.day === Number(part[1]));
+      const ids = data?.tripPlaceIds;
+      if (!Array.isArray(ids) || !ids.length || ids.some(id => !Number.isInteger(id) || id < 1) ||
+          new Set(ids).size !== ids.length || ids.some(id => !dayPlaces.some(row => row.id === id))) {
+        throw Object.assign(new Error("해당 일차의 삭제 대상을 정확히 선택해 주세요."), { status: 400 });
+      }
+      const selection = new Set(ids);
+      const startDeleted = dayPlaces.some(row => selection.has(row.id) && row.isStartPoint);
+      state.tripPlaces = state.tripPlaces.filter(row => !selection.has(row.id) || row.tripId !== trip.id || row.day !== Number(part[1]));
+      const remaining = state.tripPlaces.filter(row => row.tripId === trip.id && row.day === Number(part[1]))
+        .sort((left, right) => left.visitOrder - right.visitOrder);
+      remaining.forEach((row, index) => {
+        row.visitOrder = index + 1;
+        if (startDeleted) row.isStartPoint = index === 0 && !row.isFixed;
+      });
+      return remaining;
+    }
+    part = suffix.match(/^\/days\/(\d+)\/places\/order\/manual$/);
+    if (part && method === "patch") {
+      const dayPlaces = all.filter(row => row.day === Number(part[1]));
+      const ids = data?.tripPlaceIds;
+      if (!Array.isArray(ids) || ids.length !== dayPlaces.length ||
+          new Set(ids).size !== ids.length || ids.some(id => !dayPlaces.some(row => row.id === id))) {
+        throw Object.assign(new Error("해당 날짜의 모든 방문 항목을 한 번씩 포함해 주세요."), { status: 400 });
+      }
+      const ordered = ids.map(id => find(dayPlaces, id));
+      const existingStart = ordered.some(row => row.isStartPoint);
+      if (existingStart && ordered[0].isFixed) {
+        throw Object.assign(new Error("예약 장소를 시작점으로 이동할 수 없습니다."), { status: 400 });
+      }
+      ordered.forEach((row, index) => {
+        row.visitOrder = index + 1;
+        if (existingStart) row.isStartPoint = index === 0;
+      });
+      return ordered;
+    }
     part = suffix.match(/^\/days\/(\d+)\/places\/order$/);
     if (part && method === "patch") {
       const dayPlaces = all.filter(row => row.day === Number(part[1]));
