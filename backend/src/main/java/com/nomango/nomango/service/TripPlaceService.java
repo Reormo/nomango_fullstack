@@ -268,20 +268,21 @@ public class TripPlaceService {
             ordered.add(tripPlace);
         }
 
-        int startPointCount = 0;
-        for (int i = 0; i < ordered.size(); i++) {
-            if (Boolean.TRUE.equals(ordered.get(i).getIsStartPoint())) {
-                startPointCount++;
-                if (i != 0) {
-                    throw new IllegalArgumentException("시작 장소는 방문 순서의 첫 번째여야 합니다.");
-                }
-            }
-        }
-        if (startPointCount > 1) {
+        long existingStarts = tripPlaces.stream()
+                .filter(p -> Boolean.TRUE.equals(p.getIsStartPoint()))
+                .count();
+        if (existingStarts > 1) {
             throw new IllegalArgumentException("하루에 시작 장소는 하나만 지정할 수 있습니다.");
         }
-
+        // Reordering the first entry also transfers the day start point atomically.
+        // A fixed reservation must never become a start point.
+        if (existingStarts == 1 && ordered.get(0).isFixed()) {
+            throw new IllegalArgumentException("예약 시간이 고정된 장소는 시작 장소로 이동할 수 없습니다.");
+        }
         for (int i = 0; i < ordered.size(); i++) {
+            if (existingStarts == 1) {
+                ordered.get(i).setIsStartPoint(i == 0);
+            }
             ordered.get(i).setVisitOrder(i + 1);
         }
 
