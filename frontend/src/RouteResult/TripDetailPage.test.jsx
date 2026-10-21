@@ -658,10 +658,11 @@ test("optimized day shows its method beside the heading and its plus uses the op
   fireEvent.click(screen.getByRole("button", { name: "편집하기" }));
   fireEvent.click(screen.getByRole("button", { name: "그래도 편집하기" }));
   const day = screen.getByRole("region", { name: "1일차 일정" });
-  expect(within(day).getByText("빠른 정렬")).toBeInTheDocument();
+  expect(within(day).getByText("빠른 정렬")).toHaveClass("is-quick");
   expect(within(day).getByRole("button", { name: "1일차 최적화 장소 삭제 선택" })).toBeInTheDocument();
   fireEvent.click(within(day).getByRole("button", { name: "1일차 최적화 장소 삭제 선택" }));
   expect(within(day).getByRole("button", { name: "1일차 최적화 삭제 선택 완료" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.queryByText(/삭제할 중간 장소를 선택해 주세요/)).not.toBeInTheDocument();
   fireEvent.click(within(day).getByRole("button", { name: "1일차 최적화 삭제 선택 완료" }));
   fireEvent.click(within(day).getByRole("button", { name: "1일차에 최적화 장소 추가" }));
   expect(screen.getByText("/route-add-places?id=12&day=1&version=optimized")).toBeInTheDocument();
