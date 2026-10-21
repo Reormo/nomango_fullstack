@@ -46,9 +46,9 @@ test("stay time edit and travel input lead to detailed After and simple Before s
   fireEvent.click(screen.getAllByRole("button", { name: "수정" })[0]);
   expect(screen.getByText(/기본 60분/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "90분" }));
-  expect(screen.getByText("예상 체류 90분")).toBeInTheDocument();
+  expect(screen.getByText("예상 머무르기 90분")).toBeInTheDocument();
   fireEvent.click(screen.getAllByRole("button", { name: "이동 시간 수정" })[0]);
-  expect(screen.getByText(/현재 방문 순서에 해당하는 이동 시간/)).toBeInTheDocument();
+  expect(screen.getByText(/장소 사이의 예상 이동 시간을 직접 바꿀 수 있어요/)).toBeInTheDocument();
   const input = screen.getAllByRole("spinbutton").find(e => /이동 시간/.test(e.getAttribute("aria-label")));
   fireEvent.change(input, { target: { value: "34" } }); fireEvent.blur(input);
   fireEvent.click(screen.getByRole("button", { name: "상세 일정 미리보기 →" }));
@@ -101,7 +101,8 @@ test("careful place can be reassigned to another pinned segment without drag",()
 test("booking delay warnings require a second explicit confirmation",()=>{
   mount();
   fireEvent.click(screen.getByRole("button",{name:/꼼꼼한 최적화/}));
-  fireEvent.change(screen.getByLabelText("출발 시간"),{target:{value:"23:00"}});
+  const departing = screen.getByRole("group",{name:"출발하고 싶은 시간"});
+  for(let i=0;i<23;i++)fireEvent.click(within(departing).getByRole("button",{name:"시 아래 화살표"}));
   fireEvent.click(screen.getByRole("button",{name:"상세 일정 미리보기 →"}));
   expect(screen.getAllByText(/예약보다/).length).toBeGreaterThan(0);
   fireEvent.click(screen.getByRole("button",{name:"최적화안 적용"}));
@@ -142,9 +143,10 @@ test("optimizer owns no second back arrow or redundant page title",()=>{
   mount();
   expect(screen.queryByRole("button",{name:"←"})).not.toBeInTheDocument();
   expect(screen.queryByRole("heading",{name:"경로 최적화"})).not.toBeInTheDocument();
-  expect(screen.getByText("최적화할 여행")).toBeInTheDocument();
+  expect(screen.queryByText("최적화할 여행")).not.toBeInTheDocument();
   expect(screen.getByText("오사카 여행")).toBeInTheDocument();
-  expect(screen.getByText("일차 선택")).toBeInTheDocument();
+  expect(screen.queryByText("일차 선택")).not.toBeInTheDocument();
+  expect(screen.queryByText(/선택한 하루의 동선/)).not.toBeInTheDocument();
 });
 test("mode descriptions, distinct icons, reservation warning and equal clock panels",()=>{
   mount();
@@ -152,8 +154,8 @@ test("mode descriptions, distinct icons, reservation warning and equal clock pan
   const careful=screen.getByRole("button",{name:/꼼꼼한 최적화/});
   expect(quick).toHaveTextContent("출발·도착만 고정하고 빠르게 정렬");
   expect(careful).toHaveTextContent("예약 기준점과 시간까지 세세하게 고려하여 최적화");
-  expect(quick.querySelector(".v165-mode-icon.is-quick")).toBeInTheDocument();
-  expect(careful.querySelector(".v165-mode-icon.is-careful")).toBeInTheDocument();
+  expect(quick.querySelector("svg.v165-mode-icon.is-quick")).toBeInTheDocument();
+  expect(careful.querySelector("svg.v165-mode-icon.is-careful")).toBeInTheDocument();
   expect(screen.getByRole("alert")).toHaveTextContent("예약 시간이 있는 장소가 있어요.");
   expect(screen.getByText("출발지 · 숙소")).toBeInTheDocument();
   expect(screen.getByText("도착지 · 숙소 도착")).toBeInTheDocument();
@@ -163,38 +165,29 @@ test("mode descriptions, distinct icons, reservation warning and equal clock pan
   expect(fields[1].querySelector(".v16-inline-clock-stepper")).toBeInTheDocument();
   expect(screen.queryByText("마지막 도착 희망 시각")).not.toBeInTheDocument();
 });
-test("optimizer clock uses the same spin controls as visit editing and permits clearing arrival",()=>{
+test("optimizer clocks share the visit stepper and show a full midnight default",()=>{
   mount();
   const departure=screen.getByRole("group",{name:"출발하고 싶은 시간"});
   const arrival=screen.getByRole("group",{name:"도착하고 싶은 시간"});
-  expect(within(departure).getByRole("spinbutton",{name:"시"})).toHaveAttribute("aria-valuetext","09");
-  expect(within(arrival).getByRole("spinbutton",{name:"시"})).toHaveAttribute("aria-valuetext","미정");
+  expect(within(departure).getByRole("spinbutton",{name:"시"})).toHaveAttribute("aria-valuetext","12");
+  expect(within(arrival).getByRole("spinbutton",{name:"시"})).toHaveAttribute("aria-valuetext","12");
   fireEvent.click(within(arrival).getByRole("button",{name:"분 아래 화살표"}));
   expect(within(arrival).getByRole("spinbutton",{name:"분"})).toHaveAttribute("aria-valuetext","01");
-  fireEvent.click(screen.getByRole("button",{name:"도착 시간 지우기"}));
-  expect(within(arrival).getByRole("spinbutton",{name:"시"})).toHaveAttribute("aria-valuetext","미정");
+  expect(screen.queryByRole("button",{name:"도착 시간 지우기"})).not.toBeInTheDocument();
   fireEvent.click(within(departure).getByRole("button",{name:"시 아래 화살표"}));
-  expect(within(departure).getByRole("spinbutton",{name:"시"})).toHaveAttribute("aria-valuetext","10");
+  expect(within(departure).getByRole("spinbutton",{name:"시"})).toHaveAttribute("aria-valuetext","01");
 });
-test("careful mode can edit both pinned endpoint stays and each segment time target",()=>{
+test("careful segments reuse previous arrival and stay, not duplicate time inputs",()=>{
   mount();
   fireEvent.click(screen.getByRole("button",{name:/꼼꼼한 최적화/}));
-  const section=screen.getByRole("region",{name:"구간 1"});
-  const begin=within(section).getByRole("spinbutton",{name:/출발점 체류 시간/});
-  const ending=within(section).getByRole("spinbutton",{name:/도착점 체류 시간/});
-  expect(begin).toHaveValue(0);
-  expect(ending).toHaveValue(60);
-  fireEvent.change(begin,{target:{value:"30"}});fireEvent.blur(begin);
-  fireEvent.change(ending,{target:{value:"45"}});fireEvent.blur(ending);
-  expect(within(section).getByRole("spinbutton",{name:/출발점 체류 시간/})).toHaveValue(30);
-  expect(within(section).getByRole("spinbutton",{name:/도착점 체류 시간/})).toHaveValue(45);
-  const departure=within(section).getByRole("group",{name:"구간 A 출발 시간"});
-  fireEvent.click(within(departure).getByRole("button",{name:"시 아래 화살표"}));
-  expect(within(departure).getByRole("spinbutton",{name:"시"})).toHaveAttribute("aria-valuetext","12");
-  const arrival=within(section).getByRole("group",{name:"구간 A 도착 시간"});
-  fireEvent.click(within(arrival).getByRole("button",{name:"분 아래 화살표"}));
-  expect(within(arrival).getByRole("spinbutton",{name:"분"})).toHaveAttribute("aria-valuetext","01");
-  expect(within(section).getByRole("group",{name:"구간 A 계산 근거"})).toHaveTextContent("출발점 체류 30분");
-  expect(within(section).getByText(/예약 시각.*별도로 유지/)).toBeInTheDocument();
+  const a=screen.getByRole("region",{name:"구간 1"});
+  expect(within(a).getByRole("group",{name:"구간 A 예상 시간"})).toBeInTheDocument();
+  expect(within(a).queryByRole("group",{name:"구간 A 출발 시간"})).not.toBeInTheDocument();
+  const end=within(a).getByRole("spinbutton",{name:/도착점 머무르기/});
+  fireEvent.change(end,{target:{value:"90"}});fireEvent.blur(end);
+  const next=screen.getByRole("region",{name:"구간 2"});
+  expect(within(next).getByRole("group",{name:"구간 B 예상 시간"})).toBeInTheDocument();
+  expect(screen.queryByText(/예상 필요/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/사용 가능 -/)).not.toBeInTheDocument();
   expect(optimizeTripDayApi).not.toHaveBeenCalled();
 });
