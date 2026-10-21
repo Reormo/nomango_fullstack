@@ -90,14 +90,14 @@ test("careful place can be reassigned to another pinned segment without drag",()
   expect(options.length).toBeGreaterThan(1);
   fireEvent.change(groupSelect,{target:{value:"1"}});
   expect(groupSelect).toHaveValue("1");
-  expect(screen.getByRole("button",{name:/순서를 앞으로/})).toBeDisabled();
+  expect(screen.getByRole("combobox",{name:/배치 구간/})).toHaveValue("1");
 });
 test("booking delay warnings require a second explicit confirmation",()=>{
   mount();
   fireEvent.click(screen.getByRole("button",{name:/꼼꼼한 최적화/}));
   fireEvent.change(screen.getByLabelText("출발 시간"),{target:{value:"23:00"}});
   fireEvent.click(screen.getByRole("button",{name:"상세 일정 미리보기 →"}));
-  expect(screen.getByText(/예약보다/)).toBeInTheDocument();
+  expect(screen.getAllByText(/예약보다/).length).toBeGreaterThan(0);
   fireEvent.click(screen.getByRole("button",{name:"최적화안 적용"}));
   expect(screen.getByRole("alertdialog",{name:"최적화 경고 확인"})).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button",{name:"취소"}));

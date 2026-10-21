@@ -137,7 +137,33 @@ export function quickOrder(places) {
     free.sort((a, b) => distanceKm(current, a) - distanceKm(current, b));
     current = free.shift(); result.push(placeKey(current));
   }
-  return [...result, placeKey(end)];
+  // Improve nearest-neighbour loops without moving the pinned start/end.
+  const byId = Object.fromEntries(sorted.map(p => [placeKey(p), p]));
+  let route = [...result, placeKey(end)];
+  const routeDistance = keys => keys.slice(1).reduce((sum, id, index) =>
+    sum + distanceKm(byId[keys[index]], byId[id]), 0);
+  // An existing itinerary with identical anchors is itself a valid candidate.
+  const original = sorted.map(placeKey);
+  if (original[0] === route[0] && original[original.length - 1] === route[route.length - 1] &&
+      routeDistance(original) < routeDistance(route)) route = original;
+  // Bounded 2-opt, deterministic for equal distances and limited on large trips.
+  for (let pass = 0; pass < 6; pass++) {
+    let improved = false;
+    for (let i = 1; i < route.length - 2; i++) {
+      for (let j = i + 1; j < route.length - 1; j++) {
+        const a = byId[route[i - 1]], b = byId[route[i]],
+          c = byId[route[j]], d = byId[route[j + 1]];
+        const saving = distanceKm(a, b) + distanceKm(c, d) -
+          distanceKm(a, c) - distanceKm(b, d);
+        if (saving > 1e-8) {
+          route = [...route.slice(0, i), ...route.slice(i, j + 1).reverse(), ...route.slice(j + 1)];
+          improved = true;
+        }
+      }
+    }
+    if (!improved) break;
+  }
+  return route;
 }
 // Comparative distance/time estimates; these are not maps, routes or transit results.
 export function routeMetrics(places, order, overrides = {}) {

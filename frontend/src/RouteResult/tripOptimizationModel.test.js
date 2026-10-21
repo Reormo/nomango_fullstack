@@ -120,3 +120,14 @@ test("coordinate revisions invalidate locally stored optimized snapshots",()=>{
   expect(readOptimizedVersions(12,"account:example",revised)["1"].stale).toBe(true);
   window.localStorage.clear();
 });
+
+test("quick order never worsens direct-line total distance when original anchors match",()=>{
+  const original=sample.map(placeKey);
+  const optimized=quickOrder(sample);
+  const originalMetric=routeMetrics(sample,original);
+  const optimizedMetric=routeMetrics(sample,optimized);
+  expect(optimized[0]).toBe("1");
+  expect(optimized[optimized.length-1]).toBe("6");
+  expect(optimizedMetric.distanceKm).toBeLessThanOrEqual(originalMetric.distanceKm);
+  expect(new Set(optimized).size).toBe(sample.length);
+});

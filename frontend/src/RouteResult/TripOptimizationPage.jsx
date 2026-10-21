@@ -250,7 +250,7 @@ export default function TripOptimizationPage() {
       <div className="v165-mode-tabs" role="group" aria-label="최적화 방식">
         <button type="button" aria-pressed={mode === "quick"} onClick={() => setMode("quick")}>
           <strong>⚡ 빠르게 정렬</strong><small>출발·도착만 고정하고 거리 기준 정렬</small></button>
-        <button type="button" aria-pressed={mode === "careful"} onClick={() => { setMode("careful"); setSegments(initializeOptimization(places, { startTime, endTime }).segments); }}>
+        <button type="button" aria-pressed={mode === "careful"} onClick={() => setMode("careful")}>
           <strong>◷ 꼼꼼한 최적화</strong><small>예약 기준점과 시간까지 고려</small></button>
       </div>
       <div className="v165-time-fields">
