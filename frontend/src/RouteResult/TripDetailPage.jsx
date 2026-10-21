@@ -127,6 +127,11 @@ export default function TripDetailPage() {
     setActiveIndex(0);
   }, [id, account, dayCount]);
   useEffect(() => {
+    if (editMode && editDay >= 1 && editDay <= dayCount) {
+      setActiveIndex(editDay - 1);
+    }
+  }, [editMode, editDay, dayCount, id]);
+  useEffect(() => {
     mounted.current = true;
     setNotice("");
     setTitleEditing(false);
