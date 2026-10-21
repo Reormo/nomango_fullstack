@@ -77,7 +77,7 @@ function SortablePlace({ place, number, stay, editing, onToggle, onStayChange,
 }
 function Segment({ segment, index, byId, stays, overrides, evaluation, expanded, onExpand,
   editingPlace, onEditingPlace, onStayChange, onTravelChange, onMoveWithin, onMoveSegment,
-  segmentCount, movedIndex, startTime, endTime }) {
+  segmentCount, movedIndex, startTime, endTime, onEditReservation }) {
   const { setNodeRef, isOver } = useDroppable({ id: "zone:" + index });
   const ids = [segment.from, ...segment.items, segment.to];
   const from = byId[segment.from], to = byId[segment.to];
@@ -117,9 +117,13 @@ function Segment({ segment, index, byId, stays, overrides, evaluation, expanded,
         <div><span>예상 도착</span><strong>{clockLabelWithDay(arrivalLeg?.end)}</strong></div>
       </div>
       {index === segmentCount - 1 && <p className="v165-segment-note">마지막 장소에서 머무르는 시간은 도착 이후에 계산해요.</p>}
-      {to?.isFixed && <p className="v165-booking-fixed">
-        <span aria-hidden="true">!</span> {to.placeName} 예약 시간 {to.arrivalTime?.slice(0,5)}은 변경되지 않아요.
-      </p>}
+      {to?.isFixed && <div className="v165-booking-fixed">
+        <span className="v165-booking-warning-symbol" aria-hidden="true">!</span>
+        <span className="v165-booking-message">{to.placeName} 예약 시간 {to.arrivalTime?.slice(0,5)}은 변경되지 않아요.</span>
+        <button type="button" className="v165-booking-edit"
+          aria-label={to.placeName + " 예약 시간 수정하러 가기"}
+          onClick={() => onEditReservation(placeKey(to))}>수정하러 가기</button>
+      </div>
     </div>
     <SortableContext items={segment.items.map(id => "spot:" + id)} strategy={verticalListSortingStrategy}>
       {segment.items.length ? segment.items.map((id, i) => <SortablePlace
@@ -131,7 +135,16 @@ function Segment({ segment, index, byId, stays, overrides, evaluation, expanded,
         : <p className="v165-empty">배치된 일반 장소가 없어요. 이곳에 장소를 드래그할 수 있어요.</p>}
     </SortableContext>
     <div className="v165-segment-summary">
-      <span>예상 이동 {breakdown?.travelMinutes ?? "—"}분</span>
+      <span className="v165-travel-summary">예상 이동 {breakdown?.travelMinutes ?? "—"}분
+        <span className="v165-travel-help">
+          <button type="button" className="v165-travel-help-trigger"
+            aria-label={"구간 " + String.fromCharCode(65 + index) + " 예상 이동시간 안내"}
+            aria-describedby={"v165-travel-help-" + index}>?</button>
+          <span id={"v165-travel-help-" + index} role="tooltip" className="v165-travel-tooltip">
+            실제 이동 시간과 다를 수 있으니, 직접 찾아서 넣으면 더 완벽한 계획을 짤 수 있어요
+          </span>
+        </span>
+      </span>
       <button className="v165-link" type="button" aria-expanded={expanded}
         onClick={() => onExpand(expanded ? null : index)}>
         {expanded ? "시간 수정 닫기" : "이동 시간 수정"}
@@ -263,6 +276,10 @@ export default function TripOptimizationPage() {
     setMovedIndex(destination);
   };
   const detailHref = "/route-result?id=" + encodeURIComponent(id || "");
+  const editReservation = tripPlaceId => {
+    navigate(detailHref + "&edit=1&day=" + encodeURIComponent(day) +
+      "&place=" + encodeURIComponent(tripPlaceId));
+  };
   if (result.status === "loading") return <main className="v165-page"><p role="status">여행을 불러오는 중...</p></main>;
   if (result.status !== "success" || !days.length) return <main className="v165-page">
     <p role="alert">{result.error || "일정을 확인할 수 없어요."}</p>
@@ -330,7 +347,8 @@ export default function TripOptimizationPage() {
               expanded={travelZone === i} onExpand={setTravelZone} movedIndex={movedIndex}
               onTravelChange={(key, v) => setOverrides(prev => ({ ...prev, [key]: v }))}
               onMoveWithin={moveWithin} onMoveSegment={moveSegment}
-              startTime={startTime} endTime={endTime} segmentCount={segments.length}/>)}
+              startTime={startTime} endTime={endTime} segmentCount={segments.length}
+              onEditReservation={editReservation}/>)}
           </DndContext>
         </> : <div className="v165-card"><h2>빠르게 정렬</h2>
           <p>시작 장소와 마지막 장소를 고정하고 나머지를 이동 거리 위주로 정렬해요.</p>

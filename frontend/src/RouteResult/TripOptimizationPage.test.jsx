@@ -191,3 +191,23 @@ test("careful segments reuse previous arrival and stay, not duplicate time input
   expect(screen.queryByText(/사용 가능 -/)).not.toBeInTheDocument();
   expect(optimizeTripDayApi).not.toHaveBeenCalled();
 });
+
+test("booking edit deep links to the exact trip-place editor without changing bookings",()=>{
+  mount();
+  fireEvent.click(screen.getByRole("button",{name:/꼼꼼한 최적화/}));
+  const day=screen.getByRole("region",{name:"구간 1"});
+  const booking=within(day).getByRole("button",{name:"점심 식당 예약 시간 수정하러 가기"});
+  expect(booking).toHaveTextContent("수정하러 가기");
+  fireEvent.click(booking);
+  expect(screen.getByText("/route-result?id=12&edit=1&day=1&place=3")).toBeInTheDocument();
+  expect(optimizeTripDayApi).not.toHaveBeenCalled();
+});
+test("estimated travel help is readable from the question-mark control",()=>{
+  mount();
+  fireEvent.click(screen.getByRole("button",{name:/꼼꼼한 최적화/}));
+  const section=screen.getByRole("region",{name:"구간 1"});
+  const trigger=within(section).getByRole("button",{name:"구간 A 예상 이동시간 안내"});
+  const tooltip=within(section).getByRole("tooltip");
+  expect(trigger).toHaveAttribute("aria-describedby",tooltip.id);
+  expect(tooltip).toHaveTextContent("실제 이동 시간과 다를 수 있으니, 직접 찾아서 넣으면 더 완벽한 계획을 짤 수 있어요");
+});

@@ -205,3 +205,15 @@
 .v165-booking-fixed span{display:grid;place-items:center;flex:0 0 16px;width:16px;height:16px;border-radius:50%;border:1.5px solid #b77a20;font-weight:850}
 .v165-time-breakdown,.v165-upstream,.v165-segment-clock,.v165-day-caption,.v165-journey-heading{display:none}
 @media(min-width:540px){.v165-time-fields{grid-template-columns:minmax(0,1fr)}.v165-time-field{min-height:126px}}
+
+/* Reservation edit is a contextual deep link; estimated travel details are on demand. */
+.v165-booking-fixed{align-items:center;gap:7px;flex-wrap:wrap}
+.v165-booking-warning-symbol{display:grid;place-items:center;flex:0 0 16px;width:16px;height:16px;border:1.5px solid #b77a20;border-radius:50%;font-weight:850;color:#b77a20}
+.v165-booking-message{flex:1 1 160px;min-width:0}
+.v165-booking-edit{margin-left:auto;flex:0 0 auto;border:0;padding:6px 0 6px 5px;white-space:nowrap;background:transparent;color:#4d3615;font-size:11px;font-weight:850;text-decoration:underline;text-underline-offset:3px}
+.v165-booking-edit:hover{color:#254f91}
+.v165-travel-summary{display:inline-flex;align-items:center;flex-wrap:wrap;gap:5px}
+.v165-travel-help{display:inline-flex;position:relative;align-items:center}
+.v165-travel-help-trigger{display:grid;place-items:center;width:19px;height:19px;border:1.5px solid #8c9bb0;border-radius:50%;padding:0;background:transparent;color:#596b83;font-size:11px;font-weight:850}
+.v165-travel-tooltip{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);width:min(260px,65vw);z-index:20;border-radius:9px;border:1px solid #cbd9e9;background:var(--color-surface);box-shadow:0 5px 14px var(--color-shadow);padding:9px 10px;color:var(--color-text);font-size:11px;font-weight:500;line-height:1.5;opacity:0;visibility:hidden;pointer-events:none;white-space:normal;overflow-wrap:break-word}
+.v165-travel-help:focus-within .v165-travel-tooltip,.v165-travel-help:hover .v165-travel-tooltip{opacity:1;visibility:visible}

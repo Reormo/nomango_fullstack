@@ -67,7 +67,7 @@ function SortableVisit({ place, index, open, onToggle, onPlaceDetail, children, 
 }
 
 export default function TripInlineEditor({
-  tripId, day, onRefresh, onPlaceDetail, onAddPlaces, autoOpenFirst = false,
+  tripId, day, onRefresh, onPlaceDetail, onAddPlaces, autoOpenFirst = false, autoOpenPlace = null,
   deleteMode = false, onFinishDelete = () => {},
   externalDeleteSelection = null, onExternalDeleteSelection = null, externalDeleteBusy = false,
 }) {
@@ -97,14 +97,16 @@ export default function TripInlineEditor({
   }, [places.map(p => placeKey(p) + ":" + p.visitOrder).join("|")]);
 
   useEffect(() => {
-    if (autoOpenFirst && !deleteMode && places.length && openedFirst.current === null) {
-      const first = places[0];
-      const id = placeKey(first);
-      setEditing(id);
-      setDraft(initialDraft(first));
-      openedFirst.current = id;
-    }
-  }, [autoOpenFirst, deleteMode, places]);
+    if (deleteMode || openedFirst.current !== null) return;
+    const target = autoOpenPlace == null ? null :
+      places.find(place => placeKey(place) === String(autoOpenPlace));
+    const open = target || (autoOpenFirst ? places[0] : null);
+    if (!open) return;
+    const id = placeKey(open);
+    setEditing(id);
+    setDraft(initialDraft(open));
+    openedFirst.current = id;
+  }, [autoOpenFirst, autoOpenPlace, deleteMode, places]);
   useEffect(() => {
     setDeleteSelected([]);
     setConfirmDelete(false);

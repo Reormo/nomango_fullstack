@@ -63,7 +63,7 @@ function PlaceTimeline({ day, onEdit, onPlaceDetail, onReview, showTimes }) {
   </div>;
 }
 
-function DaySection({ value, onEdit, onPlaceDetail, onReview, editMode, tripId, onRefresh, openFirst,
+function DaySection({ value, onEdit, onPlaceDetail, onReview, editMode, tripId, onRefresh, openFirst, openPlace,
   showTimes, onToggleTimes, deleteMode, onToggleDelete, deleteSelected, onSelectDelete, deleteBusy }) {
   return <section className="v16-detail-day-card" aria-label={value.label + " 일정"}>
     <header className="v16-detail-day-heading">
@@ -104,7 +104,7 @@ function DaySection({ value, onEdit, onPlaceDetail, onReview, editMode, tripId, 
     </header>
     {editMode ? <TripInlineEditor tripId={tripId} day={value} onRefresh={onRefresh}
         onPlaceDetail={onPlaceDetail} onAddPlaces={() => onEdit(value.day, true)}
-        autoOpenFirst={openFirst} deleteMode={deleteMode}
+        autoOpenFirst={openFirst} autoOpenPlace={openPlace} deleteMode={deleteMode}
         externalDeleteSelection={deleteSelected} onExternalDeleteSelection={onSelectDelete}
         externalDeleteBusy={deleteBusy}/> : <>
       {value.optimizedStale && <p className="v16-detail-timeline-warning">원본 일정이 변경돼 이전 최적화안을 표시하지 않았어요. 다시 최적화해 주세요.</p>}
@@ -123,6 +123,7 @@ export default function TripDetailPage() {
   const editMode = params.get("edit") === "1";
   const editDay = Number(params.get("day")) || 1;
   const openFirst = params.get("open") === "first";
+  const openPlace = /^\d+$/.test(params.get("place") || "") ? params.get("place") : null;
   const result = useTripResult(id);
   const days = useMemo(() => tripDays(result.trip, result.places, result.timelines),
     [result.trip, result.places, result.timelines]);
@@ -142,7 +143,8 @@ export default function TripDetailPage() {
     const rows = draft.rows || [];
     const arranged = draft.order.map((key, index) => {
       const original = day.places.find(p => placeKey(p) === String(key));
-      const matching = rows.find(row => String(row.id) === String(key) && row.type !== "start");
+      const matching = rows.find(row => String(row.id) === String(key) &&
+        ["start", "fixed", "place", "end"].includes(row.type));
       return original ? { ...original, visitOrder: index + 1,
         arrivalTime: matching?.time != null ? clockLabel(matching.time) : original.arrivalTime } : null;
     }).filter(Boolean);
@@ -183,8 +185,9 @@ export default function TripDetailPage() {
   useEffect(() => {
     if (editMode && editDay >= 1 && editDay <= dayCount) {
       setActiveIndex(editDay - 1);
+      if (openPlace) setView("tabs");
     }
-  }, [editMode, editDay, dayCount, id]);
+  }, [editMode, editDay, dayCount, id, openPlace]);
   useEffect(() => {
     mounted.current = true;
     setNotice("");
@@ -460,6 +463,7 @@ export default function TripDetailPage() {
           .map(day => <DaySection key={day.day} value={day} editMode={editMode}
             tripId={id} onRefresh={result.refreshInPlace} onPlaceDetail={goPlaceDetail}
             onReview={goReview} openFirst={editMode && openFirst && day.day === editDay}
+            openPlace={editMode && day.day === editDay ? openPlace : null}
             deleteMode={bulkDeleteMode} onToggleDelete={toggleBulkDelete}
             deleteSelected={bulkSelected} onSelectDelete={toggleBulkSelection}
             deleteBusy={bulkBusy || bulkBlocked}

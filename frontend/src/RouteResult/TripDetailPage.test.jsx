@@ -23,7 +23,7 @@ const data = (trip = shortTrip, entries = places, timelines = {}) => ({
   status: "success", trip, places: entries, timelines, retry: reload, refreshInPlace: reload,
 });
 const Locator = () => { const location = useLocation(); return <output>{location.pathname + location.search}</output>; };
-const mount = () => render(<MemoryRouter initialEntries={["/route-result?id=12"]}><Routes>
+const mount = (entry = "/route-result?id=12") => render(<MemoryRouter initialEntries={[entry]}><Routes>
   <Route path="/route-result" element={<><TripDetailPage/><Locator/></>}/>
   <Route path="/route-optimize" element={<Locator/>}/>
   <Route path="/route-edit" element={<Locator/>}/>
@@ -334,4 +334,31 @@ test("partial cross-day deletion failure blocks accidental repeated writes",asyn
   expect(deleteTripDayPlacesApi).toHaveBeenCalledTimes(2);
   expect(screen.getByRole("button",{name:"전체 일차에서 선택한 장소 2개 삭제하기"})).toBeDisabled();
   expect(screen.getByRole("button",{name:"1일차 삭제 선택 완료"})).toBeDisabled();
+});
+
+test("optimized departure time displays on the first visit while manual version stays untouched",()=>{
+  window.localStorage.clear();
+  const {saveOptimizedDay}=require("./tripOptimizationVersionStore");
+  expect(saveOptimizedDay(12,"account:test",places,1,{
+    order:["1","2"],
+    rows:[{type:"start",id:"1",name:"오사카성",time:570},
+      {type:"place",id:"2",name:"도톤보리",time:705}],
+    warnings:[],
+  })).toBe(true);
+  try{
+    mount();
+    const day=screen.getByRole("region",{name:"1일차 일정"});
+    const first=within(day).getByText("오사카성").closest("article");
+    expect(first.querySelector(".v16-detail-time-left")).toHaveTextContent("09:30");
+    fireEvent.click(screen.getByRole("button",{name:"직접 만든 일정"}));
+    expect(within(day).getByText("오사카성").closest("article")
+      .querySelector(".v16-detail-time-left")).toHaveTextContent("—");
+  }finally{window.localStorage.clear();}
+});
+test("booking deep link opens only the targeted visit's schedule editor",()=>{
+  mount("/route-result?id=12&edit=1&day=1&place=2");
+  const day=screen.getByRole("region",{name:"1일차 일정"});
+  expect(within(day).getByRole("button",{name:"도톤보리 수정 닫기"})).toBeInTheDocument();
+  expect(within(day).getByRole("button",{name:"오사카성 방문 정보 수정"})).toBeInTheDocument();
+  expect(screen.getByRole("button",{name:"버튼형"})).toHaveAttribute("aria-pressed","true");
 });
