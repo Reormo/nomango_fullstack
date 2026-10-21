@@ -35,8 +35,8 @@
 .v166-place-detail{flex:1;min-width:0;border:0;padding:0;display:flex;align-items:center;gap:12px;background:transparent;color:var(--color-text);text-align:left}
 .v166-place-image{position:relative;display:block;width:74px;height:74px;flex:0 0 74px;border-radius:10px;overflow:hidden;background:var(--color-surface-muted)}
 .v166-place-image img,.v166-place-image .place-photo-placeholder{width:100%;height:100%;object-fit:cover;border-radius:10px}
-.v166-photo-detail{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;cursor:pointer}
-.v166-place-image .place-photo-credit{display:none}
+.v166-photo-detail{position:absolute;inset:0;z-index:1;width:100%;height:100%;border:0;background:transparent;cursor:pointer}
+.v166-place-image .place-photo-credit{top:auto;bottom:2px;left:2px;padding:2px 4px;font-size:9px;z-index:2}
 .v166-place-body{flex:1;min-width:0;display:grid;gap:7px}
 .v166-place-body strong{display:block;font-size:13px;line-height:1.35;color:var(--color-text-strong);overflow-wrap:anywhere}
 .v166-place-counts{display:flex;gap:9px;flex-wrap:wrap;font-size:11px;color:var(--color-text-muted)}
