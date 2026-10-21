@@ -231,9 +231,6 @@ function handle(method, path, data, params) {
       }
       const ordered = ids.map(id => find(dayPlaces, id));
       const existingStart = ordered.some(row => row.isStartPoint);
-      if (existingStart && ordered[0].isFixed) {
-        throw Object.assign(new Error("예약 장소를 시작점으로 이동할 수 없습니다."), { status: 400 });
-      }
       ordered.forEach((row, index) => {
         row.visitOrder = index + 1;
         if (existingStart) row.isStartPoint = index === 0;
@@ -260,7 +257,6 @@ function handle(method, path, data, params) {
       const dayPlaces = all.filter(row => row.day === Number(part[1]));
       const place = find(dayPlaces, part[2]);
       if (part[3] === "start" && method === "post") {
-        if (place.isFixed) throw Object.assign(new Error("고정 장소는 출발지로 지정할 수 없습니다."), { status: 400 });
         const ordered = [place, ...dayPlaces.filter(row => row !== place).sort((a, b) => a.visitOrder - b.visitOrder)];
         ordered.forEach((row, index) => { row.isStartPoint = row === place; row.visitOrder = index + 1; });
         return place;
@@ -268,7 +264,22 @@ function handle(method, path, data, params) {
       if (part[3] === "schedule" && method === "patch") {
         const updates = Object.fromEntries(Object.entries(data || {}).filter(([, value]) => value != null));
         Object.assign(place, updates, updates.fixed === undefined ? {} : { isFixed: updates.fixed });
+        if (updates.clearArrivalTime) { place.arrivalTime = null; place.departureTime = null; }
+        if (updates.fixed === true && !place.arrivalTime) {
+          throw Object.assign(new Error("고정 방문에는 방문 시각이 필요합니다."), { status:400 });
+        }
         if (updates.fixed === false) place.isNextDay = false;
+        if (updates.reorderByVisitTime) {
+          dayPlaces.sort((a,b)=>{
+            const aTime = a.arrivalTime || "99:99", bTime = b.arrivalTime || "99:99";
+            return aTime.localeCompare(bTime) || a.visitOrder - b.visitOrder;
+          });
+          const hadStart = dayPlaces.some(row => row.isStartPoint);
+          dayPlaces.forEach((row,index)=>{
+            row.visitOrder = index + 1;
+            if (hadStart) row.isStartPoint = index === 0;
+          });
+        }
         return place;
       }
       if (part[3] === "memo" && method === "patch") { place.memo = data.memo; return place; }
