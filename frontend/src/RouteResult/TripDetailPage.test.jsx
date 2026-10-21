@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import TripDetailPage from "./TripDetailPage";
 import useTripResult from "./useTripResult";
-import { getTripByIdApi, getTripPlacesApi, optimizeTripDayApi, renameTripTitleApi } from "../api/tripApi";
+import { getTripByIdApi, getTripPlacesApi, deleteTripDayPlacesApi, optimizeTripDayApi, renameTripTitleApi } from "../api/tripApi";
 jest.mock("./useTripResult", () => ({ __esModule: true, default: jest.fn() }));
 jest.mock("../utils/useSessionKey", () => ({ __esModule: true, default: () => "account:test" }));
 jest.mock("../utils/authState", () => ({ getAuthSnapshot: () => ({ accountKey: "account:test" }) }));
