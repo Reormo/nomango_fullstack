@@ -453,16 +453,19 @@ export default function TripDetailPage() {
     className={"v16-detail-page" + (editMode ? " is-editing" : "")}>
     <section className="v16-detail-summary">
       <p className="v16-detail-eyebrow">{editMode ? "편집 중" : "MY TRIP"}</p>
-      {titleEditing ? <h1><form className="v16-detail-title-form" onSubmit={saveTitle}>
+      {titleEditing ? <h1 className="v16-detail-title-editing">
         <input autoFocus aria-label="일정명" value={titleDraft} maxLength={100}
           disabled={titleSaving || titleUnknown}
           onChange={event => setTitleDraft(event.target.value)}
           onBlur={saveTitle}
-          onKeyDown={event => { if (event.key === "Escape" && !titleSaving) {
-            titleCancelled.current = true; setTitleEditing(false);
-            if (!titleUnknown) setTitleNotice("");
-          } }}/>
-      </form></h1> : <h1 aria-labelledby="v16-trip-detail-title"><button type="button" className="v16-detail-title-action"
+          onKeyDown={event => {
+            if (event.key === "Enter") { event.preventDefault();event.currentTarget.blur(); }
+            if (event.key === "Escape" && !titleSaving) {
+              event.preventDefault();titleCancelled.current = true;setTitleEditing(false);
+              if (!titleUnknown) setTitleNotice("");
+            }
+          }}/>
+      </h1> : <h1 aria-labelledby="v16-trip-detail-title"><button type="button" className="v16-detail-title-action"
         onClick={startTitleEdit} aria-label="일정명 수정" title="일정명 수정">
         <span id="v16-trip-detail-title">{result.trip.title}</span><Icon name="edit"/>
       </button></h1>}

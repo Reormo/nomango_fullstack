@@ -201,3 +201,5 @@
 
 .v16-detail-actions .v16-detail-share-button{min-height:40px;border-color:#c1d8f0;background:#eff7ff;color:#216cbb;font-size:12px;font-weight:800}
 .v16-detail-actions .v16-detail-share-button:hover{background:#dfeefe}
+
+.v16-detail-summary h1.v16-detail-title-editing input{width:100%;max-width:100%;min-width:0;padding:0;border:0;border-bottom:1px solid #347fe8;border-radius:0;outline:none;background:transparent;color:inherit;font:inherit;font-size:inherit;font-weight:inherit;line-height:inherit}
