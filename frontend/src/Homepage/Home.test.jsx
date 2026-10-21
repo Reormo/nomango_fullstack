@@ -196,29 +196,18 @@ describe("V12 personalized home and real rankings", () => {
 
 });
 
-test("ticket perforations use a real two-sided alpha mask instead of fake colored circles", () => {
+test("ticket rail uses equal side gutters, a real perforation line and no side holes", () => {
   const css = fs.readFileSync(path.join(__dirname, "Home.css"), "utf8");
-  // Match the actual mask geometry, not a comment that may change during styling.
-  expect(css).toContain("radial-gradient(circle at 0 var(--home-notch-center)");
-  expect(css).toContain("radial-gradient(circle at 100% var(--home-notch-center)");
-  expect(css).toContain("mask-composite: intersect");
-  // The drop shadow now belongs to the outer boarding-pass card,
-  // not the masked cutout; no artificial CSS circles may reappear.
-  expect(css).toContain(".home-v12-rail .home-trip-card.home-boarding-pass-shadow");
-  expect(css).toContain("/* Shadow belongs to the whole clipped ticket silhouette, not its notches. */");
-  expect(css).toContain("filter:drop-shadow(2px 5px 5px");
-  expect(css).toContain(".home-boarding-pass-shape::before");
-  // Notch outline now matches the one-pixel ticket border and dragging never selects text.
-  expect(css).toContain("#cadce7 12px 13px");
-  expect(css).toContain("--home-notch-center: calc(100% - 49px)");
+  const appCss = fs.readFileSync(path.join(__dirname, "../App.css"), "utf8");
+  expect(appCss).toContain("--app-width: 344px");
+  expect(css).toContain("width:calc(100% + 2 * var(--home-rail-gutter))");
+  expect(css).toContain("margin-inline:calc(-1 * var(--home-rail-gutter))");
+  expect(css).toContain(".home-v12 .home-city-rail,.home-v12 .home-hot-rail{padding-inline:0}");
+  expect(css).toContain("padding:7px 16px 12px;scroll-padding-inline:16px");
+  expect(css).toContain(".home-v12 .home-trip-rail>.home-boarding-pass-shadow{flex:0 0 calc(100% - 32px)");
+  expect(css).toContain(".home-boarding-pass-shape{-webkit-mask-image:none;mask-image:none}");
+  expect(css).toContain("background:repeating-linear-gradient(90deg,#a8c5d8");
   expect(css).toContain("scroll-snap-align:center");
-  expect(css).toContain("margin-inline:auto");
-  expect(css).toContain("-webkit-user-select:none;user-select:none");
-  expect(css).toContain(".home-trip-rail.home-single-rail { justify-content:center; }");
-  expect(css).toContain("box-shadow:none; filter:none");
-  expect(css).toContain(".home-trip-card.home-boarding-pass-shadow");
-  expect(css).toContain("-webkit-mask-composite: source-in");
-  expect(css).toMatch(/\.home-boarding-pass \.home-ticket-perforation::before,[\s\S]*?content:none/);
 });
 
 it("click-only interaction does not steal the ticket Link pointer before drag",async()=>{
