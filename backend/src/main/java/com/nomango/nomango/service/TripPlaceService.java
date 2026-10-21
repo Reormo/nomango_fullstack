@@ -143,8 +143,6 @@ public class TripPlaceService {
         validateDay(trip, day);
         TripPlace tripPlace = getTripPlaceInDay(tripId, day, tripPlaceId);
 
-        boolean wasFixed = tripPlace.isFixed();
-
         if (request.getStayDuration() != null) {
             if (request.getStayDuration() <= 0 || request.getStayDuration() > 1440) {
                 throw new IllegalArgumentException("체류 시간은 1분 이상 1440분 이하로 설정해야 합니다.");
@@ -168,10 +166,6 @@ public class TripPlaceService {
 
         if (request.getIsNextDay() != null) {
             tripPlace.setNextDay(request.getIsNextDay());
-        }
-
-        if (!wasFixed && tripPlace.isFixed() && request.getArrivalTime() == null) {
-            throw new IllegalArgumentException("고정 시간 장소로 설정할 때는 arrivalTime이 필요합니다.");
         }
 
         if (tripPlace.isFixed() && tripPlace.getArrivalTime() == null) {
