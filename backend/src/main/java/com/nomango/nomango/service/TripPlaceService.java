@@ -215,6 +215,27 @@ public class TripPlaceService {
             TripPlaceOrderRequestDto request,
             String email
     ) {
+        return reorderPlaces(tripId, day, request, email, true);
+    }
+
+    // Manual editor reordering changes neither planned visit times nor derived
+    // arrival/departure fields. It keeps the original route optimization endpoint intact.
+    public List<TripPlaceResponseDto> updateManualOrder(
+            Long tripId,
+            int day,
+            TripPlaceOrderRequestDto request,
+            String email
+    ) {
+        return reorderPlaces(tripId, day, request, email, false);
+    }
+
+    private List<TripPlaceResponseDto> reorderPlaces(
+            Long tripId,
+            int day,
+            TripPlaceOrderRequestDto request,
+            String email,
+            boolean recalculateTimeline
+    ) {
         Trip trip = getOwnedTrip(tripId, email);
         validateDay(trip, day);
 
@@ -222,7 +243,7 @@ public class TripPlaceService {
             throw new IllegalArgumentException("방문 순서 저장 요청이 필요합니다.");
         }
 
-        LocalTime scheduleStart = parseStartTime(request.getStartTime());
+        LocalTime scheduleStart = recalculateTimeline ? parseStartTime(request.getStartTime()) : null;
         List<Long> requestedIds = request.getTripPlaceIds();
         if (requestedIds == null) {
             throw new IllegalArgumentException("tripPlaceIds가 필요합니다.");
@@ -286,7 +307,9 @@ public class TripPlaceService {
             ordered.get(i).setVisitOrder(i + 1);
         }
 
-        calculateTimelines(ordered, trip, day, scheduleStart);
+        if (recalculateTimeline) {
+            calculateTimelines(ordered, trip, day, scheduleStart);
+        }
         tripPlaceRepository.saveAll(ordered);
 
         return ordered.stream()
