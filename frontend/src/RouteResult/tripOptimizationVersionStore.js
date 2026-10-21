@@ -20,9 +20,9 @@ export function readOptimizedVersions(tripId, account, places) {
       // be deleted, reordered or edited without invalidating this saved version.
       const order = draft?.order?.map(String);
       const extras = draft?.addedPlaces || {};
-      return /^[1-9]\\d*$/.test(day) && Array.isArray(order) && order.length > 0 &&
+      return /^[1-9]\d*$/.test(day) && Array.isArray(order) && order.length > 0 &&
         order.length < 1000 && new Set(order).size === order.length &&
-        order.every(id => /^\\d+$/.test(id) || /^opt:\\d+:\\d+$/.test(id)) &&
+        order.every(id => /^\d+$/.test(id) || /^opt:\d+:\d+$/.test(id)) &&
         typeof draft.source === "string" && Array.isArray(draft.rows) &&
         Array.isArray(draft.warnings) &&
         order.every(id => !id.startsWith("opt:") || Boolean(extras[id]));
@@ -46,12 +46,12 @@ export function saveOptimizedDays(tripId, account, places, byDay) {
     for (const [day, draft] of updates) {
       const originals = places.filter(p => Number(p.day) === Number(day));
     const extra = Object.fromEntries(Object.entries(draft?.addedPlaces || {})
-      .filter(([key, place]) => /^opt:\\d+:\\d+$/.test(key) &&
+      .filter(([key, place]) => /^opt:\d+:\d+$/.test(key) &&
         Number.isSafeInteger(Number(place?.placeId)) && Number(place.placeId) > 0 &&
         String(place?.placeName || "").trim()));
     if (!Array.isArray(draft?.order) || !draft.order.length || draft.order.length > 999 ||
       new Set(draft.order.map(String)).size !== draft.order.length ||
-      draft.order.some(id => !/^\\d+$/.test(String(id)) && !extra[String(id)])) return false;
+      draft.order.some(id => !/^\d+$/.test(String(id)) && !extra[String(id)])) return false;
     const snapshotPlaces = { ...(draft.sourcePlaces || {}) };
     // Capture the original place as it was when optimization was first created.
     // Never overwrite this snapshot with later edits to the manual itinerary.
