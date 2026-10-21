@@ -27,6 +27,9 @@ class MyReviewQueryServiceTest {
         when(place.getId()).thenReturn(18L);
         when(place.getName()).thenReturn("오사카성");
         when(place.getRegion()).thenReturn("오사카");
+        when(place.getLatitude()).thenReturn(34.6873);
+        when(place.getLongitude()).thenReturn(135.5262);
+        when(place.getAddress()).thenReturn("1-1 Osakajo, Chuo Ward, Osaka");
         when(place.getPlaceCategory()).thenReturn(PlaceCategory.LANDMARK);
         Review review = new Review("정말 좋았어요", 5.0, mock(User.class), place);
         ReflectionTestUtils.setField(review, "id", 7L);
@@ -45,5 +48,8 @@ class MyReviewQueryServiceTest {
         assertEquals("정말 좋았어요",dto.content().get(0).comment());
         assertTrue(dto.content().get(0).photosUnavailable());
         assertTrue(dto.content().get(0).photos().isEmpty());
+        assertEquals(34.6873, dto.content().get(0).latitude());
+        assertEquals(135.5262, dto.content().get(0).longitude());
+        assertEquals("1-1 Osakajo, Chuo Ward, Osaka", dto.content().get(0).address());
     }
 }
