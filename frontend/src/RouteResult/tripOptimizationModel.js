@@ -96,7 +96,7 @@ export function initializeOptimization(places, { startTime = "09:00", endTime = 
         if (!Number.isFinite(delta)) continue;
         const candidate = { ...seg, items: [...seg.items.slice(0, pos), placeKey(place), ...seg.items.slice(pos)] };
         const previousPin = byId[seg.from], nextPin = byId[seg.to];
-        const fromClock = i === 0 ? minutesOf(startTime) : minutesOf(previousPin.arrivalTime);
+        const fromClock = i === 0 ? (start.isFixed ? minutesOf(start.arrivalTime) : minutesOf(startTime)) : minutesOf(previousPin.arrivalTime);
         const toClock = nextPin.isFixed ? minutesOf(nextPin.arrivalTime) :
           i === segments.length - 1 ? minutesOf(endTime) : null;
         const window = fromClock != null && toClock != null ? Math.max(0, toClock - fromClock) : null;
@@ -143,10 +143,11 @@ export function evaluatePlan({ places, segments, order, startTime = "09:00", end
   const byId = Object.fromEntries(places.map(p => [placeKey(p), p]));
   const ids = order || [segments[0]?.from, ...segments.flatMap(s => [...s.items, s.to])].filter(Boolean);
   const rows = [], warnings = [];
-  let now = minutesOf(startTime);
-  if (now === null || ids.length === 0) return { rows: [], warnings: ["출발 시간을 확인해 주세요."], order: ids };
+  if (!ids.length) return { rows: [], warnings: ["방문 장소를 확인해 주세요."], order: ids };
   const first = byId[ids[0]];
   if (!first) return { rows: [], warnings: ["방문 장소를 찾지 못했어요."], order: ids };
+  let now = first.isFixed ? minutesOf(first.arrivalTime) : minutesOf(startTime);
+  if (now === null) return { rows: [], warnings: ["출발 시간을 확인해 주세요."], order: ids };
   rows.push({ type: "start", id: ids[0], name: first.placeName, time: now, end: now, minutes: 0 });
   for (let i = 1; i < ids.length; i++) {
     const previous = byId[ids[i - 1]], current = byId[ids[i]];
