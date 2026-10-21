@@ -2,6 +2,7 @@ import React from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import TripDetailPage from "./TripDetailPage";
+import getRouteBoundaryKey from "../utils/routeBoundaryKey";
 import useTripResult from "./useTripResult";
 import { getTripByIdApi, getTripPlacesApi, getTripsApi, deleteTripDayPlacesApi, optimizeTripDayApi, renameTripTitleApi } from "../api/tripApi";
 jest.mock("./useTripResult", () => ({ __esModule: true, default: jest.fn() }));
@@ -23,8 +24,15 @@ const data = (trip = shortTrip, entries = places, timelines = {}) => ({
   status: "success", trip, places: entries, timelines, retry: reload, refreshInPlace: reload,
 });
 const Locator = () => { const location = useLocation(); return <output>{location.pathname + location.search}</output>; };
+// Match App's keyed route boundary; edit query changes must not remount TripDetailPage.
+const ItineraryRoute = () => {
+  const location = useLocation();
+  return <React.Fragment key={getRouteBoundaryKey(location.pathname, location.search)}>
+    <TripDetailPage/><Locator/>
+  </React.Fragment>;
+};
 const mount = (entry = "/route-result?id=12") => render(<MemoryRouter initialEntries={[entry]}><Routes>
-  <Route path="/route-result" element={<><TripDetailPage/><Locator/></>}/>
+  <Route path="/route-result" element={<ItineraryRoute/>}/>
   <Route path="/route-optimize" element={<Locator/>}/>
   <Route path="/route-edit" element={<Locator/>}/>
   <Route path="/route-add-places" element={<Locator/>}/>
