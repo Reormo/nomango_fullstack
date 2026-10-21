@@ -234,3 +234,19 @@ test("optimizer saves quick/careful mode alongside each separate browser-local i
   const optimized=readOptimizedVersions(12,"account:test",places)["1"];
   expect(optimized.mode).toBe("quick");
 });
+
+test("careful optimization preserves a configured pinned-place stay for later optimized editing",()=>{
+  mount();
+  fireEvent.click(screen.getByRole("button",{name:/꼼꼼한 최적화/}));
+  const segment=screen.getByRole("region",{name:"구간 1"});
+  const duration=within(segment).getByRole("spinbutton",{name:"점심 식당 도착점 머무르기"});
+  fireEvent.change(duration,{target:{value:"95"}});
+  fireEvent.blur(duration);
+  fireEvent.click(screen.getByRole("button",{name:"상세 일정 미리보기 →"}));
+  fireEvent.click(screen.getByRole("button",{name:"최적화안 적용"}));
+  const confirmation=screen.queryByRole("alertdialog",{name:"최적화 경고 확인"});
+  if(confirmation)fireEvent.click(screen.getByRole("button",{name:"경고 확인 후 적용"}));
+  const saved=readOptimizedVersions(12,"account:test",places)["1"];
+  expect(saved.mode).toBe("careful");
+  expect(saved.stayOverrides["3"]).toBe(95);
+});
