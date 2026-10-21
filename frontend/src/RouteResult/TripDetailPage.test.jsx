@@ -145,7 +145,7 @@ test("edit button keeps the same title, day card and toolbar while switching con
   expect(screen.getByRole("button", { name: "편집 완료" })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "경로 최적화" })).not.toBeInTheDocument();
   expect(screen.queryByLabelText(/마지막 도착 시간|출발 시간/)).not.toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: /순서 이동/ })).toBeInTheDocument();
+  expect(screen.getAllByRole("button", { name: /순서 이동/ })).toHaveLength(2);
   fireEvent.click(screen.getByRole("button", { name: "오사카성 방문 정보 수정" }));
   expect(screen.getByLabelText("메모")).toHaveAttribute("rows", "2");
   expect(screen.getByRole("button", { name: "오사카성 장소 상세 보기" })).toBeInTheDocument();
