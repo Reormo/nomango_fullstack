@@ -363,3 +363,12 @@
 - Frontend detail/editor/picker/tests; backend TripPlace batch delete DTO/controller/service and service tests; MOCK API parity. No db migration.
 **Evidence**
 - User-directed UX changes and uploaded failing Jest transcript (2026-10-21).
+
+### 2026-10-21 — trip picker shared pending selection and optional visit clocks
+**Status:** APPROVED
+**Decision**
+- Place review shortcut has no border and includes a small '리뷰' caption. Day header clock plus question mark toggles only the presentation of visit times with a short slide of the number column, independently for each day.
+- Place picker card selection is one small '+' changing to blue ✓ with motion. Uncommitted selection persists while switching day tabs. Pressing '담기' writes the selected places only to the currently active day, without repeating existing memberships there.
+- A selected-place-only map with auto-fit was proposed for discussion but is not implemented or approved in this commit.
+**Scope**
+- Frontend session draft bumps from v2 to v3; no new backend contract, schema or map service.
