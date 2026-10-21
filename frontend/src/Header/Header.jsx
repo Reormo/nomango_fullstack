@@ -140,7 +140,7 @@ const Header = () => {
 
     if (path === "/route-optimize") {
       const tripId = new URLSearchParams(location.search).get("id");
-      navigate(tripId && /^[1-9]\\d*$/.test(tripId)
+      navigate(tripId && /^[1-9]\d*$/.test(tripId)
         ? "/route-result?id=" + encodeURIComponent(tripId) : "/schedule");
     } else if (path === "/route-add-places") {
       const query = new URLSearchParams(location.search);
