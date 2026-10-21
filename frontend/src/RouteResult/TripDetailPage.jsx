@@ -139,7 +139,7 @@ export default function TripDetailPage() {
   const [view, setView] = useState("list");
   const [activeIndex, setActiveIndex] = useState(0);
   const [hiddenTimeDays, setHiddenTimeDays] = useState({});
-  const [version, setVersion] = useState("optimized");
+  const [version, setVersion] = useState(editMode ? editVersion : "optimized");
   const [optimizedRevision, setOptimizedRevision] = useState(0);
   const optimizedVersions = useMemo(() =>
     result.status === "success" ? readOptimizedVersions(id, account, result.places) : {},
@@ -192,19 +192,33 @@ export default function TripDetailPage() {
   const latest = useRef({ id, account });
   latest.current = { id, account };
 
-  // Do not override a user's view preference after an optimization refresh.
+  // Defaults may follow the loaded trip length, but never overwrite an explicit
+  // list/button choice while viewing or editing this trip.
   const dayCount = days.length;
+  const viewSelection = useRef({ id, account, preserved: false });
   useEffect(() => {
-    setView(defaultDetailView(dayCount));
-    setActiveIndex(0);
-    setHiddenTimeDays({});
+    if (viewSelection.current.id !== id || viewSelection.current.account !== account) {
+      viewSelection.current = { id, account, preserved: false };
+      setActiveIndex(0);
+      setHiddenTimeDays({});
+    }
+    if (!viewSelection.current.preserved) setView(defaultDetailView(dayCount));
   }, [id, account, dayCount]);
   useEffect(() => {
     if (editMode && editDay >= 1 && editDay <= dayCount) {
       setActiveIndex(editDay - 1);
-      if (openPlace || optimizedEdit) setView("tabs");
+      // An external booking deep link needs its target day visible initially.
+      // Once a view was chosen, entering or leaving editing must not change it.
+      if (openPlace && !viewSelection.current.preserved) {
+        viewSelection.current.preserved = true;
+        setView("tabs");
+      }
     }
-  }, [editMode, editDay, dayCount, id, openPlace, optimizedEdit]);
+  }, [editMode, editDay, dayCount, id, openPlace]);
+  const chooseView = next => {
+    viewSelection.current.preserved = true;
+    setView(next);
+  };
   useEffect(() => {
     mounted.current = true;
     setNotice("");
@@ -224,7 +238,6 @@ export default function TripDetailPage() {
 
   const toggleBulkDelete = () => {
     if (bulkBusy || bulkBlocked) return;
-    if (!bulkDeleteMode) setView("list"); // Expose every day's checkmarks at once.
     setBulkDeleteMode(!bulkDeleteMode);
     setBulkSelected([]);
     setBulkConfirm(false);
@@ -293,9 +306,7 @@ export default function TripDetailPage() {
     }
   };
   const enterEditor = (chosen, first = false, targetVersion = "manual") => {
-    setVersion(targetVersion);
     if (view === "tabs") setActiveIndex(Math.max(0, chosen - 1));
-    if (targetVersion === "manual" && !first) setView("list");
     navigate("/route-result?id=" + encodeURIComponent(id) + "&edit=1&day=" + chosen +
       (first ? "&open=first" : "") + (targetVersion === "optimized" ? "&version=optimized" : ""));
   };
@@ -319,9 +330,11 @@ export default function TripDetailPage() {
         setEditWarning({chosen,first:false,isCareful:draft.mode !== "quick",fromEdit:true});
         return;
       }
+      setVersion("optimized");
       navigate("/route-result?id="+encodeURIComponent(id)+"&edit=1&day="+chosen+"&version=optimized");
       return;
     }
+    setVersion("manual");
     navigate("/route-result?id="+encodeURIComponent(id)+"&edit=1&day="+chosen);
   };
   const goNextStage = (kind, day, add = false, first = false) => {
@@ -348,7 +361,6 @@ export default function TripDetailPage() {
   };
   const finishEditing = () => {
     if (bulkBusy) return;
-    setVersion(editVersion);
     navigate("/route-result?id=" + encodeURIComponent(id));
   };
   const goPlaceDetail = place => {
@@ -499,10 +511,10 @@ export default function TripDetailPage() {
       <div className={"v16-detail-view-toolbar" + (hasOptimized ? " has-optimized" : "")}>
         <div className="v16-detail-view-toggle" role="group" aria-label="보기 방식 전환">
           <button type="button" aria-label="목록형" title="목록형" aria-pressed={view === "list"}
-            className={view === "list" ? "is-active" : ""} onClick={() => setView("list")}>
+            className={view === "list" ? "is-active" : ""} onClick={() => chooseView("list")}>
             <Icon name="list"/>{!hasOptimized && " 목록형"}</button>
           <button type="button" aria-label="버튼형" title="버튼형" aria-pressed={view === "tabs"}
-            className={view === "tabs" ? "is-active" : ""} onClick={() => setView("tabs")}>
+            className={view === "tabs" ? "is-active" : ""} onClick={() => chooseView("tabs")}>
             <Icon name="grid"/>{!hasOptimized && " 버튼형"}</button>
         </div>
         {hasOptimized && <div className="v16-detail-version-toggle" role="group"
@@ -575,8 +587,9 @@ export default function TripDetailPage() {
           <div className="v16-detail-edit-guard-actions">
             <button type="button" autoFocus onClick={() => setEditWarning(null)}>취소</button>
             <button type="button" onClick={() => {
-              const { chosen, first } = editWarning;
+              const { chosen, first, fromEdit } = editWarning;
               setEditWarning(null);
+              if (fromEdit) setVersion("optimized");
               enterEditor(chosen, first, "optimized");
             }}>그래도 편집하기</button>
           </div>
