@@ -5,6 +5,8 @@ import java.time.LocalTime;
 public class TripPlaceScheduleRequestDto {
     private Boolean fixed;
     private LocalTime arrivalTime;
+    private Boolean clearArrivalTime;
+    private Boolean reorderByVisitTime;
     private Integer stayDuration;
     private Boolean isNextDay;
 
@@ -23,6 +25,11 @@ public class TripPlaceScheduleRequestDto {
     public void setArrivalTime(LocalTime arrivalTime) {
         this.arrivalTime = arrivalTime;
     }
+
+    public Boolean getClearArrivalTime() { return clearArrivalTime; }
+    public void setClearArrivalTime(Boolean clearArrivalTime) { this.clearArrivalTime = clearArrivalTime; }
+    public Boolean getReorderByVisitTime() { return reorderByVisitTime; }
+    public void setReorderByVisitTime(Boolean reorderByVisitTime) { this.reorderByVisitTime = reorderByVisitTime; }
 
     public Integer getStayDuration() {
         return stayDuration;
