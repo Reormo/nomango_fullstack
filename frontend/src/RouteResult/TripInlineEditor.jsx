@@ -12,12 +12,88 @@ import "./TripInlineEditor.css";
 const timeLabel = raw => String(raw || "").slice(0, 5);
 const addMinutes = (value, amount) => {
   const match = /^(\d{2}):(\d{2})$/.exec(value || "");
-  if (!match) return addMinutes("09:00", amount);
+  if (!match) return addMinutes("00:00", amount);
   const total = (Number(match[1]) * 60 + Number(match[2]) + amount + 1440) % 1440;
   return String(Math.floor(total / 60)).padStart(2, "0") + ":" +
     String(total % 60).padStart(2, "0");
 };
 const initialDraft = p => ({ time: timeLabel(p?.arrivalTime), fixed: Boolean(p?.isFixed), memo: p?.memo || "" });
+
+
+/* Custom three-segment clock with hold-to-repeat and keyboard arrow input. */
+const stepClock = (value, part, direction) => {
+  if (!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(value || "")) {
+    // First period/hour press: 12 AM; first minute-down: 12:01 AM.
+    return part === "minute" ? "00:01" : "00:00";
+  }
+  if (part === "period") return addMinutes(value, 720);
+  // Up moves to the preceding hour: 12 AM -> 11 PM on the next press.
+  if (part === "hour") return addMinutes(value, direction === "up" ? -60 : 60);
+  return addMinutes(value, direction === "up" ? -1 : 1);
+};
+function ClockSegment({ part, label, display, valueNow, max, disabled, onStep }) {
+  const holdTimeout = useRef(null);
+  const holdInterval = useRef(null);
+  const longHeld = useRef(false);
+  const stop = () => {
+    clearTimeout(holdTimeout.current);
+    clearInterval(holdInterval.current);
+    holdTimeout.current = null;
+    holdInterval.current = null;
+  };
+  useEffect(() => () => {
+    clearTimeout(holdTimeout.current);
+    clearInterval(holdInterval.current);
+  }, []);
+  const start = direction => {
+    stop();
+    longHeld.current = false;
+    holdTimeout.current = setTimeout(() => {
+      longHeld.current = true;
+      onStep(part, direction);
+      holdInterval.current = setInterval(() => onStep(part, direction), 105);
+    }, 480);
+  };
+  const arrow = direction => <button type="button" className={"v16-inline-clock-arrow is-" + direction}
+    disabled={disabled} aria-label={label + (direction === "up" ? " 위 화살표" : " 아래 화살표")}
+    onPointerDown={event => {
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      start(direction);
+    }}
+    onPointerUp={stop} onPointerCancel={stop} onPointerLeave={stop}
+    onClick={() => { if (!longHeld.current) onStep(part, direction); }}>
+    {direction === "up" ? "▴" : "▾"}
+  </button>;
+  return <span className={"v16-inline-clock-segment is-" + part}>
+    {arrow("up")}
+    <span className="v16-inline-clock-value" role="spinbutton" tabIndex={disabled ? -1 : 0}
+      aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={valueNow}
+      aria-valuetext={display === "--" ? "미정" : display} aria-disabled={disabled}
+      onKeyDown={event => {
+        if (disabled) return;
+        if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+          event.preventDefault();
+          onStep(part, event.key === "ArrowUp" ? "up" : "down");
+        }
+      }}>{display}</span>
+    {arrow("down")}
+  </span>;
+}
+function VisitClockStepper({ value, disabled, onChange }) {
+  const valid = /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(value || "");
+  const hour = valid ? Number(value.slice(0, 2)) : 0;
+  const minute = valid ? Number(value.slice(3)) : 0;
+  const step = (part, direction) => onChange(stepClock(value, part, direction));
+  return <div className="v16-inline-clock-stepper" role="group" aria-label="방문 시각">
+    <ClockSegment part="period" label="오전 오후" display={valid ? (hour < 12 ? "오전" : "오후") : "--"}
+      valueNow={valid ? (hour < 12 ? 0 : 1) : undefined} max={1} disabled={disabled} onStep={step}/>
+    <ClockSegment part="hour" label="시" display={valid ? String(hour % 12 || 12).padStart(2,"0") : "--"}
+      valueNow={valid ? (hour % 12 || 12) : undefined} max={12} disabled={disabled} onStep={step}/>
+    <span className="v16-inline-clock-colon" aria-hidden="true">:</span>
+    <ClockSegment part="minute" label="분" display={valid ? String(minute).padStart(2,"0") : "--"}
+      valueNow={valid ? minute : undefined} max={59} disabled={disabled} onStep={step}/>
+  </div>;
+}
 
 function SortableVisit({ place, index, open, onToggle, onPlaceDetail, children, disabled, deleteMode, checked, onSelect }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -214,24 +290,17 @@ export default function TripInlineEditor({
               deleteMode={deleteMode} checked={deleteSelected.includes(placeKey(place))}
               onSelect={toggleDeleteSelection}>
               <div className="v16-inline-panel">
-                <div className="v16-inline-panel-head">
-                  <strong>방문 정보</strong>
-                </div>
-                <div className="v16-inline-fields">
+<div className="v16-inline-fields">
                   <div className="v16-inline-time-group">
-                    <label className="v16-inline-clock-field">방문 시각
-                      <input type="time" value={draft.time} disabled={busy || blocked}
-                        onChange={event => setDraft(d => ({ ...d,
-                          time: event.target.value,
-                          fixed: event.target.value ? d.fixed : false }))}/>
-                    </label>
+                    <span className="v16-inline-clock-label">방문 시각</span>
+                    <VisitClockStepper value={draft.time} disabled={busy || blocked}
+                      onChange={time => setDraft(d => ({ ...d, time }))}/>
                     <div className="v16-inline-time-quick">
-                      <button type="button" disabled={busy || blocked} onClick={() =>
-                        setDraft(d => ({ ...d, time:"09:00" }))}>오전 9시</button>
-                      <button type="button" disabled={busy || blocked} onClick={() =>
-                        setDraft(d => ({ ...d, time:"12:00" }))}>낮 12시</button>
-                      <button type="button" disabled={busy || blocked} onClick={() =>
-                        setDraft(d => ({ ...d, time:addMinutes(d.time, 30) }))}>+30분</button>
+                      {[
+                        ["-1시간", -60], ["-30분", -30], ["+30분", 30], ["+1시간", 60],
+                      ].map(([label, amount]) => <button key={label} type="button"
+                        disabled={busy || blocked} onClick={() =>
+                          setDraft(d => ({ ...d, time:addMinutes(d.time, amount) }))}>{label}</button>)}
                       <button type="button" className="v16-inline-time-clear"
                         disabled={busy || blocked || !draft.time} onClick={() =>
                           setDraft(d => ({ ...d, time:"", fixed:false }))}>시간 지우기</button>
@@ -248,7 +317,7 @@ export default function TripInlineEditor({
                       <button type="button" aria-label="고정 방문 시간 설명" className="v16-inline-help-trigger"
                         aria-describedby={"v16-fixed-help-" + placeKey(place)}>?</button>
                       <span id={"v16-fixed-help-" + placeKey(place)} className="v16-inline-help-tooltip"
-                        role="tooltip">예약이나 공연처럼 방문 시간을 반드시 지켜야 할 때 체크하세요. 시작 장소도 고정할 수 있어요.</span>
+                        role="tooltip">이 시간에 꼭 방문을 체크하면 꼼꼼한 최적화에서 예약 시각을 고려해 경로를 정하는 데 도움이 돼요! 시작 장소도 고정할 수 있어요.</span>
                     </span>
                   </div>
                 </div>

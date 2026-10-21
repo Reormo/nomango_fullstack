@@ -32,7 +32,8 @@ test("pencil opens a compact editor without route optimization or day-level time
   expect(screen.queryByLabelText("마지막 도착 시간")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "오사카성 방문 정보 수정" }));
   expect(screen.getByLabelText("메모")).toHaveAttribute("rows", "2");
-  expect(screen.getByLabelText("방문 시각")).toHaveValue("10:00");
+  expect(screen.getByRole("spinbutton",{name:"시"})).toHaveAttribute("aria-valuetext","10");
+  expect(screen.queryByText("방문 정보")).not.toBeInTheDocument();
   expect(screen.getByLabelText("이 시간에 꼭 방문")).not.toBeChecked();
   expect(screen.getByRole("button", { name: "오사카성 장소 상세 보기" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "오사카성 장소 상세 보기" }));
@@ -41,7 +42,8 @@ test("pencil opens a compact editor without route optimization or day-level time
 test("one compact save persists booking and memo without modifying stay or travel", async () => {
   mount();
   fireEvent.click(screen.getByRole("button", { name: "오사카성 방문 정보 수정" }));
-  fireEvent.change(screen.getByLabelText("방문 시각"), { target: { value: "11:30" } });
+  fireEvent.click(screen.getByRole("button",{name:"+1시간"}));
+  fireEvent.click(screen.getByRole("button",{name:"+30분"}));
   fireEvent.click(screen.getByLabelText("이 시간에 꼭 방문"));
   fireEvent.change(screen.getByLabelText("메모"), { target: { value: "성 산책" } });
   fireEvent.click(screen.getByRole("button", { name: "저장" }));
@@ -72,7 +74,7 @@ test("first stop start-point label sits directly under order number", () => {
 test("day edit opens the first place's compact form immediately", () => {
   mount({ autoOpenFirst: true });
   expect(screen.getByRole("button", { name: "호텔 수정 닫기" })).toHaveAttribute("aria-expanded","true");
-  expect(screen.getByLabelText("방문 시각")).toHaveValue("09:00");
+  expect(screen.getByRole("spinbutton",{name:"시"})).toHaveAttribute("aria-valuetext","09");
 });
 test("delete mode selects cards with right-side checks and cancels the animated dock", () => {
   mount({ deleteMode: true });
@@ -105,7 +107,7 @@ test("removing a planned clock persists an explicit null and clears fixed state"
   mount();
   fireEvent.click(screen.getByRole("button", { name:"호텔 방문 정보 수정" }));
   fireEvent.click(screen.getByRole("button", { name:"시간 지우기" }));
-  expect(screen.getByLabelText("방문 시각")).toHaveValue("");
+  expect(screen.getByRole("spinbutton",{name:"시"})).toHaveAttribute("aria-valuetext","미정");
   fireEvent.click(screen.getByRole("button", { name:"저장" }));
   await waitFor(() => expect(updateTripPlaceScheduleApi).toHaveBeenCalledWith({
     tripId:"12",day:1,tripPlaceId:"1",
@@ -127,11 +129,37 @@ test("the first stop accepts a hard visit time and a fixed reservation", async (
 test("quick time choices and hover help remain usable from the compact editor", () => {
   mount();
   fireEvent.click(screen.getByRole("button", { name:"오사카성 방문 정보 수정" }));
-  fireEvent.click(screen.getByRole("button", { name:"낮 12시" }));
-  expect(screen.getByLabelText("방문 시각")).toHaveValue("12:00");
+  fireEvent.click(screen.getByRole("button", { name:"-1시간" }));
+  expect(screen.getByRole("spinbutton",{name:"시"})).toHaveAttribute("aria-valuetext","09");
+  fireEvent.click(screen.getByRole("button", { name:"+1시간" }));
   fireEvent.click(screen.getByRole("button", { name:"+30분" }));
-  expect(screen.getByLabelText("방문 시각")).toHaveValue("12:30");
+  expect(screen.getByRole("spinbutton",{name:"분"})).toHaveAttribute("aria-valuetext","30");
   const help=screen.getByRole("button", { name:"고정 방문 시간 설명" });
   expect(help).toHaveAttribute("aria-describedby");
-  expect(screen.getByRole("tooltip")).toHaveTextContent("시작 장소도 고정할 수 있어요.");
+  expect(screen.getByRole("tooltip")).toHaveTextContent("꼼꼼한 최적화에서 예약 시각을 고려");
+});
+
+test("empty clock arrows and one-tap hour have predictable starting points",()=>{
+  mount({day:{day:1,places:[{...places[0],arrivalTime:null}]}});
+  fireEvent.click(screen.getByRole("button",{name:"호텔 방문 정보 수정"}));
+  fireEvent.click(screen.getByRole("button",{name:"분 아래 화살표"}));
+  expect(screen.getByRole("spinbutton",{name:"분"})).toHaveAttribute("aria-valuetext","01");
+  fireEvent.click(screen.getByRole("button",{name:"시간 지우기"}));
+  fireEvent.click(screen.getByRole("button",{name:"오전 오후 위 화살표"}));
+  expect(screen.getByRole("spinbutton",{name:"오전 오후"})).toHaveAttribute("aria-valuetext","오전");
+  fireEvent.click(screen.getByRole("button",{name:"오전 오후 위 화살표"}));
+  expect(screen.getByRole("spinbutton",{name:"오전 오후"})).toHaveAttribute("aria-valuetext","오후");
+  fireEvent.click(screen.getByRole("button",{name:"시간 지우기"}));
+  fireEvent.click(screen.getByRole("button",{name:"시 위 화살표"}));
+  fireEvent.click(screen.getByRole("button",{name:"시 위 화살표"}));
+  expect(screen.getByRole("spinbutton",{name:"시"})).toHaveAttribute("aria-valuetext","11");
+  fireEvent.click(screen.getByRole("button",{name:"시간 지우기"}));
+  fireEvent.click(screen.getByRole("button",{name:"+1시간"}));
+  expect(screen.getByRole("spinbutton",{name:"시"})).toHaveAttribute("aria-valuetext","01");
+});
+test("clock segment can be changed using keyboard arrows",()=>{
+  mount();
+  fireEvent.click(screen.getByRole("button",{name:"오사카성 방문 정보 수정"}));
+  fireEvent.keyDown(screen.getByRole("spinbutton",{name:"분"}),{key:"ArrowDown"});
+  expect(screen.getByRole("spinbutton",{name:"분"})).toHaveAttribute("aria-valuetext","01");
 });

@@ -189,7 +189,10 @@ test("edit button keeps the same title, day card and toolbar while switching con
   expect(screen.getByRole("button", { name: "목록형" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("region", { name: "1일차 일정" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "편집 완료" })).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "경로 최적화" })).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "경로 최적화" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "지도 보기" })).toBeInTheDocument();
+  expect(screen.getByText("편집 중")).toBeInTheDocument();
+  expect(document.querySelector(".v16-detail-page")).toHaveClass("is-editing");
   expect(screen.queryByLabelText(/마지막 도착 시간|출발 시간/)).not.toBeInTheDocument();
   expect(screen.getAllByRole("button", { name: /순서 이동/ })).toHaveLength(2);
   fireEvent.click(screen.getByRole("button", { name: "오사카성 방문 정보 수정" }));

@@ -133,3 +133,12 @@
 @media (prefers-reduced-motion:reduce){
   .v16-detail-time-left,.v16-detail-place:not(:last-child)::after,.v16-detail-time-help{transition:none}
 }
+
+/* Editing uses blue-tinted summary/day surfaces while retaining all action slots. */
+.v16-detail-page.is-editing .v16-detail-summary{background:linear-gradient(135deg,#eef6ff,#e3f0ff);border-color:#9cc4ed;box-shadow:0 5px 18px rgba(48,109,172,.11)}
+.v16-detail-page.is-editing .v16-detail-eyebrow{color:#2169b8}
+.v16-detail-page.is-editing .v16-detail-day-card{background:#f2f7fe;border-color:#bad6f3;box-shadow:0 4px 15px rgba(41,106,180,.08)}
+.v16-detail-page.is-editing .v16-detail-day-heading h3{color:#2369b0}
+.v16-detail-page.is-editing .v16-detail-day-scroller button.is-selected{background:#e2f0ff;border-color:#7bb5ee}
+.v16-detail-actions .v16-detail-finish{background:#fff;border-color:#98bce6;color:#226cbd}
+.v16-detail-actions .v16-detail-finish:hover{background:#f1f7ff}
