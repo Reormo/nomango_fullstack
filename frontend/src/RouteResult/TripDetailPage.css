@@ -87,3 +87,13 @@
 .v16-detail-local-note{margin:7px 2px 0;font-size:10px;color:var(--color-text-muted);line-height:1.5}
 .v16-detail-version-toggle button:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
 @media(max-width:370px){.v16-detail-view-toolbar{gap:5px}.v16-detail-view-toolbar.has-optimized>.v16-detail-view-toggle{flex-basis:75px}.v16-detail-version-toggle button{font-size:10px}}
+
+/* V16.5 edit mode retains the V16 detail layout, list/day tabs and day cards. */
+.v16-detail-page.is-editing .v16-detail-summary{border-color:#bbd8f5}
+.v16-detail-actions .v16-detail-finish{background:var(--color-surface);color:#2476ca;border-color:#a8c9ec}
+.v16-detail-actions .v16-detail-finish:hover{background:var(--color-surface-muted)}
+.v16-detail-edit-hint{margin:-2px 3px 1px;font-size:11px;line-height:1.5;color:var(--color-text-muted)}
+.v16-detail-place-link{display:inline-flex;align-items:center;gap:4px;min-width:0;border:0;background:transparent;padding:0;color:var(--color-text-strong);font:inherit;font-size:13px;font-weight:800;line-height:1.45;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.v16-detail-place-link svg{flex:0 0 14px;color:var(--color-text-muted)}
+.v16-detail-place-link:focus-visible{outline:3px solid var(--color-focus);outline-offset:3px}
+.v16-detail-page.is-editing .v16-detail-day-add{background:#eaf4ff}
