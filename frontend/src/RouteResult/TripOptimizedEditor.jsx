@@ -16,7 +16,7 @@ function OptimizedVisit({ place, index, active, disabled, selected, deleteMode,
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: "optimized:" + id, disabled,
   });
-  const showSummary = Boolean(optimizedTime) && (place.arrivalTime || Number(place.stayDuration) > 0);
+  const showSummary = Boolean(place.arrivalTime || Number(place.stayDuration) > 0);
   return <article ref={setNodeRef}
     className={"v16-inline-visit v16-optimized-visit" + (isDragging ? " is-dragging" : "")}
     style={{ transform:CSS.Transform.toString(transform), transition }}>
@@ -106,7 +106,7 @@ export default function TripOptimizedEditor({ day, draft, onSave, onPlaceDetail 
     if (catalog !== null) return;
     setLoadingPlaces(true);
     try { setCatalog(await getPlacesApi()); }
-    catch { setCatalog([]);setNotice("장소 목록을 불러오지 못했어요. 다시 열어 주세요."); }
+    catch { setCatalog(null);setNotice("장소 목록을 불러오지 못했어요. 다시 열어 주세요."); }
     finally { setLoadingPlaces(false); }
   };
   const add = place => {

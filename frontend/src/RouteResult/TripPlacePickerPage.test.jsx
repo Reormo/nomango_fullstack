@@ -246,3 +246,31 @@ test("an existing stay from a trip is included in My Hotels even outside a saved
     .getByRole("button",{name:"내 숙소"}));
   expect(screen.getByRole("button",{name:"홍콩 숙소 선택"})).toBeInTheDocument();
 });
+
+test("already-on-selected-days indicator respects all selected days, not only the active day",async()=>{
+  getTripPlacesApi.mockResolvedValue([
+    {tripPlaceId:81,placeId:1,day:1,visitOrder:1},
+    {tripPlaceId:82,placeId:1,day:2,visitOrder:1},
+    {tripPlaceId:83,placeId:1,day:3,visitOrder:1},
+  ]);
+  mount();
+  const place=await screen.findByRole("button",{name:"홍콩 숙소 선택"});
+  const days=screen.getByRole("region",{name:"추가 날짜 선택"});
+  expect(place).toHaveClass("is-already");
+  fireEvent.click(within(days).getByRole("button",{name:/2일차/}));
+  fireEvent.click(within(days).getByRole("button",{name:/3일차/}));
+  expect(place).toHaveClass("is-already");
+});
+test("faint already mark disappears if any selected day lacks the place",async()=>{
+  getTripPlacesApi.mockResolvedValue([
+    {tripPlaceId:81,placeId:1,day:1,visitOrder:1},
+    {tripPlaceId:82,placeId:1,day:2,visitOrder:1},
+  ]);
+  mount();
+  const place=await screen.findByRole("button",{name:"홍콩 숙소 선택"});
+  const days=screen.getByRole("region",{name:"추가 날짜 선택"});
+  fireEvent.click(within(days).getByRole("button",{name:/2일차/}));
+  expect(place).toHaveClass("is-already");
+  fireEvent.click(within(days).getByRole("button",{name:/3일차/}));
+  expect(place).not.toHaveClass("is-already");
+});

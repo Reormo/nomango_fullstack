@@ -64,12 +64,26 @@ test("inline bottom add navigates to dedicated picker instead of opening an old 
   expect(screen.queryByRole("searchbox", { name: "추가할 장소 검색" })).not.toBeInTheDocument();
 });
 
-test("first stop start-point label sits directly under order number", () => {
+test("manual editor hides the starting marker and marks reserved stops in yellow", () => {
   mount();
   const first = screen.getByRole("button", { name: "호텔 장소 상세 보기" }).closest("article");
   const marker = first.querySelector(".v16-inline-position");
   expect(marker.querySelector(".v16-detail-sequence")).toHaveTextContent("1");
-  expect(marker.querySelector(".v16-inline-start")).toHaveTextContent("시작");
+  expect(marker.querySelector(".v16-inline-start")).toBeNull();
+  expect(marker).not.toHaveTextContent("시작");
+  expect(screen.getByRole("button", { name: "호텔 방문 정보 수정" })).toHaveTextContent("수정");
+});
+test("only stored clock or dwell makes the manual visit summary visible", () => {
+  const custom=[{...places[0],arrivalTime:"",stayDuration:0,isStartPoint:true},
+    {...places[1],arrivalTime:"",stayDuration:45,isFixed:true}];
+  mount({day:{day:1,places:custom}});
+  const empty=screen.getByRole("button",{name:"호텔 장소 상세 보기"}).closest("article");
+  expect(empty.querySelector(".v16-inline-place-meta")).toBeNull();
+  const fixed=screen.getByRole("button",{name:"오사카성 장소 상세 보기"}).closest("article");
+  expect(fixed.querySelector(".v16-inline-position")).toHaveClass("is-fixed");
+  expect(fixed.querySelector(".v16-inline-pin-label")).toHaveTextContent("고정");
+  expect(fixed.querySelector(".v16-inline-place-meta")).toHaveTextContent("방문 --:--");
+  expect(fixed.querySelector(".v16-inline-place-meta")).toHaveTextContent("머무르기 45분");
 });
 test("day edit opens the first place's compact form immediately", () => {
   mount({ autoOpenFirst: true });

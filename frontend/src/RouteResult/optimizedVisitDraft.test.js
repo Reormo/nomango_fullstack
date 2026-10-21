@@ -1,4 +1,4 @@
-import { editOptimizedVisit, moveOptimizedVisit, optimizedStay, optimizedTime } from "./optimizedVisitDraft";
+import { addOptimizedPlace, editOptimizedVisit, moveOptimizedVisit, optimizedStay, optimizedTime, removeOptimizedPlaces, reorderOptimizedVisit } from "./optimizedVisitDraft";
 import { readOptimizedVersions, saveOptimizedDay } from "./tripOptimizationVersionStore";
 
 const places=[
@@ -61,4 +61,35 @@ test("unusable optimized inputs are not stored",()=>{
   expect(editOptimizedVisit(optimized,places[1],{time:"26:99",stay:60,memo:""})).toBeNull();
   expect(editOptimizedVisit(optimized,places[1],{time:"12:00",stay:-1,memo:""})).toBeNull();
   expect(editOptimizedVisit(optimized,places[1],{time:"12:00",stay:1441,memo:""})).toBeNull();
+});
+
+test("optimized-only added place remains in local draft after reopen while original is unchanged",()=>{
+  expect(saveOptimizedDay(12,"account:test",places,1,optimized)).toBe(true);
+  const original=readOptimizedVersions(12,"account:test",places)["1"];
+  const next=addOptimizedPlace(original,{id:88,name:"홍콩 공원",region:"홍콩",latitude:22.3,longitude:114.1});
+  const addedId=next.order[next.order.length-2];
+  expect(addedId).toMatch(/^opt:88:\d+$/);
+  expect(next.order.at(-1)).toBe("4");
+  expect(saveOptimizedDay(12,"account:test",places,1,next)).toBe(true);
+  const reopened=readOptimizedVersions(12,"account:test",places)["1"];
+  expect(reopened.stale).toBe(false);
+  expect(reopened.addedPlaces[addedId].placeName).toBe("홍콩 공원");
+  expect(reopened.order).toContain(addedId);
+  expect(places).toHaveLength(4);
+});
+test("optimized-only delete removes a middle visit and cannot delete original anchors",()=>{
+  const removed=removeOptimizedPlaces(optimized,["3"]);
+  expect(removed.order).toEqual(["1","2","4"]);
+  expect(removed.rows.some(row=>row.id==="3")).toBe(false);
+  expect(saveOptimizedDay(12,"account:test",places,1,removed)).toBe(true);
+  expect(readOptimizedVersions(12,"account:test",places)["1"].order).toEqual(["1","2","4"]);
+  expect(removeOptimizedPlaces(optimized,["1"])).toBeNull();
+  expect(removeOptimizedPlaces(optimized,["4"])).toBeNull();
+  expect(places[2].placeName).toBe("만모사원");
+});
+test("drag reorder refuses pinned endpoints and updates local order only",()=>{
+  const rearranged=reorderOptimizedVisit(optimized,"3","2");
+  expect(rearranged.order).toEqual(["1","2","3","4"]);
+  expect(reorderOptimizedVisit(optimized,"1","3")).toBeNull();
+  expect(reorderOptimizedVisit(optimized,"4","3")).toBeNull();
 });
