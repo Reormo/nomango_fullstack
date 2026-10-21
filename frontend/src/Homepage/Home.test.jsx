@@ -124,7 +124,7 @@ describe("V12 personalized home and real rankings", () => {
     expect(screen.queryByText("샘플 포함")).not.toBeInTheDocument();
     expect(screen.getByLabelText("인기 도시 순위 가로 스크롤").children).toHaveLength(10);
     expect(screen.getByLabelText("최근 인기 장소 자동 순환 가로 스크롤").querySelectorAll(".home-hot-card")).toHaveLength(21);
-    expect(screen.getByRole("button", { name: "1위 오사카성 상세 보기" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "1위 오사카성 검색 결과 보기" })).toBeInTheDocument();
     expect(screen.getByRole("slider", { name: "인기 도시 가로 이동" })).toBeInTheDocument();
     expect(screen.getByText("1위")).toBeInTheDocument();
     expect(screen.getByRole("slider", { name: "지금 뜨는 장소 가로 이동" })).toBeInTheDocument();

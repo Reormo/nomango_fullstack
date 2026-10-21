@@ -171,11 +171,11 @@ function HotPlaceTile({ item, rank, duplicate = false }) {
           30일 활동 {item.engagementCount} · 좋아요 {item.likeCount} / 리뷰 {item.reviewCount}
         </small>}
     </div>
-    {<button className="home-hot-open" type="button" tabIndex={duplicate ? -1 : 0}
-      aria-label={`${rank}위 ${item.name} 상세 보기`}
+    <button className="home-hot-open" type="button" tabIndex={duplicate ? -1 : 0}
+      aria-label={`${rank}위 ${item.name} ${isPreview ? "검색 결과 보기" : "상세 보기"}`}
       onClick={() => navigate(isPreview
         ? `/search?keyword=${encodeURIComponent(item.name)}`
-        : `/detail?id=${encodeURIComponent(item.placeId)}&source=home`)} />}
+        : `/detail?id=${encodeURIComponent(item.placeId)}&source=home`)} />
     {isPreview && item.previewPhotoSource && <a className="home-hot-demo-credit" href={item.previewPhotoSource}
       target="_blank" rel="noopener noreferrer" tabIndex={duplicate ? -1 : 0} aria-label={`${item.name} 예시 사진 출처`}>사진 출처</a>}
   </article>;
