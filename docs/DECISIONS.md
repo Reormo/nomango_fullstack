@@ -576,3 +576,37 @@
 **Approved By / Evidence**
 - User explicitly requested the cross-device outcome on 2026-10-22; this exact storage design is not yet approved.
 
+
+### 2026-10-22 — Optimized drafts are independent itineraries (supersedes source-invalidates-draft)
+
+**Status:** APPROVED
+
+**Decision**
+- The manual itinerary is a one-time starting point for creating an optimized itinerary, **not a parent whose later mutations invalidate or lock that itinerary**. After generation, an optimized itinerary can be reordered, have places added or removed, and have its timings and notes edited independently.
+- Persist an independent snapshot of source-place data in each browser-local optimized draft; preserve historical optimizer output when the original source changes. Treat a changed source signature as an **informational warning about the old optimization calculation**, never an editing lock. Do not silently overwrite either version with the other.
+- When viewing the optimized version, entering edit on a day with no saved optimized version stays in the optimized workspace and describes the absence; it must not force the manual editor. The user may create a new optimized version for that day through the optimizer first.
+- Optimized-only place selection may target multiple days but must update only those already having their own optimized draft. Keep the version and past-trip origin in routes and Back navigation.
+
+**Reason**
+- Both versions represent independently editable plans. A dependency on live manual TripPlace IDs created false data loss and navigation bugs.
+
+**Impact**
+- Frontend local draft storage and read model, editor/picker, back navigation and regression tests. A future server storage solution must retain version independence and preserve local data during migration. No database schema or existing user trip data changed.
+
+**Approved By / Evidence**
+- User's explicit correction and browser findings (2026-10-22).
+
+**Supersedes**
+- Earlier V16.6/V16.7 rules that hid or disabled optimized plans when original trip records changed.
+
+### 2026-10-22 — Home endpoint gutters and navigation origin
+
+**Status:** APPROVED
+
+**Decision**
+- The first and last ranking photos have visible horizontal padding at the start/end of the carousel. That gutter travels with scroll content; it is not a permanently empty panel corner. Use a continuous damped drag release settling exactly on a card snap point.
+- Opening a trip from PastTrips stores the origin for the detail/edit/back flow and restores that list on Back. The global back action for the optimized place picker must retain optimized version, rather than reopening the original editor.
+- Owned review cards show the reviewed *place's* verified thumbnail separately from any review attachments; provide server place location metadata for verification.
+
+**Impact**
+- Home carousel and CSS, detail/picker/header routing, personal review DTO/query/thumbnail. Runtime visual acceptance remains pending.
