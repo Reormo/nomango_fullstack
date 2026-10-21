@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { getTripPlacesApi, deleteTripDayPlacesApi, updateTripPlaceManualOrderApi,
   updateTripPlaceMemoApi, updateTripPlaceScheduleApi } from "../api/tripApi";
 import { uncertainMutation } from "../utils/useMutationTask";
-import { placeKey } from "./tripOptimizationModel";
+import { defaultStay, placeKey } from "./tripOptimizationModel";
 import VisitClockStepper, { stepClock } from "./VisitClockStepper";
 import "./TripInlineEditor.css";
 
@@ -18,7 +18,7 @@ const addMinutes = (value, amount) => {
   return String(Math.floor(total / 60)).padStart(2, "0") + ":" +
     String(total % 60).padStart(2, "0");
 };
-const initialDraft = p => ({ time: timeLabel(p?.arrivalTime), fixed: Boolean(p?.isFixed), memo: p?.memo || "" });
+const initialDraft = p => ({ time: timeLabel(p?.arrivalTime), fixed: Boolean(p?.isFixed), stay: defaultStay(p), memo: p?.memo || "" });
 
 
 function SortableVisit({ place, index, open, onToggle, onPlaceDetail, children, disabled, deleteMode, checked, onSelect, selectionDisabled }) {
@@ -168,17 +168,25 @@ export default function TripInlineEditor({
     if (draft.fixed && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(draft.time)) {
       setNotice("예약 시간으로 고정하려면 방문 시각을 입력해 주세요."); return;
     }
+    const stay = Number(draft.stay);
+    if (!Number.isSafeInteger(stay) || stay < 1 || stay > 1440) {
+      setNotice("머무르는 시간은 1~1440분 사이로 입력해 주세요."); return;
+    }
+    const changedStay = stay !== defaultStay(selected);
     const changedTime = draft.time !== timeLabel(selected.arrivalTime);
     const changedSchedule = draft.fixed !== Boolean(selected.isFixed) || changedTime;
     const changedMemo = draft.memo !== (selected.memo || "");
-    if (!changedSchedule && !changedMemo) { setEditing(null); return; }
+    if (!changedSchedule && !changedStay && !changedMemo) { setEditing(null); return; }
     const visitId = placeKey(selected);
     void execute(async () => {
-      if (changedSchedule) await updateTripPlaceScheduleApi({
+      if (changedSchedule || changedStay) await updateTripPlaceScheduleApi({
         tripId, day: day.day, tripPlaceId: visitId,
-        schedule: { fixed: draft.fixed, ...(draft.time ?
-          { arrivalTime: draft.time } : { clearArrivalTime: true }),
-          reorderByVisitTime: false },
+        schedule: {
+          ...(changedSchedule ? { fixed: draft.fixed, ...(draft.time ?
+            { arrivalTime: draft.time } : { clearArrivalTime: true }),
+            reorderByVisitTime: false } : {}),
+          ...(changedStay ? { stayDuration: stay } : {}),
+        },
       });
       if (changedMemo) await updateTripPlaceMemoApi({
         tripId, day: day.day, tripPlaceId: visitId, memo: draft.memo,
