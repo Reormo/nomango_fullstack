@@ -88,11 +88,11 @@ function ClockSegment({ part, label, display, valueNow, max, disabled, onStep })
     {arrow("down")}
   </span>;
 }
-function VisitClockStepper({ value, disabled, onChange }) {
+function VisitClockStepper({ value, disabled, onStep }) {
   const valid = /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(value || "");
   const hour = valid ? Number(value.slice(0, 2)) : 0;
   const minute = valid ? Number(value.slice(3)) : 0;
-  const step = (part, direction) => onChange(stepClock(value, part, direction));
+  const step = (part, direction) => onStep(part, direction);
   return <div className="v16-inline-clock-stepper" role="group" aria-label="방문 시각">
     <ClockSegment part="period" label="오전 오후" display={valid ? (hour < 12 ? "오전" : "오후") : "--"}
       valueNow={valid ? (hour < 12 ? 0 : 1) : undefined} max={1} disabled={disabled} onStep={step}/>
@@ -306,7 +306,9 @@ export default function TripInlineEditor({
                   <div className="v16-inline-time-group">
                     <span className="v16-inline-clock-label">방문 시각</span>
                     <VisitClockStepper value={draft.time} disabled={busy || blocked}
-                      onChange={time => setDraft(d => ({ ...d, time }))}/>
+                      onStep={(part, direction) => setDraft(d => ({
+                        ...d, time: stepClock(d.time, part, direction),
+                      }))}/>
                     <div className="v16-inline-time-quick">
                       {[
                         ["-1시간", -60], ["-30분", -30], ["+30분", 30], ["+1시간", 60],
