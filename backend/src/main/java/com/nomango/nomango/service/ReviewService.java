@@ -45,6 +45,7 @@ public class ReviewService {
         }
         User user = userRepository.findByEmail(email).orElseThrow();
         Place place = placeRepository.findById(placeId).orElseThrow();
+        rejectDuplicateReview(user.getId(), placeId);
         reviewRepository.save(new Review(comment, rating, user, place));
     }
 
@@ -90,6 +91,7 @@ public class ReviewService {
         reviewPhotoStorage.requireConfigured();
         User user = userRepository.findByEmail(email).orElseThrow();
         Place place = placeRepository.findById(placeId).orElseThrow();
+        rejectDuplicateReview(user.getId(), placeId);
         Review review = reviewRepository.saveAndFlush(new Review(dto.getComment().trim(), dto.getRating(), user, place));
         var uploads = reviewPhotoStorage.upload(photos);
         try {
@@ -111,6 +113,13 @@ public class ReviewService {
         }
     }
 
+    private void rejectDuplicateReview(Long userId, Long placeId) {
+        if (reviewRepository.existsByUserIdAndPlaceId(userId, placeId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "이미 이 장소에 작성한 리뷰가 있어요. 기존 리뷰를 수정해 주세요.");
+        }
+    }
+
     private void validateInput(String email, Long placeId, ReviewRequestDto dto) {
         if (email == null || email.isBlank() || placeId == null || placeId <= 0 || dto == null) {
             throw new IllegalArgumentException("올바른 로그인과 장소 정보를 확인해 주세요.");
@@ -125,7 +134,8 @@ public class ReviewService {
 
     private ReviewResponseDto withPhotoUrls(Review review, List<String> keys) {
         return new ReviewResponseDto(review.getId(), review.getUser().getEmail(),
-                review.getComment(), review.getRating(), keys.stream().map(reviewPhotoStorage::publicUrl).toList());
+                review.getUser().getNickname(), review.getComment(), review.getRating(),
+                keys.stream().map(reviewPhotoStorage::publicUrl).toList());
     }
 
     @Transactional(readOnly = true)
