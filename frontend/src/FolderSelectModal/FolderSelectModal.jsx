@@ -12,6 +12,20 @@ import { requireList } from "../api/responseContract";
 
 const FOLDERS_API = "/api/folders";
 
+// Confirmation fades out; warnings and incomplete-save errors stay visible.
+function TimedFolderNotice({ message }) {
+  const [visible, setVisible] = useState(Boolean(message));
+  const transient = /(?:저장|제거|생성).*(?:했|됐|완료)/.test(message || "");
+  useEffect(() => {
+    setVisible(Boolean(message));
+    if (!message || !transient) return undefined;
+    const timer = setTimeout(() => setVisible(false), 4400);
+    return () => clearTimeout(timer);
+  }, [message, transient]);
+  return visible ? <p role="status" className={"folder-select-notice" +
+    (transient ? " folder-select-toast" : "")}>{message}</p> : null;
+}
+
 const getObjectData = (data) => {
   if (!data || Array.isArray(data)) return data;
 
@@ -425,8 +439,8 @@ function FolderSelectModal({
           </header>
 
           <div className="folder-select-body">
-            {createdNotice && <p role="status" className="folder-select-notice">{createdNotice}</p>}
-            {membershipMessage && <p role="status" className="folder-select-notice">{membershipMessage}</p>}
+            {createdNotice && <TimedFolderNotice message={createdNotice}/>}
+            {membershipMessage && <TimedFolderNotice message={membershipMessage}/>}
             {onRetryMembership && <button type="button" className="folder-select-retry" onClick={onRetryMembership} disabled={isSaving}>저장 상태 다시 확인</button>}
             {!membershipComplete && <p role="alert" className="folder-select-notice">저장 상태가 일부 확인되지 않았어요. 목록을 다시 확인해 주세요.</p>}
             {isCheckboxMode && <p className="folder-select-notice">체크하면 저장되고, 체크 해제하면 해당 폴더에서 제거돼요.</p>}

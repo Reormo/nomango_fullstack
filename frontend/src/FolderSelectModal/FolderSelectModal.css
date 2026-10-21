@@ -509,3 +509,8 @@
 .folder-select-modal .folder-select-cancel-btn:disabled {
   opacity: 1 !important;
 }
+
+/* Successful folder operations remain readable before quietly fading out. */
+.folder-select-toast{animation:folder-confirm-fade 4.4s ease-out both}
+@keyframes folder-confirm-fade{0%,72%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-5px)}}
+@media(prefers-reduced-motion:reduce){.folder-select-toast{animation:none}}

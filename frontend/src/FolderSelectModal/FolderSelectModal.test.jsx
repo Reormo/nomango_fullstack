@@ -78,3 +78,13 @@ test("이미 저장한 폴더를 목록에 표시하고 중복 저장을 막되 
   fireEvent.click(screen.getByRole("button", { name: "저장", exact: true }));
   expect(save).toHaveBeenCalledWith(expect.objectContaining({ id: "2" }));
 });
+
+test("successful folder message fades, then leaves the modal without hiding persistent warnings",async()=>{
+  jest.useFakeTimers();
+  try{
+    render(<FolderSelectModal open onClose={jest.fn()} membershipMessage="선택한 폴더에 저장했습니다."/>);
+    expect(screen.getByText("선택한 폴더에 저장했습니다.")).toHaveClass("folder-select-toast");
+    act(()=>jest.advanceTimersByTime(4500));
+    expect(screen.queryByText("선택한 폴더에 저장했습니다.")).not.toBeInTheDocument();
+  }finally{jest.useRealTimers()}
+});
