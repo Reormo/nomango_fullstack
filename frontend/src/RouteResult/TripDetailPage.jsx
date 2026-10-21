@@ -26,6 +26,7 @@ function Icon({ name }) {
   if (name === "check") return <svg {...shared}><path d="m5 12 4 4L19 6"/></svg>;
   if (name === "trash") return <svg {...shared}><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/></svg>;
   if (name === "clock") return <svg {...shared}><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>;
+  if (name === "share") return <svg {...shared}><circle cx="18" cy="5" r="2.25"/><circle cx="6" cy="12" r="2.25"/><circle cx="18" cy="19" r="2.25"/><path d="m8 11 7.8-4.6M8 13l7.8 4.6"/></svg>;
   if (name === "star") return <svg {...shared}><path d="m12 2 3.1 6.4 7 .9-5 5 .9 7-6-3.3-6 3.3.9-7-5-5 7-.9z"/></svg>;
   return <svg {...shared}><path d="M12 20h9M16.5 3.5l4 4L9 19H5v-4Z"/></svg>;
 }
@@ -448,7 +449,8 @@ export default function TripDetailPage() {
     </section>
   </main>;
 
-  return <main className={"v16-detail-page" + (editMode ? " is-editing" : "")}>
+  return <main id="v16-detail-export" data-export-ready="true" data-export-context={String(id)}
+    className={"v16-detail-page" + (editMode ? " is-editing" : "")}>
     <section className="v16-detail-summary">
       <p className="v16-detail-eyebrow">{editMode ? "편집 중" : "MY TRIP"}</p>
       {titleEditing ? <h1><form className="v16-detail-title-form" onSubmit={saveTitle}>
@@ -485,6 +487,10 @@ export default function TripDetailPage() {
             ? <button type="button" className="v16-detail-finish" disabled={bulkBusy} onClick={finishEditing}><Icon name="check"/> 편집 완료</button>
             : <button type="button" onClick={() => goNextStage("edit")}><Icon name="edit"/> 편집하기</button>}
         </div>
+        {!editMode && <button type="button" className="v16-detail-share-button"
+          onClick={() => window.dispatchEvent(new Event("nomango:open-trip-share"))}>
+          <Icon name="share"/> 여행 일정 공유
+        </button>}
       </div>
 
       {notice && <p role="status" className="v16-detail-notice">

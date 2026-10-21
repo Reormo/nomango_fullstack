@@ -134,6 +134,13 @@ const Header = () => {
     setIsDeleteOpen(false);
   }, [isRouteResultPage, deleteKey]);
 
+  useEffect(() => {
+    if (!isRouteResultPage) return;
+    const open = () => setIsShareOpen(true);
+    window.addEventListener("nomango:open-trip-share", open);
+    return () => window.removeEventListener("nomango:open-trip-share", open);
+  }, [isRouteResultPage]);
+
   const handleBackClick = () => {
     setIsShareOpen(false);
     setIsDeleteOpen(false);
@@ -149,6 +156,11 @@ const Header = () => {
       navigate(tripId && /^[1-9]\d*$/.test(tripId)
         ? "/route-result?id=" + encodeURIComponent(tripId) + "&edit=1&day=" + day
         : "/schedule");
+    } else if (path === "/route-result") {
+      const query = new URLSearchParams(location.search);
+      const tripId = query.get("id");
+      navigate(query.get("edit") === "1" && tripId
+        ? "/route-result?id=" + encodeURIComponent(tripId) : "/schedule");
     } else if (path === "/detail") returnFromDetail(navigate);
     else if (path === "/saved-places") {
       // The back action must be deterministic, even after direct links or refresh.
@@ -162,7 +174,7 @@ const Header = () => {
   };
 
   const handleSavePdfFromShare = async ({ isCurrent = () => true } = {}) => {
-    const target = document.getElementById("route-result-pdf");
+    const target = document.getElementById("route-result-pdf") || document.getElementById("v16-detail-export");
 
     if (!target) {
       throw new Error("PDF로 저장할 내용을 찾지 못했어요.");
@@ -173,7 +185,10 @@ const Header = () => {
     const account = getAuthSnapshot().accountKey;
     const wrapper = document.createElement("div");
     wrapper.style.cssText = "position:fixed;left:-100000px;top:0;width:" + (target.clientWidth || 390) + "px";
-    const clone = clonePdfContent(target, ".route-result-screen"); clone.classList.add("is-exporting");
+    const exclusion = target.id === "v16-detail-export"
+      ? ".v16-detail-actions,.v16-detail-view-toolbar,.v16-detail-day-actions,.v16-detail-local-note,.v16-detail-day-time-controls,.v16-detail-title-action svg"
+      : ".route-result-screen";
+    const clone = clonePdfContent(target, exclusion); clone.classList.add("is-exporting");
     wrapper.appendChild(clone); document.body.appendChild(wrapper);
 
     try {
