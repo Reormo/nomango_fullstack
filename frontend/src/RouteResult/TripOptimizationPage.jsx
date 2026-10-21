@@ -319,6 +319,10 @@ export default function TripOptimizationPage() {
               fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> 꼼꼼한 최적화</strong><small>예약 기준점과 시간까지 세세하게 고려하여 최적화</small></button>
       </div>
+      {mode === "careful" && canPlan && <div className="v165-ai-ready" role="status">
+        <strong>NomanGo가 자동 계산을 끝내 먼저 효율적으로 장소를 배치했어요!</strong>
+        <small>좌표와 방문 조건을 기반으로 계산한 예상 동선이에요.</small>
+      </div>}
       <div className="v165-time-fields">
         <div className="v165-time-field">
           <strong>출발하고 싶은 시간</strong>
@@ -337,7 +341,7 @@ export default function TripOptimizationPage() {
       {!canPlan ? <div className="v165-error" role="status">{initial.error || "일정에 장소를 추가해 주세요."}</div> :
         mode === "careful" ? <>
           <div className="v165-caption"><h2>시간 기준 구간</h2>
-            <p>구간 설정만 끝나면, 여행 동선은 NomanGo가 완성해 드려요!</p>
+            <p className="v165-next-step">이제 조금만 더 설정하면 NomanGo가 완성해드려요!</p>
             <small>방문 순서를 자동 계산했어요. ☰ 아이콘을 끌어 같은 구간에서 순서를 바꾸거나 다른 구간으로 옮길 수 있어요.</small>
           </div>
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
