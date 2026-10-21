@@ -364,7 +364,7 @@ export default function TripOptimizationPage() {
         </div>)}
       </div> : <div className="v165-card">
         <h2>최적화한 상세 시간표</h2>
-        <p>좌표 기반 자체 이동 시간 추정과 설정한 머무르기을 사용해요. 실제 교통 상황과 다를 수 있어요.</p>
+        <p>좌표 기반 이동시간 추정과 설정한 머무르는 시간을 사용해요. 실제 교통 상황과 다를 수 있어요.</p>
         {beforeMetrics && afterMetrics && <div className="v165-preview-stats" role="group" aria-label="최적화 효과 요약">
           <div><span>예상 이동 거리</span><strong>{afterMetrics.distanceKm.toFixed(1)} km</strong></div>
           <div><span>예상 이동 시간</span><strong>{afterMetrics.travelMinutes}분</strong></div>
