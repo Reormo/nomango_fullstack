@@ -302,3 +302,37 @@ test("optimized place picker writes only the saved optimized draft and returns t
     expect(screen.getByText("/route-result?id=12&edit=1&day=1&version=optimized")).toBeInTheDocument();
   }finally{window.localStorage.clear();}
 });
+
+test("optimized picker lets users choose several days and saves only independent drafts", async () => {
+  window.localStorage.clear();
+  const {saveOptimizedDays,readOptimizedVersions}=require("./tripOptimizationVersionStore");
+  const originals=[
+    {tripPlaceId:81,placeId:1,day:1,visitOrder:1,placeName:"홍콩 숙소"},
+    {tripPlaceId:82,placeId:3,day:1,visitOrder:2,placeName:"빅토리아 하버"},
+    {tripPlaceId:91,placeId:1,day:2,visitOrder:1,placeName:"홍콩 숙소"},
+    {tripPlaceId:92,placeId:3,day:2,visitOrder:2,placeName:"빅토리아 하버"},
+  ];
+  const draft=(id1,id2)=>({mode:"quick",order:[id1,id2],
+    rows:[{type:"start",id:id1,name:"홍콩 숙소",time:540},
+      {type:"end",id:id2,name:"빅토리아 하버",time:720}],warnings:[]});
+  getTripPlacesApi.mockResolvedValue(originals);
+  expect(saveOptimizedDays(12,"account:test",originals,{
+    1:draft("81","82"),2:draft("91","92"),
+  })).toBe(true);
+  try {
+    mount("/route-add-places?id=12&day=1&version=optimized");
+    await screen.findByRole("button",{name:"레이디스 마켓 선택"});
+    const days=screen.getByRole("region",{name:"추가 날짜 선택"});
+    const second=within(days).getByRole("button",{name:/2일차/});
+    expect(second).not.toBeDisabled();
+    fireEvent.click(second);
+    expect(second).toHaveAttribute("aria-pressed","true");
+    fireEvent.click(screen.getByRole("button",{name:"레이디스 마켓 선택"}));
+    fireEvent.click(screen.getByRole("button",{name:"1곳 선택 완료"}));
+    expect(await screen.findByRole("button",{name:"✓ 일정 편집으로 돌아가기"})).toBeInTheDocument();
+    expect(addPlaceToTripApi).not.toHaveBeenCalled();
+    const versions=readOptimizedVersions(12,"account:test",originals);
+    expect(versions["1"].order).toHaveLength(3);
+    expect(versions["2"].order).toHaveLength(3);
+  }finally{window.localStorage.clear();}
+});
