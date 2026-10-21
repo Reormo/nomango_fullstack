@@ -70,6 +70,7 @@ const TripRegionSelect = lazy(() => import("./RouteCreate/TripRegionSelect"));
 const TripDetailPage = lazy(() => import("./RouteResult/TripDetailPage"));
 const TripOptimizationPage = lazy(() => import("./RouteResult/TripOptimizationPage"));
 const TripEditPage = lazy(() => import("./RouteResult/TripEditPage"));
+const TripPlacePickerPage = lazy(() => import("./RouteResult/TripPlacePickerPage"));
 const Schedule = lazy(() => import("./Schedule/Schedule"));
 
 const Inquiry = lazy(() => import("./Mypage/Inquiry"));
@@ -257,6 +258,7 @@ function Layout() {
               <Route path="/route-result" element={<RequireAuth><TripDetailPage /></RequireAuth>} />
               <Route path="/route-optimize" element={<RequireAuth><TripOptimizationPage /></RequireAuth>} />
               <Route path="/route-edit" element={<RequireAuth><TripEditPage /></RequireAuth>} />
+              <Route path="/route-add-places" element={<RequireAuth><TripPlacePickerPage /></RequireAuth>} />
               <Route path="/schedule" element={<RequireAuth><Schedule /></RequireAuth>} />
               <Route path="/popular-all" element={<PopularAll />} />
               <Route path="/my-schedule" element={<RequireAuth><MySchedule /></RequireAuth>} />
