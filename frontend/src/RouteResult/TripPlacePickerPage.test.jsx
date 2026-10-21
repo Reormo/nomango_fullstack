@@ -61,7 +61,7 @@ test("opens with hotels, then favorites and region-ranked all folders in one str
   expect(labels).toEqual(["내 숙소","좋아하는 장소","홍콩 여행","일본 여행"]);
   expect(within(group).getByRole("button",{name:"홍콩 여행"})).toHaveClass("is-related");
   expect(within(group).getByRole("button",{name:"일본 여행"})).not.toHaveClass("is-related");
-  expect(screen.getByText("★ 4.5")).toBeInTheDocument();
+  expect(await screen.findByText("★ 4.5")).toBeInTheDocument();
   fireEvent.click(within(group).getByRole("button",{name:"좋아하는 장소"}));
   expect(screen.getByRole("button",{name:"레이디스 마켓 선택"})).toBeInTheDocument();
   expect(screen.queryByRole("button",{name:"도쿄 타워 선택"})).not.toBeInTheDocument();
