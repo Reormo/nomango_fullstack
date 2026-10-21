@@ -78,7 +78,8 @@ function DaySection({ value, onEdit, onPlaceDetail, onReview, editMode, optimize
       <div>
         <div className="v16-detail-day-title-line">
           <h3>{value.label}</h3>
-          {editMode && optimizedEdit && <span className="v16-optimized-mode-label">
+          {editMode && optimizedEdit && <span className={"v16-optimized-mode-label " +
+            (optimizedDraft?.mode === "quick" ? "is-quick" : "is-careful")}>
             {optimizedDraft?.mode === "quick" ? "빠른 정렬" : "최적화"}
           </span>}
           {!editMode && <div className="v16-detail-day-time-controls">
@@ -103,12 +104,12 @@ function DaySection({ value, onEdit, onPlaceDetail, onReview, editMode, optimize
         {editMode ? (optimizedEdit ? <>
           <button type="button" className="v16-detail-day-add"
             aria-label={value.label + "에 최적화 장소 추가"}
-            disabled={!optimizedDraft || optimizedDraft.stale}
+            disabled={!optimizedDraft}
             onClick={() => onEdit(value.day,true)}><Icon name="plus"/></button>
           <button type="button" className={"v16-detail-day-trash" + (optimizedDeleteMode ? " is-active" : "")}
             aria-label={value.label + (optimizedDeleteMode ? " 최적화 삭제 선택 완료" : " 최적화 장소 삭제 선택")}
             aria-pressed={optimizedDeleteMode}
-            disabled={!optimizedDraft || optimizedDraft.stale}
+            disabled={!optimizedDraft}
             onClick={() => setOptimizedDeleteMode(v => !v)}> 
             {optimizedDeleteMode ? "완료" : <Icon name="trash"/>}
           </button>
@@ -133,7 +134,9 @@ function DaySection({ value, onEdit, onPlaceDetail, onReview, editMode, optimize
         autoOpenFirst={openFirst} autoOpenPlace={openPlace} deleteMode={deleteMode}
         externalDeleteSelection={deleteSelected} onExternalDeleteSelection={onSelectDelete}
         externalDeleteBusy={deleteBusy}/> : <>
-      {value.optimizedStale && <p className="v16-detail-timeline-warning">원본 일정이 변경돼 이전 최적화안을 표시하지 않았어요. 다시 최적화해 주세요.</p>}
+      {value.optimizedStale && <p className="v16-detail-timeline-warning">
+        원본 일정이 변경되었어요. 이 최적화안은 그대로 사용할 수 있지만, 변경된 장소나 시간은 경로 계산에 반영되지 않았으니 필요하면 다시 최적화해 주세요.
+      </p>}
       {value.timeline?.status === "error" && <p className="v16-detail-timeline-warning">방문 시간은 확인되지 않았어요. 저장된 장소 순서는 그대로 표시합니다.</p>}
       <PlaceTimeline day={value} onEdit={() => onEdit(value.day, true)}
         onPlaceDetail={onPlaceDetail} onReview={onReview} showTimes={showTimes}/>
@@ -167,13 +170,16 @@ export default function TripDetailPage() {
   const activeVersion = editMode ? editVersion : version;
   const displayDays = useMemo(() => days.map(day => {
     const draft = optimizedVersions[String(day.day)];
-    if (activeVersion !== "optimized" || !draft || draft.stale) {
-      return { ...day, optimizedStale: Boolean(draft?.stale && activeVersion === "optimized") };
-    }
+    if (activeVersion !== "optimized") return day;
+    if (!draft) return { ...day, places: [], optimized: false };
     const rows = draft.rows || [];
     const arranged = draft.order.map((key, index) => {
-      const original = day.places.find(p => placeKey(p) === String(key)) ||
-        draft.addedPlaces?.[String(key)];
+      const original = draft.sourcePlaces?.[String(key)] ||
+        draft.addedPlaces?.[String(key)] ||
+        day.places.find(p => placeKey(p) === String(key)) ||
+        (rows.find(row => String(row.id) === String(key))
+          ? { tripPlaceId: String(key), placeName: rows.find(row => String(row.id) === String(key)).name || "이전 일정의 장소",
+              placeId: null, arrivalTime: "", stayDuration: 0, memo: "" } : null);
       const matching = rows.find(row => String(row.id) === String(key) &&
         ["start", "fixed", "place", "end"].includes(row.type));
       return original ? { ...original, visitOrder: index + 1,
@@ -182,7 +188,7 @@ export default function TripDetailPage() {
         memo: draft.memoOverrides && Object.prototype.hasOwnProperty.call(draft.memoOverrides, String(key))
           ? draft.memoOverrides[String(key)] : original.memo } : null;
     }).filter(Boolean);
-    return { ...day, optimized: true, places: arranged,
+    return { ...day, optimized: true, optimizedStale: Boolean(draft.stale), places: arranged,
       timeline: { status: "success", items: arranged.map(place =>
         ({ visitOrder: place.visitOrder, arrivalTime: place.arrivalTime })) } };
   }), [days, optimizedVersions, activeVersion]);
@@ -340,7 +346,7 @@ export default function TripDetailPage() {
   };
   const saveOptimizedEdit = (day, nextDraft) => {
     const current = readOptimizedVersions(id, account, result.places)[String(day)];
-    if (!current || current.stale || !Array.isArray(nextDraft.order) ||
+    if (!current || !Array.isArray(nextDraft.order) ||
       !nextDraft.order.length ||
       new Set(nextDraft.order.map(String)).size !== nextDraft.order.length ||
       nextDraft.order.some(key => !current.order.includes(String(key)) &&
@@ -354,7 +360,7 @@ export default function TripDetailPage() {
     const chosen = view === "tabs" ? activeIndex + 1 : editDay;
     if (target === "optimized") {
       const draft = optimizedVersions[String(chosen)];
-      if (draft && !draft.stale && !draft.manuallyEdited) {
+      if (draft && !draft.manuallyEdited) {
         setEditWarning({chosen,first:false,isCareful:draft.mode !== "quick",fromEdit:true});
         return;
       }
@@ -379,14 +385,14 @@ export default function TripDetailPage() {
     }
     if (editMode) return;
     const candidate = version === "optimized" ? optimizedVersions[String(chosen)] : null;
-    const selectedOptimization = candidate && !candidate.stale ? candidate : null;
+    const selectedOptimization = candidate || null;
     if (selectedOptimization && !selectedOptimization.manuallyEdited) {
       setEditWarning({ chosen, first,
         isCareful: selectedOptimization.mode !== "quick", fromEdit: false });
       return;
     }
-    // A day without an actual optimized snapshot must open the original editor.
-    enterEditor(chosen, first, selectedOptimization ? "optimized" : "manual");
+    // Editing this day must not change the user's selected itinerary version.
+    enterEditor(chosen, first, version === "optimized" && hasOptimized ? "optimized" : "manual");
   };
   const finishEditing = () => {
     if (bulkBusy) return;
@@ -398,7 +404,8 @@ export default function TripDetailPage() {
     navigate("/detail?id=" + encodeURIComponent(placeId), {
       state: { place: { id: placeId, placeId, name: place.placeName,
         latitude: place.latitude, longitude: place.longitude, address: place.address || "" },
-        from: "/route-result?id=" + encodeURIComponent(id) + (editMode ? "&edit=1&day=" + editDay : "") },
+        from: "/route-result?id=" + encodeURIComponent(id) + (editMode
+          ? "&edit=1&day=" + editDay + (optimizedEdit ? "&version=optimized" : "") : "") },
     });
   };
 
