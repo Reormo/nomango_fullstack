@@ -38,10 +38,12 @@ function SortableVisit({ place, index, open, onToggle, onPlaceDetail, children, 
         {place.memo && !open && <p className="v16-detail-memo">{place.memo}</p>}
       </div>
       <button type="button" className={"v16-inline-edit-trigger" + (open ? " is-open" : "")}
-        aria-label={place.placeName + " 방문 정보 수정"} aria-expanded={open}
-        onClick={() => onToggle(placeKey(place))} title="방문 정보 수정">
+        aria-label={place.placeName + (open ? " 수정 닫기" : " 방문 정보 수정")} aria-expanded={open}
+        onClick={() => onToggle(placeKey(place))} title={open ? "수정 닫기" : "방문 정보 수정"}>
         <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" strokeWidth="1.8" aria-hidden="true">
-          <path d="M12 20h9M16.5 3.5l4 4L9 19H5v-4z"/></svg>
+          {open ? <path d="M6 6l12 12M18 6 6 18"/> :
+            <path d="M12 20h9M16.5 3.5l4 4L9 19H5v-4z"/>}
+        </svg>
       </button>
     </div>
     {open && children}
@@ -202,7 +204,6 @@ export default function TripInlineEditor({ tripId, day, onRefresh, onPlaceDetail
               <div className="v16-inline-panel">
                 <div className="v16-inline-panel-head">
                   <strong>방문 정보</strong>
-                  <button type="button" onClick={() => setEditing(null)} aria-label="방문 정보 닫기">×</button>
                 </div>
                 <div className="v16-inline-fields">
                   <label className="v16-inline-clock-field">방문 시각
