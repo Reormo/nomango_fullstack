@@ -392,9 +392,6 @@ public class TripPlaceService {
                 if (startPoint != null) {
                     throw new IllegalArgumentException("하루에 시작 장소는 하나만 지정할 수 있습니다.");
                 }
-                if (tripPlace.isFixed()) {
-                    throw new IllegalArgumentException("시작 장소와 고정 시간 장소를 동시에 설정할 수 없습니다.");
-                }
                 startPoint = tripPlace;
             } else if (tripPlace.isFixed()) {
                 if (tripPlace.getArrivalTime() == null) {
@@ -421,6 +418,9 @@ public class TripPlaceService {
             finalOptimizedList.add(startPoint);
             currentLat = startPoint.getPlace().getLatitude();
             currentLon = startPoint.getPlace().getLongitude();
+            if (startPoint.isFixed()) {
+                currentTime = resolveFixedDateTime(trip, day, startPoint);
+            }
             currentTime = currentTime.plusMinutes(getStayMinutes(startPoint));
         } else {
             validateTripStartCoordinates(trip);
@@ -564,6 +564,10 @@ public class TripPlaceService {
         }
 
         LocalDateTime currentTime = resolveBaseDate(trip, day).atTime(scheduleStart);
+        TripPlace initialPlace = optimizedList.get(0);
+        if (Boolean.TRUE.equals(initialPlace.getIsStartPoint()) && initialPlace.isFixed()) {
+            currentTime = resolveFixedDateTime(trip, day, initialPlace);
+        }
         TripPlace previousPlace = null;
 
         for (TripPlace currentPlace : optimizedList) {
@@ -611,6 +615,10 @@ public class TripPlaceService {
         List<TimelineResponseDto> timeline = new ArrayList<>();
         LocalDate baseDate = resolveBaseDate(trip, day);
         LocalDateTime currentTime = baseDate.atTime(scheduleStart);
+        TripPlace initialPlace = tripPlaces.get(0);
+        if (Boolean.TRUE.equals(initialPlace.getIsStartPoint()) && initialPlace.isFixed()) {
+            currentTime = resolveFixedDateTime(trip, day, initialPlace);
+        }
         TripPlace previousPlace = null;
 
         for (TripPlace tripPlace : tripPlaces) {
