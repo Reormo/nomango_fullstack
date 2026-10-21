@@ -37,7 +37,7 @@ function PlaceTimeline({ day, onEdit, onPlaceDetail, onReview, showTimes }) {
     {places.map((place, index) => {
       const matching = timeline?.status === "success" ?
         timeline.items.find(item => Number(item.visitOrder) === Number(place.visitOrder)) : null;
-      const time = place.arrivalTime || matching?.arrivalTime || "";
+      const time = place.arrivalTime || (day.optimized ? matching?.arrivalTime : "") || "";
       return <article className="v16-detail-place" key={place.tripPlaceId ?? place.id}>
         <time className="v16-detail-time-left" aria-hidden={!showTimes} aria-label={time ? "방문 시각 " + String(time).slice(0, 5) : "방문 시각 미정"}>
           {time ? String(time).slice(0, 5) : "—"}
