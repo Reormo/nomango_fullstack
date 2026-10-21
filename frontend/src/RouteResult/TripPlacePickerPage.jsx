@@ -225,7 +225,7 @@ export default function TripPlacePickerPage() {
     }
   };
   if (!/^[1-9]\d*$/.test(String(tripId || ""))) return <main className="v166-page"><p role="alert">유효한 여행 ID가 필요해요.</p></main>;
-  return <main className="v166-page">
+  return <main className={"v166-page" + (selectedIds.length ? " has-selection" : "")}>
 
     {status === "loading" && <p role="status" className="v166-message">여행 장소를 불러오는 중...</p>}
     {status === "error" && <div role="alert" className="v166-message">{error}
