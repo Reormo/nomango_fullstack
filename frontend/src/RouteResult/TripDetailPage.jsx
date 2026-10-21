@@ -54,7 +54,7 @@ function PlaceTimeline({ day, onEdit, onPlaceDetail }) {
   </div>;
 }
 
-function DaySection({ value, onEdit, onPlaceDetail, editMode, tripId, onRefresh, requestAdd }) {
+function DaySection({ value, onEdit, onPlaceDetail, editMode, tripId, onRefresh }) {
   return <section className="v16-detail-day-card" aria-label={value.label + " 일정"}>
     <header className="v16-detail-day-heading">
       <div>
@@ -67,7 +67,7 @@ function DaySection({ value, onEdit, onPlaceDetail, editMode, tripId, onRefresh,
         title={value.label + "에 장소 추가"} onClick={() => onEdit(value.day, true)}><Icon name="plus"/></button>
     </header>
     {editMode ? <TripInlineEditor tripId={tripId} day={value} onRefresh={onRefresh}
-        onPlaceDetail={onPlaceDetail} requestAdd={requestAdd}/> : <>
+        onPlaceDetail={onPlaceDetail} onAddPlaces={() => onEdit(value.day, true)}/> : <>
       {value.optimizedStale && <p className="v16-detail-timeline-warning">원본 일정이 변경돼 이전 최적화안을 표시하지 않았어요. 다시 최적화해 주세요.</p>}
       {value.timeline?.status === "error" && <p className="v16-detail-timeline-warning">방문 시간은 확인되지 않았어요. 저장된 장소 순서는 그대로 표시합니다.</p>}
       <PlaceTimeline day={value} onEdit={() => onEdit(value.day, true)} onPlaceDetail={onPlaceDetail}/>
@@ -148,14 +148,14 @@ export default function TripDetailPage() {
       return;
     }
     const chosen = day || (view === "tabs" ? activeIndex + 1 : 1);
-    setVersion("manual");
-    if (view === "tabs") setActiveIndex(Math.max(0, chosen - 1));
-    if (editMode) {
-      if (add) setAddRequest(current => ({ day: chosen, token: current.token + 1 }));
+    if (add) {
+      navigate("/route-add-places?id=" + encodeURIComponent(id) + "&day=" + chosen);
       return;
     }
-    navigate("/route-result?id=" + encodeURIComponent(id) + "&edit=1&day=" + chosen +
-      (add ? "&add=1" : ""));
+    setVersion("manual");
+    if (view === "tabs") setActiveIndex(Math.max(0, chosen - 1));
+    if (editMode) return;
+    navigate("/route-result?id=" + encodeURIComponent(id) + "&edit=1&day=" + chosen);
   };
   const finishEditing = () => {
     setAddRequest({ day: null, token: 0 });
@@ -325,9 +325,6 @@ export default function TripDetailPage() {
           [editMode ? (days[activeIndex] || days[0]) : (displayDays[activeIndex] || displayDays[0])])
           .map(day => <DaySection key={day.day} value={day} editMode={editMode}
             tripId={id} onRefresh={result.retry} onPlaceDetail={goPlaceDetail}
-            requestAdd={editMode && day.day === editDay && params.get("add") === "1"
-              ? (addRequest.day === day.day ? addRequest.token + 1 : 1)
-              : addRequest.day === day.day ? addRequest.token : 0}
             onEdit={(selectedDay, add) => goNextStage("edit", selectedDay, add)}/>)}
       </div>
     </section>
