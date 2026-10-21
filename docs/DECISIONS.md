@@ -461,3 +461,11 @@
   - Tahmasbi & Haghshenas (2019), *Public transport accessibility measure based on weighted door-to-door travel time*, accounting for walking/waiting/in-vehicle time, https://www.sciencedirect.com/science/article/pii/S019897151830214X
 - This sample is not independent validation: urban examples' arithmetic-mean absolute error changes from 16.13 minutes in the old estimator to ~13.13 minutes under new coefficients on eight included examples. The island-long 14th sample is still substantially underestimated, and any unmodeled special crossing can be wrong. The displayed value must remain a clearly labeled estimate.
 **Verification:** authored tests only; Jest/build/browser NOT_RUN in the assistant environment.
+
+### 2026-10-21 — Editing guard after applying optimization
+**Status:** User-approved UX implemented to feature branch; local validation outstanding.
+
+- Treat quick optimization as a one-tap operation. Per-visit stay minutes belong to the editable original itinerary and are propagated into both optimizer methods through existing `stayDuration`; no quick-mode per-visit controls. Default dwell 60 minutes when missing. Existing REST schedule PATCH (1–1440 min) and own-trip authorization remain unchanged.
+- In quick mode without any fixed-time visit, display a compact start/end/intermediate-count summary plus a prompt and direct link to edit saved per-visit dwell. Fixed-time trips retain the more important booking warning instead.
+- Store the mode together with each browser-local optimized snapshot. The user may edit even after optimization, but must acknowledge a warning when editing from the active optimized view. Quick = standard warning, careful = red warning emphasizing fixed bookings and optimized ordering. Legacy mode-unknown snapshots receive the stronger warning to avoid false reassurance. Distinguish *opening* an edit from *saving a source change*; only a true source change can stale a cached optimized preview. Direct/manual editing does not prompt unnecessarily; cancel and Escape preserve current view; confirmation navigates to original editing, retaining the selected version for return.
+- No backend schema, location transport-selector, paid API or main branch changes; actual Jest/build/browser validation pending.
