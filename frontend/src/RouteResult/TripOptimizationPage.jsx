@@ -77,21 +77,50 @@ function SortablePlace({ place, number, stay, editing, onToggle, onStayChange,
 }
 function Segment({ segment, index, byId, stays, overrides, evaluation, expanded, onExpand,
   editingPlace, onEditingPlace, onStayChange, onTravelChange, onMoveWithin, onMoveSegment,
-  segmentCount, movedIndex }) {
+  segmentCount, movedIndex, onSegmentStep, onSegmentClear, segmentTimes, startTime, endTime }) {
   const { setNodeRef, isOver } = useDroppable({ id: "zone:" + index });
   const ids = [segment.from, ...segment.items, segment.to];
   const from = byId[segment.from], to = byId[segment.to];
-  // A fixed row displays its reserved start time, not the actual travel arrival.
-  // Read the preceding leg to surface real slack or a late arrival warning.
-  const lastLeg = evaluation.rows.find(r => r.type === "travel" && r.toId === segment.to);
-  const targetTime = to?.isFixed ? minutesOf(to.arrivalTime) : null;
-  const margin = lastLeg && targetTime != null ? targetTime - lastLeg.end : null;
-  const warning = margin !== null && margin < 0;
+  const breakdown = segmentBreakdown({ segment, index, places: Object.values(byId),
+    stays, travelOverrides: overrides, plan: evaluation, startTime, endTime, segmentTimes });
+  const warning = breakdown?.actualLate > 0 || breakdown?.localLate > 0;
+  const times = segmentTimes[index] || {};
   return <section ref={setNodeRef}
     className={"v165-segment" + (warning ? " is-warning" : "") + (isOver ? " is-drop-target" : "")}
     aria-label={"구간 " + (index + 1)}>
     <h3>구간 {String.fromCharCode(65 + index)}</h3>
     <div className="v165-pinpoints"><span>{from?.placeName}</span><span aria-hidden="true">→</span><span>{to?.placeName}</span></div>
+    <div className="v165-segment-timing">
+      <div className="v165-segment-endpoint">
+        <span className="v165-endpoint-label">출발점 · {from?.placeName}</span>
+        <label>체류시간 <MinuteInput value={stays[segment.from] ?? (index === 0 ? 0 : defaultStay(from))}
+          min={0} label={from?.placeName + " 출발점 체류 시간"}
+          onCommit={v => onStayChange(segment.from,v)}/></label>
+      </div>
+      <div className="v165-segment-endpoint">
+        <span className="v165-endpoint-label">도착점 · {to?.placeName}</span>
+        <label>체류시간 <MinuteInput value={stays[segment.to] ?? (index === segmentCount-1 ? 0 : defaultStay(to))}
+          min={0} label={to?.placeName + " 도착점 체류 시간"}
+          onCommit={v => onStayChange(segment.to,v)}/></label>
+      </div>
+      <div className="v165-segment-clock">
+        <span>구간 출발 희망 시각</span>
+        <VisitClockStepper label={"구간 "+String.fromCharCode(65+index)+" 출발 시간"}
+          value={times.departureTime || ""} onStep={(part,dir)=>onSegmentStep(index,"departureTime",part,dir)}/>
+        <button type="button" className="v165-clear" onClick={()=>onSegmentClear(index,"departureTime")}
+          disabled={!times.departureTime}>초기화</button>
+      </div>
+      <div className="v165-segment-clock">
+        <span>구간 도착 희망 시각</span>
+        <VisitClockStepper label={"구간 "+String.fromCharCode(65+index)+" 도착 시간"}
+          value={times.arrivalTime || ""} onStep={(part,dir)=>onSegmentStep(index,"arrivalTime",part,dir)}/>
+        <button type="button" className="v165-clear" onClick={()=>onSegmentClear(index,"arrivalTime")}
+          disabled={!times.arrivalTime}>초기화</button>
+      </div>
+      {to?.isFixed && <p className="v165-booking-fixed">
+        <span aria-hidden="true">●</span> {to.placeName} 예약 시각 {to.arrivalTime?.slice(0,5)}은 별도로 유지돼요.
+      </p>}
+    </div>
     <SortableContext items={segment.items.map(id => "spot:" + id)} strategy={verticalListSortingStrategy}>
       {segment.items.length ? segment.items.map((id, i) => <SortablePlace
         key={id} place={byId[id]} number={i + 1}
@@ -102,12 +131,22 @@ function Segment({ segment, index, byId, stays, overrides, evaluation, expanded,
         : <p className="v165-empty">배치된 일반 장소가 없어요. 이곳에 장소를 드래그할 수 있어요.</p>}
     </SortableContext>
     <div className="v165-segment-summary">
-      {margin === null ? <span>순서와 이동 시간을 계산했어요.</span> :
-        <span>{warning ? `예약 시각보다 예상 ${-margin}분 지연` : `예약 전 예상 ${margin}분 여유`}</span>}
+      <span>{breakdown?.available == null ? "구간 이동 시간을 계산했어요." :
+        "예상 필요 " + breakdown.required + "분 / 사용 가능 " + breakdown.available + "분"}</span>
       <button className="v165-link" type="button" aria-expanded={expanded} onClick={() => onExpand(expanded ? null : index)}>
         이동 시간 {expanded ? "접기" : "수정"}
       </button>
     </div>
+    {breakdown && <div className="v165-time-breakdown" role="group"
+      aria-label={"구간 " + String.fromCharCode(65+index) + " 계산 근거"}>
+      <span>출발점 체류 {breakdown.stayFrom}분</span>
+      <span>중간 장소 체류 {breakdown.stopMinutes}분</span>
+      <span>예상 이동 {breakdown.travelMinutes}분</span>
+      {breakdown.departureWait>0 && <span>출발 대기 {breakdown.departureWait}분</span>}
+    </div>}
+    {breakdown?.upstreamLate>0 && <p className="v165-upstream">
+      앞선 구간에서 넘어온 지연 약 {breakdown.upstreamLate}분이 누적 예상 도착 시간에 반영돼요.
+    </p>
     {expanded && <div className="v165-segment-travel">
       <p>현재 방문 순서에 해당하는 이동 시간을 변경할 수 있어요. 장소 순서가 바뀌면 연결되는 구간도 달라져요.</p>
       {ids.slice(1).map((id, i) => {
@@ -120,7 +159,12 @@ function Segment({ segment, index, byId, stays, overrides, evaluation, expanded,
         </div>;
       })}
     </div>}
-    {warning && <p className="v165-warning" role="status"><strong>예약 시간에 늦을 수 있어요.</strong> 현재 추정으로는 {Math.abs(margin)}분 부족해요. 시간 설정이나 배치를 조정해 보세요. 미리보기는 계속 확인할 수 있어요.</p>}
+    {warning && <p className="v165-warning" role="status"><strong>시간을 다시 확인해 주세요.</strong>
+      {breakdown?.localLate > 0
+        ? "이 구간 자체에서 약 " + breakdown.localLate + "분 부족해요."
+        : "이 구간 자체의 소요 시간보다 이전 지연의 영향이 커요."}
+      {breakdown?.actualLate > 0 && " 누적 예상 지연은 약 " + breakdown.actualLate + "분이에요."}
+      {" "}체류·이동시간과 앞선 구간을 함께 확인해 주세요.</p>
     {movedIndex === index && <p className="v165-moved">ⓘ 다른 구간에서 옮긴 장소가 있어요. 이동 시간이 더 늘어날 수 있어요.</p>}
   </section>;
 }
@@ -309,6 +353,8 @@ export default function TripOptimizationPage() {
               expanded={travelZone === i} onExpand={setTravelZone} movedIndex={movedIndex}
               onTravelChange={(key, v) => setOverrides(prev => ({ ...prev, [key]: v }))}
               onMoveWithin={moveWithin} onMoveSegment={moveSegment}
+              onSegmentStep={updateSegmentTime} onSegmentClear={clearSegmentTime}
+              segmentTimes={segmentTimes} startTime={startTime} endTime={endTime}
               segmentCount={segments.length}/>)}
           </DndContext>
         </> : <div className="v165-card"><h2>빠르게 정렬</h2>
