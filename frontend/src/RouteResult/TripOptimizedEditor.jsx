@@ -2,10 +2,9 @@ import React, { useState } from "react";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { getPlacesApi } from "../api/placeApi";
 import VisitClockStepper, { stepClock } from "./VisitClockStepper";
 import { placeKey } from "./tripOptimizationModel";
-import { addOptimizedPlace, editOptimizedVisit, optimizedStay, optimizedTime,
+import { editOptimizedVisit, optimizedStay, optimizedTime,
   removeOptimizedPlaces, reorderOptimizedVisit } from "./optimizedVisitDraft";
 import "./TripInlineEditor.css";
 import "./TripOptimizedEditor.css";
@@ -52,17 +51,13 @@ function OptimizedVisit({ place, index, active, disabled, selected, deleteMode,
     {active && !deleteMode && children}
   </article>;
 }
-export default function TripOptimizedEditor({ day, draft, onSave, onPlaceDetail }) {
+export default function TripOptimizedEditor({ day, draft, onSave, onPlaceDetail,
+  deleteMode = false, onDeleteModeChange = () => {} }) {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(null);
   const [notice, setNotice] = useState("");
   const [hiddenHint, setHiddenHint] = useState({});
-  const [deleteMode, setDeleteMode] = useState(false);
   const [selected, setSelected] = useState([]);
-  const [adding, setAdding] = useState(false);
-  const [catalog, setCatalog] = useState(null);
-  const [search, setSearch] = useState("");
-  const [loadingPlaces, setLoadingPlaces] = useState(false);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint:{distance:6} }),
     useSensor(KeyboardSensor),
@@ -100,43 +95,14 @@ export default function TripOptimizedEditor({ day, draft, onSave, onPlaceDetail 
   const remove = () => {
     if (!selected.length) return;
     if (saveDraft(removeOptimizedPlaces(draft,selected),"최적화한 일정에서만 장소를 삭제했어요.")) {
-      setSelected([]);setDeleteMode(false);
-    }
-  };
-  const beginAdd = async () => {
-    setAdding(true);setDeleteMode(false);setSelected([]);
-    if (catalog !== null) return;
-    setLoadingPlaces(true);
-    try { setCatalog(await getPlacesApi()); }
-    catch { setCatalog(null);setNotice("장소 목록을 불러오지 못했어요. 다시 열어 주세요."); }
-    finally { setLoadingPlaces(false); }
-  };
-  const add = place => {
-    if (saveDraft(addOptimizedPlace(draft,place),"최적화한 일정에만 장소를 추가했어요.")) {
-      setAdding(false);setSearch("");
+      setSelected([]);onDeleteModeChange(false);
     }
   };
   if (!draft || draft.stale) return <div className="v16-optimized-empty" role="status">
     {draft?.stale ? "원본 일정이 변경되어 이 최적화안을 편집할 수 없어요. 다시 최적화해 주세요."
       : "이 일차에는 아직 최적화한 일정이 없어요. 경로 최적화에서 먼저 적용해 주세요."}
   </div>;
-  const first = day.places[0];
-  const region = first?.region || "";
-  const found = (catalog || []).filter(place =>
-    (!region || place.region === region) &&
-    (place.name || "").toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())).slice(0,25);
   return <div className="v16-optimized-editor">
-    <div className="v16-optimized-top-actions">
-      <strong>최적화한 일정 편집</strong>
-      <button type="button" aria-label={day.label + "에 최적화 장소 추가"}
-        onClick={() => {void beginAdd();}}>＋</button>
-      <button type="button" aria-label={day.label + " 최적화 장소 삭제 선택"}
-        aria-pressed={deleteMode}
-        onClick={() => {setDeleteMode(v=>!v);setSelected([]);setEditing(null);setAdding(false);}}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
-          stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/></svg>
-      </button>
-    </div>
     {!hiddenHint.info && <div className="v16-optimized-note">
       <span>이곳에서 변경하면 <strong>최적화한 일정에만 저장</strong>돼요. 원본 일정은 그대로 유지돼요.</span>
       <button type="button" aria-label="최적화 저장 안내 닫기"
@@ -146,20 +112,6 @@ export default function TripOptimizedEditor({ day, draft, onSave, onPlaceDetail 
       <span>직접 변경한 일정이에요. 이동시간과 예약 여유는 다시 최적화하면 확인할 수 있어요.</span>
       <button type="button" aria-label="재최적화 주의 안내 닫기"
         onClick={()=>setHiddenHint(v=>({...v,warning:true}))}>×</button>
-    </div>}
-    {adding && <div className="v16-optimized-add-panel">
-      <div className="v16-optimized-add-head"><strong>최적화안에 장소 추가</strong>
-        <button type="button" onClick={()=>setAdding(false)}>닫기</button></div>
-      <input type="search" aria-label="최적화 장소 검색" value={search} maxLength={100}
-        placeholder="장소 검색" onChange={event=>setSearch(event.target.value)}/>
-      {loadingPlaces && <p role="status">장소를 불러오는 중...</p>}
-      {!loadingPlaces && <div className="v16-optimized-add-results">
-        {found.map(place=><div key={place.id}>
-          <span>{place.name}</span><button type="button"
-            onClick={()=>add(place)} aria-label={place.name+" 최적화안에 추가"}>추가</button>
-        </div>)}
-        {!found.length && <p>현재 여행지에서 검색된 장소가 없어요.</p>}
-      </div>}
     </div>}
     {deleteMode && <div className="v16-optimized-delete-actions">
       <span>삭제할 중간 장소를 선택해 주세요.</span>
