@@ -180,8 +180,8 @@ public class TripPlaceService {
         }
 
         if (Boolean.TRUE.equals(request.getReorderByVisitTime())) {
-            List<TripPlace> candidates =
-                    tripPlaceRepository.findByTripIdAndDayOrderByVisitOrderAsc(tripId, day);
+            List<TripPlace> candidates = new ArrayList<>(
+                    tripPlaceRepository.findByTripIdAndDayOrderByVisitOrderAsc(tripId, day));
             if (!candidates.stream().anyMatch(p -> Objects.equals(p.getId(), tripPlace.getId()))) {
                 throw new IllegalArgumentException("방문 정보를 다시 확인해 주세요.");
             }
