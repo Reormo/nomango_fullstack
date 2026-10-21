@@ -8,7 +8,7 @@ import useSessionKey from "../utils/useSessionKey";
 import { readDayTimes, saveDayTimes } from "./tripDayTimePreferences";
 import { tripDays } from "./tripDetailModel";
 import { clockLabel, defaultStay, edgeKey, evaluatePlan, initializeOptimization, minutesOf,
-  placeKey, quickOrder, reorderSegmentPlace, sourceSignature, travelTime } from "./tripOptimizationModel";
+  placeKey, quickOrder, reorderSegmentPlace, routeMetrics, sourceSignature, travelTime } from "./tripOptimizationModel";
 import { saveOptimizedDay } from "./tripOptimizationVersionStore";
 import "./TripOptimizationPage.css";
 
@@ -32,7 +32,8 @@ function MinuteInput({ value, onCommit, label, max = 1440 }) {
     <span>분</span>
   </label>;
 }
-function SortablePlace({ place, number, stay, editing, onToggle, onStayChange }) {
+function SortablePlace({ place, number, stay, editing, onToggle, onStayChange,
+  segmentIndex, segmentCount, segmentLength, onMoveWithin, onMoveSegment }) {
   const id = placeKey(place);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: "spot:" + id });
   return <div ref={setNodeRef} className={"v165-place" + (isDragging ? " is-dragging" : "")}
@@ -46,6 +47,20 @@ function SortablePlace({ place, number, stay, editing, onToggle, onStayChange })
         {editing ? "닫기" : "수정"}</button>
     </div>
     {editing && <div className="v165-place-editor">
+      <div className="v165-arrange">
+        <strong>순서와 구간</strong>
+        <div className="v165-arrange-actions">
+          <button type="button" aria-label={place.placeName + " 순서를 앞으로"}
+            disabled={number <= 1} onClick={() => onMoveWithin(id, -1)}>↑ 앞</button>
+          <button type="button" aria-label={place.placeName + " 순서를 뒤로"}
+            disabled={number >= segmentLength} onClick={() => onMoveWithin(id, 1)}>↓ 뒤</button>
+          <label>배치 구간 <select aria-label={place.placeName + " 배치 구간"} value={segmentIndex}
+            onChange={event => onMoveSegment(id, Number(event.target.value))}>
+            {Array.from({ length: segmentCount }, (_, i) =>
+              <option value={i} key={i}>구간 {String.fromCharCode(65 + i)}</option>)}
+          </select></label>
+        </div>
+      </div>
       <div className="v165-label">예상 체류 시간 <span>기본 60분</span></div>
       <div className="v165-chips">
         {[30, 60, 90, 120].map(value => <button key={value} type="button"
@@ -59,7 +74,8 @@ function SortablePlace({ place, number, stay, editing, onToggle, onStayChange })
   </div>;
 }
 function Segment({ segment, index, byId, stays, overrides, evaluation, expanded, onExpand,
-  editingPlace, onEditingPlace, onStayChange, onTravelChange, movedIndex }) {
+  editingPlace, onEditingPlace, onStayChange, onTravelChange, onMoveWithin, onMoveSegment,
+  segmentCount, movedIndex }) {
   const { setNodeRef, isOver } = useDroppable({ id: "zone:" + index });
   const ids = [segment.from, ...segment.items, segment.to];
   const from = byId[segment.from], to = byId[segment.to];
@@ -78,7 +94,9 @@ function Segment({ segment, index, byId, stays, overrides, evaluation, expanded,
       {segment.items.length ? segment.items.map((id, i) => <SortablePlace
         key={id} place={byId[id]} number={i + 1}
         stay={stays[id] ?? defaultStay(byId[id])} editing={editingPlace === id}
-        onToggle={onEditingPlace} onStayChange={onStayChange}/>)
+        onToggle={onEditingPlace} onStayChange={onStayChange}
+        segmentIndex={index} segmentCount={segmentCount} segmentLength={segment.items.length}
+        onMoveWithin={onMoveWithin} onMoveSegment={onMoveSegment}/>)
         : <p className="v165-empty">배치된 일반 장소가 없어요. 이곳에 장소를 드래그할 수 있어요.</p>}
     </SortableContext>
     <div className="v165-segment-summary">
@@ -137,6 +155,7 @@ export default function TripOptimizationPage() {
   const [travelZone, setTravelZone] = useState(null);
   const [movedIndex, setMovedIndex] = useState(null);
   const [notice, setNotice] = useState("");
+  const [confirmApply, setConfirmApply] = useState(false);
   const places = useMemo(() => result.places.filter(p => Number(p.day) === day)
     .sort((a, b) => a.visitOrder - b.visitOrder), [result.places, day]);
   const signature = useMemo(() => sourceSignature(places), [places]);
@@ -148,7 +167,7 @@ export default function TripOptimizationPage() {
     setStartTime(preferredStart); setEndTime(saved.endTime);
     setSegments(initializeOptimization(places, { startTime: preferredStart, endTime: saved.endTime }).segments);
     setStays({}); setOverrides({}); setEditing(null); setTravelZone(null); setMovedIndex(null);
-    setStage("setup"); setNotice("");
+    setStage("setup"); setNotice(""); setConfirmApply(false);
     // Only reset on a different day or actual server source revision, not local edits.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [day, signature, result.status, id, account]);
@@ -157,7 +176,14 @@ export default function TripOptimizationPage() {
     segments.length ? [segments[0].from, ...segments.flatMap(s => [...s.items, s.to])] : null;
   const plan = order ? evaluatePlan({
     places, segments, order, stays, travelOverrides: overrides, startTime, endTime,
+    respectFixed: mode === "careful",
   }) : null;
+  const originalOrder = useMemo(() =>
+    places.map(placeKey), [places]);
+  const beforeMetrics = useMemo(() => routeMetrics(places, originalOrder), [places, originalOrder]);
+  const afterMetrics = useMemo(() => routeMetrics(places, order, overrides), [places, order, overrides]);
+  const distanceDifference = beforeMetrics && afterMetrics ?
+    Math.round((beforeMetrics.distanceKm - afterMetrics.distanceKm) * 10) / 10 : null;
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor));
   const handleDragEnd = ({ active, over }) => {
@@ -174,6 +200,22 @@ export default function TripOptimizationPage() {
     setSegments(current => reorderSegmentPlace(current, moving, targetZone, beforeId));
     setMovedIndex(from === targetZone ? null : targetZone);
   };
+  const moveWithin = (visitId, direction) => {
+    setSegments(current => {
+      const next = current.map(segment => ({ ...segment, items: [...segment.items] }));
+      const target = next.find(segment => segment.items.includes(visitId));
+      if (!target) return current;
+      const index = target.items.indexOf(visitId), newIndex = index + direction;
+      if (newIndex < 0 || newIndex >= target.items.length) return current;
+      [target.items[index], target.items[newIndex]] = [target.items[newIndex], target.items[index]];
+      return next;
+    });
+    setMovedIndex(null);
+  };
+  const moveSegment = (visitId, destination) => {
+    setSegments(current => reorderSegmentPlace(current, visitId, destination));
+    setMovedIndex(destination);
+  };
   const detailHref = "/route-result?id=" + encodeURIComponent(id || "");
   if (result.status === "loading") return <main className="v165-page"><p role="status">여행을 불러오는 중...</p></main>;
   if (result.status !== "success" || !days.length) return <main className="v165-page">
@@ -182,13 +224,15 @@ export default function TripOptimizationPage() {
   </main>;
   const canPlan = places.length >= 2 && initial.error === "";
   const before = [...places].sort((a, b) => a.visitOrder - b.visitOrder);
+  const warnings = plan?.warnings || [];
   const save = () => {
-    if (!plan || !order || !canPlan) return;
+    if (!plan || !order || !canPlan || plan.rows.filter(row => row.id).length !== places.length) return;
     if (!saveOptimizedDay(id, account, result.places, day,
       { order, rows: plan.rows, warnings: plan.warnings })) {
       setNotice("최적화안을 이 브라우저에 보관하지 못했어요. 저장 공간을 확인해 주세요.");
       return;
     }
+    setConfirmApply(false);
     navigate(detailHref);
   };
   return <main className="v165-page">
@@ -196,7 +240,7 @@ export default function TripOptimizationPage() {
       onClick={() => stage === "preview" ? setStage("setup") : navigate(detailHref)}>←</button>
       <h1>{stage === "preview" ? "상세 일정 미리보기" : "경로 최적화"}</h1></header>
     <div className="v165-journey"><strong>{result.trip.title}</strong>
-      <p>최적화할 날짜를 선택해 주세요.</p>
+      <p>최적화할 날짜를 선택해 주세요. 선택한 날짜만 변경되고 나머지 날은 그대로 유지돼요.</p>
       <div className="v165-day-tabs" role="group" aria-label="최적화 날짜 선택">
         {days.map(d => <button key={d.day} type="button" aria-pressed={day === d.day}
           onClick={() => setDay(d.day)}>{d.label}<small>{d.dateLabel}</small></button>)}
@@ -225,12 +269,22 @@ export default function TripOptimizationPage() {
               stays={stays} overrides={overrides} evaluation={plan} editingPlace={editing}
               onEditingPlace={setEditing} onStayChange={(id, v) => setStays(prev => ({ ...prev, [id]: v }))}
               expanded={travelZone === i} onExpand={setTravelZone} movedIndex={movedIndex}
-              onTravelChange={(key, v) => setOverrides(prev => ({ ...prev, [key]: v }))}/>)}
+              onTravelChange={(key, v) => setOverrides(prev => ({ ...prev, [key]: v }))}
+              onMoveWithin={moveWithin} onMoveSegment={moveSegment}
+              segmentCount={segments.length}/>)}
           </DndContext>
         </> : <div className="v165-card"><h2>빠르게 정렬</h2>
           <p>시작 장소와 마지막 장소를 고정하고 나머지를 이동 거리 위주로 정렬해요.</p>
           {places.some(p => p.isFixed) && <p className="v165-warning">예약 시각은 고려하지 않아요. 예약이 있다면 꼼꼼한 최적화를 선택해 주세요.</p>}
         </div>}
+      {canPlan && beforeMetrics && afterMetrics && <div className="v165-route-compare" role="group" aria-label="동선 거리 비교">
+        <div><span>원본 동선 예상 거리</span><strong>{beforeMetrics.distanceKm.toFixed(1)} km</strong></div>
+        <span aria-hidden="true">→</span>
+        <div><span>최적화안 예상 거리</span><strong>{afterMetrics.distanceKm.toFixed(1)} km</strong></div>
+        <small>{distanceDifference > 0 ? `예상 거리 ${distanceDifference.toFixed(1)} km 감소` :
+          distanceDifference < 0 ? `예약과 시간 조건으로 예상 거리 ${Math.abs(distanceDifference).toFixed(1)} km 증가` :
+          "예상 거리가 같아요."} · 직선거리 기반 자체 추정값</small>
+      </div>}
       <button className="v165-primary" type="button" disabled={!canPlan || !plan || !plan.rows.length}
         onClick={() => { setStage("preview"); setPreviewMode("after"); setNotice(""); }}>상세 일정 미리보기 →</button>
     </> : <>
@@ -247,14 +301,36 @@ export default function TripOptimizationPage() {
         </div>)}
       </div> : <div className="v165-card">
         <h2>최적화한 상세 시간표</h2>
-        <p>시스템 추정 이동 시간과 설정한 체류 시간 기준이야. 실제 교통 상황과 다를 수 있어요.</p>
-        {plan?.warnings.map((item, i) => <p key={i} className="v165-warning">⚠ {item}</p>)}
+        <p>좌표 기반 자체 이동 시간 추정과 설정한 체류 시간을 사용해요. 실제 교통 상황과 다를 수 있어요.</p>
+        {beforeMetrics && afterMetrics && <div className="v165-preview-stats" role="group" aria-label="최적화 효과 요약">
+          <div><span>예상 이동 거리</span><strong>{afterMetrics.distanceKm.toFixed(1)} km</strong></div>
+          <div><span>예상 이동 시간</span><strong>{afterMetrics.travelMinutes}분</strong></div>
+          <div><span>예상 마지막 도착</span><strong>{clockLabel(plan?.arrival)}</strong></div>
+        </div>}
+        {mode === "quick" && places.some(p => p.isFixed) &&
+          <p className="v165-warning">빠르게 정렬은 예약 시각을 반영하지 않아요. 예약이 있다면 꼼꼼한 최적화를 선택해 주세요.</p>}
+        {warnings.map((item, i) => <p key={i} className="v165-warning">⚠ {item}</p>)}
         {plan?.rows.map((row, i) => <PreviewRow key={i} row={row}/>)}
         <p className="v165-note">시간을 바꾸려면 이전 화면의 장소 수정 또는 이동 시간 수정에서 입력해 주세요.</p>
       </div>}
       {notice && <p className="v165-error" role="alert">{notice}</p>}
       <p className="v165-note">원본은 유지되고 최적화안은 현재 브라우저에 별도로 보관돼요. 다른 기기와 동기화되지는 않아요.</p>
-      <button className="v165-primary" type="button" onClick={save} disabled={!canPlan}>최적화안 적용</button>
+      <button className="v165-primary" type="button"
+        onClick={() => warnings.length ? setConfirmApply(true) : save()}
+        disabled={!canPlan || !plan || previewMode !== "after"}>최적화안 적용</button>
+      {previewMode === "before" && <p className="v165-note">최적화한 일정(After)을 선택하면 적용할 수 있어요.</p>}
+      {confirmApply && <div className="v165-confirm-overlay">
+        <div role="alertdialog" aria-modal="true" aria-label="최적화 경고 확인"
+          aria-describedby="v165-confirm-desc" className="v165-confirm-dialog">
+          <strong>시간 관련 경고가 있어요.</strong>
+          <p id="v165-confirm-desc">예상 예약 지연이나 도착 시간 초과가 있어요. 원본 일정은 유지되지만, 이 최적화안을 별도 적용할까요?</p>
+          <ul>{warnings.map((item, i) => <li key={i}>{item}</li>)}</ul>
+          <div>
+            <button type="button" onClick={() => setConfirmApply(false)}>취소</button>
+            <button type="button" onClick={save}>경고 확인 후 적용</button>
+          </div>
+        </div>
+      </div>}
       <button className="v165-secondary" type="button" onClick={() => setStage("setup")}>조건 다시 수정</button>
     </>}
   </main>;
