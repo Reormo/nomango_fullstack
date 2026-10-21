@@ -134,11 +134,14 @@
   .v16-detail-time-left,.v16-detail-place:not(:last-child)::after,.v16-detail-time-help{transition:none}
 }
 
-/* Editing uses blue-tinted summary/day surfaces while retaining all action slots. */
-.v16-detail-page.is-editing .v16-detail-summary{background:linear-gradient(135deg,#eef6ff,#e3f0ff);border-color:#9cc4ed;box-shadow:0 5px 18px rgba(48,109,172,.11)}
+/* Edit mode colors only the canvas and gutters, not the individual cards. */
+.v16-detail-page.is-editing{background:#eaf4ff}
+.v16-detail-page.is-editing .v16-detail-summary{background:var(--color-surface);border-color:var(--color-border);box-shadow:0 5px 18px var(--color-shadow)}
+.v16-detail-page.is-editing .v16-detail-day-card{background:var(--color-surface);border-color:var(--color-border);box-shadow:0 4px 15px var(--color-shadow)}
 .v16-detail-page.is-editing .v16-detail-eyebrow{color:#2169b8}
-.v16-detail-page.is-editing .v16-detail-day-card{background:#f2f7fe;border-color:#bad6f3;box-shadow:0 4px 15px rgba(41,106,180,.08)}
-.v16-detail-page.is-editing .v16-detail-day-heading h3{color:#2369b0}
-.v16-detail-page.is-editing .v16-detail-day-scroller button.is-selected{background:#e2f0ff;border-color:#7bb5ee}
-.v16-detail-actions .v16-detail-finish{background:#fff;border-color:#98bce6;color:#226cbd}
-.v16-detail-actions .v16-detail-finish:hover{background:#f1f7ff}
+.v16-detail-actions .v16-detail-finish{background:var(--color-surface);border-color:#98bce6;color:#226cbd}
+.v16-detail-actions .v16-detail-finish:hover{background:var(--color-surface-muted)}
+.v16-bulk-delete-days{list-style:none;display:grid;gap:7px;padding:0;margin:0 0 15px}
+.v16-bulk-delete-days li{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:9px;border:1px solid #d9e7f6;background:#f3f8ff;font-size:12px}
+.v16-bulk-delete-days li strong{color:#2169b8}
+.v16-bulk-delete-days li span{color:var(--color-text-muted)}
