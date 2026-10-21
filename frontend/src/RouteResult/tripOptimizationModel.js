@@ -34,7 +34,7 @@ export const clockLabel = m => m == null ? "—" :
   `${String(Math.floor(((m % 1440) + 1440) % 1440 / 60)).padStart(2, "0")}:${String(((m % 60) + 60) % 60).padStart(2, "0")}`;
 export function sourceSignature(places) {
   return JSON.stringify([...places].sort((a, b) => placeKey(a).localeCompare(placeKey(b))).map(p =>
-    [placeKey(p), p.day, p.visitOrder, p.isFixed, p.isNextDay, p.arrivalTime, p.stayDuration, p.isStartPoint]));
+    [placeKey(p), p.day, p.visitOrder, p.isFixed, p.isNextDay, p.arrivalTime, p.stayDuration, p.isStartPoint, p.latitude, p.longitude, p.placeName]));
 }
 export function defaultStay(p) {
   const value = Number(p?.stayDuration);
@@ -139,14 +139,30 @@ export function quickOrder(places) {
   }
   return [...result, placeKey(end)];
 }
-export function evaluatePlan({ places, segments, order, startTime = "09:00", endTime = "", stays = {}, travelOverrides = {} }) {
+// Comparative distance/time estimates; these are not maps, routes or transit results.
+export function routeMetrics(places, order, overrides = {}) {
+  if (!Array.isArray(order) || order.length < 2) return null;
+  const byId = Object.fromEntries(places.map(place => [placeKey(place), place]));
+  let distance = 0, travel = 0;
+  for (let i = 1; i < order.length; i++) {
+    const previous = byId[String(order[i - 1])], current = byId[String(order[i])];
+    if (!previous || !current) return null;
+    const km = distanceKm(previous, current);
+    const minutes = travelTime(previous, current, overrides);
+    if (km == null || minutes == null) return null;
+    distance += km;
+    travel += minutes;
+  }
+  return { distanceKm: Math.round(distance * 10) / 10, travelMinutes: travel };
+}
+export function evaluatePlan({ places, segments, order, startTime = "09:00", endTime = "", stays = {}, travelOverrides = {}, respectFixed = true }) {
   const byId = Object.fromEntries(places.map(p => [placeKey(p), p]));
   const ids = order || [segments[0]?.from, ...segments.flatMap(s => [...s.items, s.to])].filter(Boolean);
   const rows = [], warnings = [];
   if (!ids.length) return { rows: [], warnings: ["방문 장소를 확인해 주세요."], order: ids };
   const first = byId[ids[0]];
   if (!first) return { rows: [], warnings: ["방문 장소를 찾지 못했어요."], order: ids };
-  let now = first.isFixed ? minutesOf(first.arrivalTime) : minutesOf(startTime);
+  let now = respectFixed && first.isFixed ? minutesOf(first.arrivalTime) : minutesOf(startTime);
   if (now === null) return { rows: [], warnings: ["출발 시간을 확인해 주세요."], order: ids };
   rows.push({ type: "start", id: ids[0], name: first.placeName, time: now, end: now, minutes: 0 });
   for (let i = 1; i < ids.length; i++) {
@@ -164,7 +180,7 @@ export function evaluatePlan({ places, segments, order, startTime = "09:00", end
     now += move;
     rows.push({ type: "travel", from: previous.placeName, to: current.placeName,
       fromId: placeKey(previous), toId: placeKey(current), time: depart, end: now, minutes: move });
-    const fixedAt = current.isFixed ? minutesOf(current.arrivalTime) : null;
+    const fixedAt = respectFixed && current.isFixed ? minutesOf(current.arrivalTime) : null;
     if (fixedAt != null && now > fixedAt) {
       warnings.push(`${current.placeName}: 예약보다 ${now - fixedAt}분 늦을 것으로 예상돼요.`);
     }
@@ -172,7 +188,7 @@ export function evaluatePlan({ places, segments, order, startTime = "09:00", end
       rows.push({ type: "wait", name: current.placeName, time: now, end: fixedAt, minutes: fixedAt - now });
       now = fixedAt;
     }
-    rows.push({ type: current.isFixed ? "fixed" : i === ids.length - 1 ? "end" : "place",
+    rows.push({ type: fixedAt != null ? "fixed" : i === ids.length - 1 ? "end" : "place",
       id: placeKey(current), name: current.placeName, time: now,
       end: now + (i === ids.length - 1 ? 0 : Number(stays[placeKey(current)] ?? defaultStay(current))),
       minutes: i === ids.length - 1 ? 0 : Number(stays[placeKey(current)] ?? defaultStay(current)) });

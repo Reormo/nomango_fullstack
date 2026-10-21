@@ -1,5 +1,5 @@
 import { clockLabel, distanceKm, estimatedMinutes, edgeKey, evaluatePlan,
-  initializeOptimization, quickOrder, reorderSegmentPlace, sourceSignature } from "./tripOptimizationModel";
+  initializeOptimization, quickOrder, reorderSegmentPlace, routeMetrics, sourceSignature } from "./tripOptimizationModel";
 import { readOptimizedVersions, saveOptimizedDay } from "./tripOptimizationVersionStore";
 
 const sample = [
@@ -91,4 +91,32 @@ test("corrupt optimized version cannot be accepted as an unrelated travel day", 
     order: ["1","2","3","3","5","6"], rows: [], warnings: [],
   })).toBe(false);
   expect(readOptimizedVersions(12, "anonymous", sample)).toEqual({});
+});
+
+test("quick preview does not wait for or enforce reservation anchors",()=>{
+  const order=quickOrder(sample);
+  const quick=evaluatePlan({places:sample,segments:[],order,startTime:"09:00",respectFixed:false});
+  expect(quick.rows.find(r=>r.type==="start").time).toBe(540);
+  expect(quick.rows.some(r=>r.type==="wait"||r.type==="fixed")).toBe(false);
+  expect(quick.warnings.some(w=>w.includes("예약"))).toBe(false);
+  const careful=evaluatePlan({places:sample,segments:[],order,startTime:"09:00",respectFixed:true});
+  expect(careful.rows.some(r=>r.type==="fixed")).toBe(true);
+});
+test("metrics compare each full route with physical coordinates, not just place count",()=>{
+  const original=sample.map(placeKey);
+  const changed=["1","3","2","5","4","6"];
+  const before=routeMetrics(sample,original),after=routeMetrics(sample,changed);
+  expect(before.distanceKm).toBeGreaterThan(0);
+  expect(after.distanceKm).toBeGreaterThan(0);
+  expect(Number.isFinite(before.travelMinutes)).toBe(true);
+  expect(routeMetrics(sample,["1","missing"])).toBeNull();
+  expect(routeMetrics(sample,["1","2"],{"1>2":35}).travelMinutes).toBe(35);
+});
+test("coordinate revisions invalidate locally stored optimized snapshots",()=>{
+  window.localStorage.clear();
+  const order=sample.map(placeKey);
+  expect(saveOptimizedDay(12,"account:example",sample,1,{order,rows:[],warnings:[]})).toBe(true);
+  const revised=sample.map(p=>p.tripPlaceId===2?{...p,latitude:p.latitude+.01}:p);
+  expect(readOptimizedVersions(12,"account:example",revised)["1"].stale).toBe(true);
+  window.localStorage.clear();
 });
