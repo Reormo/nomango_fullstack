@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import useTripResult from "./useTripResult";
 import useSessionKey from "../utils/useSessionKey";
 import { getAuthSnapshot } from "../utils/authState";
-import { getTripByIdApi, getTripPlacesApi, getTripsApi, deleteTripDayPlacesApi, renameTripTitleApi } from "../api/tripApi";
+import { getTripByIdApi, getTripPlacesApi, getTripsApi, deleteTripDayPlacesApi, renameTripTitleApi, updateTripApi } from "../api/tripApi";
 import { uncertainMutation } from "../utils/useMutationTask";
 import { formatTripDate, tripDays, tripStayLabel } from "./tripDetailModel";
 import { readOptimizedVersions, saveOptimizedDay } from "./tripOptimizationVersionStore";
@@ -13,6 +13,7 @@ import { clockLabel, placeKey } from "./tripOptimizationModel";
 import { optimizedStay } from "./optimizedVisitDraft";
 import { uniqueTripTitle } from "./tripTitleDedup";
 import TripOptimizedEditor from "./TripOptimizedEditor";
+import TripDateEditModal from "./TripDateEditModal";
 import TripInlineEditor from "./TripInlineEditor";
 import "./TripDetailPage.css";
 
@@ -182,6 +183,10 @@ export default function TripDetailPage() {
     ids: day.places.filter(place => bulkSelected.includes(placeKey(place)))
       .map(place => Number(placeKey(place))),
   })).filter(group => group.ids.length > 0);
+  const [dateOpen, setDateOpen] = useState(false);
+  const [dateBusy, setDateBusy] = useState(false);
+  const [dateError, setDateError] = useState("");
+  const dateLock = useRef(false);
   const [titleEditing, setTitleEditing] = useState(false);
   const [titleDraft, setTitleDraft] = useState("");
   const [titleSaving, setTitleSaving] = useState(false);
@@ -228,6 +233,7 @@ export default function TripDetailPage() {
     mounted.current = true;
     setNotice("");
     setEditWarning(null);
+    setDateOpen(false);setDateBusy(false);setDateError("");dateLock.current=false;
     setTitleEditing(false);
     setTitleDraft("");
     setTitleSaving(false);
@@ -386,6 +392,50 @@ export default function TripDetailPage() {
     });
   };
 
+  const saveTripDates = async (startDate, endDate) => {
+    if (dateLock.current || result.status !== "success") return;
+    dateLock.current = true;
+    setDateBusy(true);
+    setDateError("");
+    const original = result.trip;
+    const owner = account;
+    const alive = () => mounted.current && latest.current.id === id &&
+      latest.current.account === owner && getAuthSnapshot().accountKey === owner;
+    try {
+      const length = Math.round((Date.parse(endDate) - Date.parse(startDate)) / 86400000) + 1;
+      if (!Number.isInteger(length) || length < 1 || length > 366) {
+        throw new Error("여행 기간은 1~366일 사이로 선택해 주세요.");
+      }
+      // Never silently drop a visit from a day that no longer fits the shortened trip.
+      const [fresh, visits] = await Promise.all([getTripByIdApi(id), getTripPlacesApi(id)]);
+      if (!alive()) return;
+      if (fresh.title !== original.title || fresh.destination !== original.destination ||
+        fresh.startDate !== original.startDate || fresh.endDate !== original.endDate ||
+        fresh.latitude !== original.latitude || fresh.longitude !== original.longitude) {
+        throw new Error("일정이 다른 곳에서 변경되었어요. 닫고 다시 조회해 주세요.");
+      }
+      if (visits.some(place => Number(place.day) > length)) {
+        throw new Error("삭제되는 일차에 방문 장소가 있어요. 먼저 해당 일차의 장소를 옮겨 주세요.");
+      }
+      const updated = await updateTripApi(id, { ...fresh, startDate, endDate });
+      if (!alive()) return;
+      if (updated.startDate !== startDate || updated.endDate !== endDate) {
+        throw new Error("서버에서 날짜 수정을 확인하지 못했어요. 일정을 다시 조회해 주세요.");
+      }
+      const verified = await getTripByIdApi(id);
+      if (!alive()) return;
+      if (verified.startDate !== startDate || verified.endDate !== endDate) {
+        throw new Error("저장된 날짜가 다릅니다. 일정을 다시 조회해 주세요.");
+      }
+      setDateOpen(false);
+      await result.refreshInPlace();
+    } catch (error) {
+      if (alive()) setDateError(error?.message || "날짜 변경 결과를 확인하지 못했어요. 다시 조회해 주세요.");
+    } finally {
+      dateLock.current = false;
+      if (alive()) setDateBusy(false);
+    }
+  };
   const startTitleEdit = () => {
     if (titleSaving || result.status !== "success") return;
     titleCancelled.current = false;
@@ -487,7 +537,11 @@ export default function TripDetailPage() {
       </p>}
       <div className="v16-detail-meta">
         <span>{result.trip.destination || "여행지 미정"}</span>
-        <span>{formatTripDate(result.trip.startDate)} ~ {formatTripDate(result.trip.endDate)}</span>
+        <button type="button" className="v167-trip-dates" aria-label="여행 날짜 수정"
+          title="여행 날짜 수정" onClick={() => {setDateError("");setDateOpen(true);}}>
+          <span>{formatTripDate(result.trip.startDate)} ~ {formatTripDate(result.trip.endDate)}</span>
+          <Icon name="edit"/>
+        </button>
         <strong>{tripStayLabel(days.length)}</strong>
       </div>
       <div className="v16-detail-actions">
@@ -573,6 +627,10 @@ export default function TripDetailPage() {
         }}>일정 다시 조회</button>}
       </div>}
     </section>
+    {dateOpen && <TripDateEditModal startDate={result.trip.startDate}
+      endDate={result.trip.endDate} busy={dateBusy} error={dateError}
+      onClose={() => {if (!dateLock.current) {setDateOpen(false);setDateError("");}}}
+      onSave={saveTripDates}/>}
     {editWarning && createPortal(
       <div className={"v16-detail-edit-guard-overlay" +
         (editWarning.isCareful ? " is-careful" : " is-quick")}>
