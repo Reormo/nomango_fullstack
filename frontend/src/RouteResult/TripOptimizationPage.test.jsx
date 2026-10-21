@@ -88,9 +88,13 @@ test("careful place can be reassigned to another pinned segment without drag",()
   const groupSelect=screen.getByRole("combobox",{name:/배치 구간/});
   const options=within(groupSelect).getAllByRole("option");
   expect(options.length).toBeGreaterThan(1);
-  fireEvent.change(groupSelect,{target:{value:"1"}});
-  expect(groupSelect).toHaveValue("1");
-  expect(screen.getByRole("combobox",{name:/배치 구간/})).toHaveValue("1");
+  const previous=groupSelect.value;
+  const next=previous==="0"?"1":"0";
+  fireEvent.change(groupSelect,{target:{value:next}});
+  expect(screen.getByRole("combobox",{name:/배치 구간/})).toHaveValue(next);
+  fireEvent.click(screen.getByRole("button",{name:/빠르게 정렬/}));
+  fireEvent.click(screen.getByRole("button",{name:/꼼꼼한 최적화/}));
+  expect(screen.getByRole("combobox",{name:/배치 구간/})).toHaveValue(next);
 });
 test("booking delay warnings require a second explicit confirmation",()=>{
   mount();
