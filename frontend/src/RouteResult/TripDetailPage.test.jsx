@@ -199,13 +199,13 @@ test("an optimized editor respects list view and returning keeps the same switch
     expect(screen.getByRole("button", { name: "목록형" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "최적화한 일정" })).toHaveAttribute("aria-pressed", "true");
 
-    // Editing a day without a saved optimization uses the manual workspace,
-    // but must not overwrite the version/view the user selected in detail.
+    // Even when this day has no optimized draft, editing must preserve the
+    // explicitly selected optimized version instead of forcing manual.
     fireEvent.click(screen.getByRole("button", { name: "버튼형" }));
     fireEvent.click(within(screen.getByRole("group", { name: "일차 선택" }))
       .getByRole("button", { name: "2일차 11.13" }));
     fireEvent.click(screen.getByRole("button", { name: "편집하기" }));
-    expect(screen.getByRole("button", { name: "직접 만든 일정" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "최적화한 일정" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "버튼형" })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: "편집 완료" }));
     expect(screen.getByRole("button", { name: "최적화한 일정" })).toHaveAttribute("aria-pressed", "true");
