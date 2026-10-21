@@ -133,3 +133,47 @@
 .v165-confirm-dialog button{min-height:38px;padding:8px 12px;border-radius:9px;border:1px solid var(--color-border);background:var(--color-surface);color:var(--color-text);font-size:12px}
 .v165-confirm-dialog button:last-child{background:#347fe8;color:#fff;border-color:#347fe8}
 @media(max-width:370px){.v165-preview-stats{gap:4px}.v165-preview-stats>div{padding:7px 5px}.v165-route-compare{padding:9px}}
+
+/* Optimizer polish: itinerary selection, paired times and explainable segments. */
+.v165-journey{padding:15px 15px 12px;border-color:#d9e5f2}
+.v165-journey-heading{display:grid;gap:5px;margin-bottom:15px}
+.v165-journey-heading span{font-size:10px;color:var(--color-text-muted);font-weight:750}
+.v165-journey-heading strong{font-size:17px;font-weight:850;color:var(--color-text-strong);line-height:1.4;overflow-wrap:anywhere}
+.v165-day-caption{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:7px}
+.v165-day-caption strong{font-size:12px;color:var(--color-text-strong)}
+.v165-day-caption small{font-size:10px;color:var(--color-text-muted);text-align:right}
+.v165-day-tabs{gap:8px;padding:3px 0 6px;scroll-snap-type:x proximity}
+.v165-day-tabs button{min-height:52px;flex-basis:82px;border-radius:11px;scroll-snap-align:start;transition:background .15s,border-color .15s}
+.v165-day-tabs button[aria-pressed=true]{border:1.5px solid #4f98e5;background:#eaf4ff;box-shadow:inset 0 0 0 1px rgba(40,115,191,.10)}
+.v165-mode-tabs button{gap:9px;min-height:96px}
+.v165-mode-tabs strong{display:flex;align-items:center;gap:6px}
+.v165-mode-icon{display:inline-grid;place-items:center;width:28px;height:28px;flex:0 0 28px;border-radius:9px;font-size:17px}
+.v165-mode-icon.is-quick{background:#fff0d2;color:#dc881a}
+.v165-mode-icon.is-careful{background:#eee7ff;color:#7852cc}
+.v165-time-fields{grid-template-columns:1fr;gap:10px;margin:13px 0 16px}
+.v165-time-field{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;min-height:126px;padding:12px 14px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:12px}
+.v165-time-field>strong{font-size:12px;color:var(--color-text-strong);font-weight:800}
+.v165-time-place{font-size:11px;color:var(--color-text-muted);line-height:1.35;overflow-wrap:anywhere}
+.v165-time-field .v16-inline-clock-stepper{max-width:255px;width:100%;min-width:0;margin-top:1px}
+.v165-clear{border:0;background:transparent;color:#5581ad;font:inherit;font-size:10px;font-weight:750;padding:3px 5px}
+.v165-time-field .v165-clear{align-self:flex-end;margin-top:auto}
+.v165-quick-alert{display:flex;gap:9px;align-items:flex-start;padding:11px;border:1px solid #f3bac0;border-radius:11px;background:#fff3f4;color:#a12d39;font-size:11px;line-height:1.55;margin:10px 0}
+.v165-quick-alert strong{display:block;margin-bottom:3px;font-size:12px;color:#972634}
+.v165-alert-symbol{display:grid;place-items:center;flex:0 0 21px;width:21px;height:21px;border:1.5px solid #ce3f50;border-radius:50%;font-weight:900;font-size:13px;color:#ce3f50}
+.v165-segment-timing{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.v165-segment-endpoint{min-width:0;display:grid;gap:7px;padding:10px;border:1px solid #dce8f4;background:#f8fbff;border-radius:10px}
+.v165-endpoint-label{font-size:11px;font-weight:800;overflow-wrap:anywhere}
+.v165-segment-endpoint>label{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px;font-size:10px;color:var(--color-text-muted)}
+.v165-segment-endpoint .v165-minute input{width:55px}
+.v165-segment-clock{grid-column:span 2;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:11px;border:1px solid var(--color-border);border-radius:10px}
+.v165-segment-clock>span{width:100%;font-size:11px;font-weight:800;color:var(--color-text)}
+.v165-segment-clock .v16-inline-clock-stepper{min-width:0;width:100%;max-width:255px}
+.v165-booking-fixed{grid-column:span 2;font-size:10px;line-height:1.5;color:#895715;padding:7px 10px;border-radius:8px;background:#fff8ea;margin:0}
+.v165-booking-fixed span{color:#c58a2a}
+.v165-time-breakdown{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:8px 0}
+.v165-time-breakdown span{font-size:10px;line-height:1.3;padding:5px 7px;border-radius:7px;background:var(--color-surface-muted);color:var(--color-text-muted)}
+.v165-segment-summary{align-items:flex-start}
+.v165-upstream{padding:8px 10px;background:#fff9ed;border:1px solid #e8ce9f;border-radius:8px;font-size:10px;line-height:1.5;color:#805a22;margin:9px 0 0}
+@media(min-width:540px){.v165-time-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.v165-time-field{min-height:160px}.v165-time-field .v16-inline-clock-stepper{padding-left:3px;padding-right:3px}}
+@media(max-width:360px){.v165-segment-endpoint{padding:8px 6px}.v165-segment-endpoint .v165-minute input{width:49px}}
+@media(prefers-reduced-motion:reduce){.v165-day-tabs button{transition:none}}
