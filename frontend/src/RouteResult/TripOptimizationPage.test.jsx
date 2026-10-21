@@ -35,7 +35,8 @@ test("quick and careful modes do not call the mutating POST API", () => {
   expect(screen.getByRole("button", { name: /빠르게 정렬/ })).toHaveAttribute("aria-pressed", "true");
   fireEvent.click(screen.getByRole("button", { name: /꼼꼼한 최적화/ }));
   expect(screen.getByText("시간 기준 구간")).toBeInTheDocument();
-  expect(screen.getByRole("region", { name: "구간 A" })).toBeInTheDocument();
+  expect(screen.getByRole("region", { name: "구간 1" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "구간 A" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "오사카성 드래그하여 순서 또는 구간 이동" })).toBeInTheDocument();
   expect(optimizeTripDayApi).not.toHaveBeenCalled();
 });
