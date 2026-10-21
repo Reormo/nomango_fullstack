@@ -1,16 +1,12 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import TripInlineEditor from "./TripInlineEditor";
-import { addPlaceToTripApi, getTripPlacesApi, updateTripPlaceManualOrderApi,
+import { getTripPlacesApi, updateTripPlaceManualOrderApi,
   updateTripPlaceMemoApi, updateTripPlaceScheduleApi } from "../api/tripApi";
-import { searchPlacesApi, getFoldersApi, getFolderPlacesApi } from "../api/placeApi";
 
 jest.mock("../api/tripApi", () => ({
-  addPlaceToTripApi: jest.fn(), getTripPlacesApi: jest.fn(), updateTripPlaceManualOrderApi: jest.fn(),
+  getTripPlacesApi: jest.fn(), updateTripPlaceManualOrderApi: jest.fn(),
   updateTripPlaceMemoApi: jest.fn(), updateTripPlaceScheduleApi: jest.fn(),
-}));
-jest.mock("../api/placeApi", () => ({
-  searchPlacesApi: jest.fn(), getFoldersApi: jest.fn(), getFolderPlacesApi: jest.fn(),
 }));
 const places = [
   { tripPlaceId: 1, placeId: 101, placeName: "호텔", day: 1, visitOrder: 1,
@@ -28,10 +24,6 @@ beforeEach(() => {
   updateTripPlaceScheduleApi.mockResolvedValue({ id:2 });
   updateTripPlaceMemoApi.mockResolvedValue({ id:2 });
   getTripPlacesApi.mockResolvedValue(places);
-  searchPlacesApi.mockResolvedValue([{ id: 103, name: "도톤보리" }]);
-  getFoldersApi.mockResolvedValue([]);
-  getFolderPlacesApi.mockResolvedValue([]);
-  addPlaceToTripApi.mockResolvedValue({ id:3 });
 });
 test("pencil opens a compact editor without route optimization or day-level time fields", () => {
   mount();
@@ -61,14 +53,10 @@ test("one compact save persists booking and memo without modifying stay or trave
   expect(refresh).toHaveBeenCalledTimes(1);
   expect(updateTripPlaceManualOrderApi).not.toHaveBeenCalled();
 });
-test("request from a day plus opens the inline search panel without navigating away", async () => {
-  mount({ requestAdd: 1 });
-  fireEvent.change(screen.getByRole("searchbox", { name: "추가할 장소 검색" }),
-    { target: { value: "도톤보리" } });
-  fireEvent.click(screen.getByRole("button", { name: "검색" }));
-  expect(await screen.findByText("도톤보리")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "추가" }));
-  await waitFor(() => expect(addPlaceToTripApi).toHaveBeenCalledWith({
-    tripId:"12", day:1, placeId:103, visitOrder:3,
-  }));
+test("inline bottom add navigates to dedicated picker instead of opening an old panel", () => {
+  const onAddPlaces = jest.fn();
+  mount({ onAddPlaces });
+  fireEvent.click(screen.getByRole("button", { name: "＋ 장소 추가" }));
+  expect(onAddPlaces).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole("searchbox", { name: "추가할 장소 검색" })).not.toBeInTheDocument();
 });
