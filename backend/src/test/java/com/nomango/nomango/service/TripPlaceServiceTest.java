@@ -2,6 +2,7 @@ package com.nomango.nomango.service;
 
 import com.nomango.nomango.dto.TimelineResponseDto;
 import com.nomango.nomango.dto.TripPlaceOrderRequestDto;
+import com.nomango.nomango.dto.TripPlaceDeleteRequestDto;
 import com.nomango.nomango.dto.TripPlaceResponseDto;
 import com.nomango.nomango.entity.Place;
 import com.nomango.nomango.entity.Trip;
@@ -386,6 +387,63 @@ class TripPlaceServiceTest {
         assertTrue(first.getIsStartPoint());
         assertFalse(second.getIsStartPoint());
         verify(tripPlaceRepository, never()).saveAll(anyList());
+    }
+
+    @Test
+    void 일차_장소_다중삭제는_방문시간을_바꾸지않고_순서를_재정렬하며_시작점을_교체한다() {
+        TripPlace first = tripPlace(new Place("SEOUL", "숙소", "STAY", "테스트", "서울", 37.5, 127.0, null), 1, false, true);
+        TripPlace second = tripPlace(new Place("SEOUL", "시장", "SHOPPING", "테스트", "서울", 37.51, 127.01, null), 2, false, false);
+        TripPlace third = tripPlace(new Place("SEOUL", "카페", "FOOD", "테스트", "서울", 37.52, 127.02, null), 3, false, false);
+        ReflectionTestUtils.setField(first, "id", 101L);
+        ReflectionTestUtils.setField(second, "id", 102L);
+        ReflectionTestUtils.setField(third, "id", 103L);
+        second.setArrivalTime(LocalTime.of(10, 25));
+        third.setArrivalTime(LocalTime.of(12, 30));
+        when(tripPlaceRepository.findByTripIdAndDayOrderByVisitOrderAsc(1L, 1))
+                .thenReturn(List.of(first, second, third));
+
+        List<TripPlaceResponseDto> result = tripPlaceService.deleteDayPlaces(
+                1L, 1, new TripPlaceDeleteRequestDto(List.of(101L, 103L)), "owner@example.com");
+
+        assertEquals(1, result.size());
+        assertEquals(102L, result.get(0).getId());
+        assertTrue(second.getIsStartPoint());
+        assertEquals(1, second.getVisitOrder());
+        assertEquals(LocalTime.of(10, 25), second.getArrivalTime());
+        assertEquals(LocalTime.of(12, 30), third.getArrivalTime());
+        verify(tripPlaceRepository).deleteAll(List.of(first, third));
+        verify(tripPlaceRepository).saveAll(List.of(second));
+    }
+
+    @Test
+    void 다른_날짜나_여행의_항목은_선택삭제를_거부한다() {
+        TripPlace first = tripPlace(new Place("SEOUL", "숙소", "STAY", "테스트", "서울", 37.5, 127.0, null), 1, false, true);
+        ReflectionTestUtils.setField(first, "id", 101L);
+        when(tripPlaceRepository.findByTripIdAndDayOrderByVisitOrderAsc(1L, 1)).thenReturn(List.of(first));
+        assertThrows(IllegalArgumentException.class, () -> tripPlaceService.deleteDayPlaces(
+                1L, 1, new TripPlaceDeleteRequestDto(List.of(999L)), "owner@example.com"));
+        verify(tripPlaceRepository, never()).deleteAll(anyList());
+    }
+
+    @Test
+    void 삭제요청에_중복_id가_있으면_삭제하지_않는다() {
+        assertThrows(IllegalArgumentException.class, () -> tripPlaceService.deleteDayPlaces(
+                1L, 1, new TripPlaceDeleteRequestDto(List.of(101L, 101L)), "owner@example.com"));
+        verify(tripPlaceRepository, never()).deleteAll(anyList());
+    }
+
+    @Test
+    void 고정예약이_다음장소면_시작점으로_자동지정하지_않는다() {
+        TripPlace first = tripPlace(new Place("SEOUL", "숙소", "STAY", "테스트", "서울", 37.5, 127.0, null), 1, false, true);
+        TripPlace booked = tripPlace(new Place("SEOUL", "예약 식당", "FOOD", "테스트", "서울", 37.51, 127.01, null), 2, true, false);
+        ReflectionTestUtils.setField(first, "id", 101L);
+        ReflectionTestUtils.setField(booked, "id", 102L);
+        when(tripPlaceRepository.findByTripIdAndDayOrderByVisitOrderAsc(1L, 1))
+                .thenReturn(List.of(first, booked));
+        tripPlaceService.deleteDayPlaces(1L, 1,
+                new TripPlaceDeleteRequestDto(List.of(101L)), "owner@example.com");
+        assertEquals(1, booked.getVisitOrder());
+        assertFalse(booked.getIsStartPoint());
     }
 
     private TripPlace tripPlace(Place place, int visitOrder, boolean fixed, boolean startPoint) {
