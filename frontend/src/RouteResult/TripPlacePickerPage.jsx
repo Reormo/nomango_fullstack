@@ -42,12 +42,14 @@ function PlaceItem({ place, engagement, selected, already, onToggle, onDetail })
   const count = engagement?.likeCount, reviews = engagement?.reviewCount;
   const rating = engagement?.averageRating;
   return <li className="v166-place-row">
+    <span className="v166-place-image">
+      <PlacePhoto place={place} src={place.imageUrl || place.thumbnailUrl ||
+        getPlacePhoto(place.name).image} alt={place.name}/>
+      <button type="button" className="v166-photo-detail" aria-label={place.name + " 사진으로 상세 보기"}
+        onClick={() => onDetail(place)}/>
+    </span>
     <button type="button" className="v166-place-detail" aria-label={place.name + " 상세 보기"}
       onClick={() => onDetail(place)}>
-      <span className="v166-place-image">
-        <PlacePhoto place={place} src={place.imageUrl || place.thumbnailUrl ||
-          getPlacePhoto(place.name).image} alt={place.name}/>
-      </span>
       <span className="v166-place-body"><strong>{place.name}</strong>
         <span className="v166-place-counts">
           {Number.isSafeInteger(count) && <span aria-label={"좋아요 " + count + "개"}>♥ {count.toLocaleString("ko-KR")}</span>}
