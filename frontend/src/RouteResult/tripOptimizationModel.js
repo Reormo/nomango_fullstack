@@ -16,14 +16,29 @@ export function distanceKm(a, b) {
   return 6371 * 2 * Math.atan2(Math.sqrt(v), Math.sqrt(Math.max(0, 1 - v)));
 }
 
-// Proposed V1 distance estimator; not a transit timetable or a Google API result.
+// V16.5.1 browser-local fallback estimator — NOT map/traffic or a transit ETA.
+// Automatically use walking for a <=1.2 km straight-line hop; no user mode selection.
+// The detour factors and additive allowances were calibrated against a small Hong Kong
+// sample (see docs/DECISIONS.md), with special ferry/tram and unknown-mode trips held out.
+// An actual route may be much longer, particularly across waterways or mountains.
+export const TRAVEL_ESTIMATE = Object.freeze({
+  walkMaxStraightKm: 1.2,
+  walkingRouteFactor: 1.65, // mean of 3 observed walking road/straight distance ratios
+  walkingSpeedKmh: 5.0,    // approximate pedestrian baseline (not a per-user speed)
+  walkingAllowanceMinutes: 1,
+  urbanRouteFactor: 1.53, // trimmed mean of 8 ordinary observed road/straight ratios
+  urbanSpeedKmh: 30,     // engineering baseline for unlabelled automated urban transport
+  urbanAllowanceMinutes: 7, // trimmed mean of observed time residuals
+});
 export function estimatedMinutes(a, b) {
   const km = distanceKm(a, b);
   if (km === null) return null;
   if (km === 0) return 0;
-  if (km < 1) return Math.max(1, Math.ceil(km * 1.3 / 4.5 * 60));
-  if (km < 15) return Math.max(1, Math.ceil(km * 1.3 / 22 * 60 + 8));
-  return Math.max(1, Math.ceil(km * 1.3 / 35 * 60 + 15));
+  const walk = km <= TRAVEL_ESTIMATE.walkMaxStraightKm;
+  const factor = walk ? TRAVEL_ESTIMATE.walkingRouteFactor : TRAVEL_ESTIMATE.urbanRouteFactor;
+  const speed = walk ? TRAVEL_ESTIMATE.walkingSpeedKmh : TRAVEL_ESTIMATE.urbanSpeedKmh;
+  const allowance = walk ? TRAVEL_ESTIMATE.walkingAllowanceMinutes : TRAVEL_ESTIMATE.urbanAllowanceMinutes;
+  return Math.max(1, Math.ceil(km * factor / speed * 60 + allowance));
 }
 
 export const minutesOf = raw => {

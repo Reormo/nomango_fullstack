@@ -1,5 +1,5 @@
 import { clockLabel, clockLabelWithDay, distanceKm, estimatedMinutes, edgeKey, evaluatePlan,
-  initializeOptimization, segmentBreakdown, placeKey, quickOrder, reorderSegmentPlace, routeMetrics, sourceSignature } from "./tripOptimizationModel";
+  initializeOptimization, segmentBreakdown, placeKey, quickOrder, reorderSegmentPlace, routeMetrics, sourceSignature, TRAVEL_ESTIMATE } from "./tripOptimizationModel";
 import { readOptimizedVersions, saveOptimizedDay } from "./tripOptimizationVersionStore";
 
 const sample = [
@@ -200,4 +200,31 @@ test("a delay inherited from an earlier appointment does not inflate this segmen
   expect(info.available).toBe(90);
   expect(info.actualLate).toBeGreaterThanOrEqual(info.localLate);
   expect(info.upstreamLate).toBeGreaterThan(0);
+});
+
+test("distance-only calibration uses the walking threshold without asking for a transport mode",()=>{
+  const atDistance = km => [
+    {tripPlaceId:91, latitude:0,longitude:0},
+    {tripPlaceId:92, latitude:km/111.195,longitude:0},
+  ];
+  const estimate = km => estimatedMinutes(...atDistance(km));
+  expect(TRAVEL_ESTIMATE.walkMaxStraightKm).toBe(1.2);
+  expect(estimate(0)).toBe(0);
+  expect(estimate(.2)).toBe(5);
+  expect(estimate(.26)).toBe(7);
+  expect(estimate(.41)).toBe(10);
+  expect(estimate(1.19)).toBe(25);
+  expect(estimate(1.21)).toBe(11);
+  expect(estimate(10.91)).toBe(41);
+  expect(estimate(26.71)).toBe(89);
+  expect(estimate(40)).toBeGreaterThan(estimate(26.71));
+  expect(estimatedMinutes(...atDistance(2))).toBeGreaterThan(0);
+});
+test("manual time overrides remain authoritative after fallback calibration",()=>{
+  const a={tripPlaceId:11,latitude:0,longitude:0};
+  const b={tripPlaceId:12,latitude:0.05,longitude:0};
+  const without=routeMetrics([a,b],["11","12"]);
+  const withOverride=routeMetrics([a,b],["11","12"],{"11>12":29});
+  expect(without.travelMinutes).not.toBe(29);
+  expect(withOverride.travelMinutes).toBe(29);
 });
