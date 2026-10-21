@@ -2,9 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { addPlaceToTripApi, getTripPlacesApi, updateTripPlaceManualOrderApi,
+import { getTripPlacesApi, updateTripPlaceManualOrderApi,
   updateTripPlaceMemoApi, updateTripPlaceScheduleApi } from "../api/tripApi";
-import { searchPlacesApi, getFoldersApi, getFolderPlacesApi } from "../api/placeApi";
 import { uncertainMutation } from "../utils/useMutationTask";
 import { placeKey } from "./tripOptimizationModel";
 import "./TripInlineEditor.css";
@@ -50,20 +49,14 @@ function SortableVisit({ place, index, open, onToggle, onPlaceDetail, children, 
   </article>;
 }
 
-export default function TripInlineEditor({ tripId, day, onRefresh, onPlaceDetail, requestAdd = false }) {
+export default function TripInlineEditor({ tripId, day, onRefresh, onPlaceDetail, onAddPlaces }) {
   const [editing, setEditing] = useState(null);
   const [draft, setDraft] = useState(initialDraft(null));
-  const [picker, setPicker] = useState(requestAdd ? "search" : "");
-  const [keyword, setKeyword] = useState("");
-  const [candidates, setCandidates] = useState([]);
-  const [folders, setFolders] = useState([]);
-  const [folderId, setFolderId] = useState("");
   const [busy, setBusy] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [notice, setNotice] = useState("");
   const [orderDraft, setOrderDraft] = useState(null);
   const mutationLock = useRef(false);
-  const searchGeneration = useRef(0);
   const places = day.places;
   const ordered = orderDraft && orderDraft.length === places.length &&
     orderDraft.every(id => places.some(p => placeKey(p) === id))
@@ -72,9 +65,6 @@ export default function TripInlineEditor({ tripId, day, onRefresh, onPlaceDetail
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor));
 
-  useEffect(() => {
-    if (requestAdd) setPicker("search");
-  }, [requestAdd]);
   useEffect(() => {
     // Keep local drag preview until the server emits the new canonical order.
     setOrderDraft(null);
@@ -86,7 +76,6 @@ export default function TripInlineEditor({ tripId, day, onRefresh, onPlaceDetail
     const entry = places.find(p => placeKey(p) === id);
     setDraft(initialDraft(entry));
     setEditing(id);
-    setPicker("");
     setNotice("");
   };
   const execute = async (operation, success, { keepEditor = false } = {}) => {
@@ -150,43 +139,6 @@ export default function TripInlineEditor({ tripId, day, onRefresh, onPlaceDetail
       if (!success) setOrderDraft(null);
     });
   };
-  const search = async event => {
-    event?.preventDefault();
-    if (!keyword.trim()) return;
-    const current = ++searchGeneration.current;
-    try {
-      const rows = await searchPlacesApi(keyword);
-      if (current === searchGeneration.current) { setCandidates(rows); setNotice(""); }
-    } catch { if (current === searchGeneration.current) setNotice("장소 검색에 실패했어요."); }
-  };
-  const showFolders = async () => {
-    ++searchGeneration.current;
-    setPicker("folder"); setCandidates([]); setFolderId("");
-    try { setFolders(await getFoldersApi()); }
-    catch { setNotice("저장 폴더를 불러오지 못했어요."); }
-  };
-  const loadFolder = async folder => {
-    const current = ++searchGeneration.current;
-    setFolderId(String(folder.id));
-    try {
-      const rows = await getFolderPlacesApi(folder.id);
-      if (current === searchGeneration.current) setCandidates(rows.map(r => r.place || r).filter(r => Number(r.id) > 0));
-    } catch { if (current === searchGeneration.current) setNotice("폴더 장소를 불러오지 못했어요."); }
-  };
-  const addPlace = item => {
-    void execute(async () => {
-      await addPlaceToTripApi({ tripId, day: day.day, placeId: item.id,
-        visitOrder: places.length + 1 });
-    }, (item.name || item.placeName) + "을(를) 추가했어요.").then(success => {
-      if (success) { setPicker(""); setCandidates([]); }
-    });
-  };
-  const openPicker = () => {
-    if (busy || blocked) return;
-    ++searchGeneration.current;
-    setPicker(picker ? "" : "search");
-    setEditing(null); setCandidates([]); setNotice("");
-  };
 
   return <div className="v16-inline-editor">
     <DndContext sensors={sensors} collisionDetection={closestCenter}
@@ -230,36 +182,12 @@ export default function TripInlineEditor({ tripId, day, onRefresh, onPlaceDetail
       </SortableContext>
     </DndContext>
     {!places.length && <div className="v16-detail-empty"><strong>아직 추가된 장소가 없어요.</strong>
-      <button type="button" onClick={openPicker}>장소 추가하기</button></div>}
-    {picker && <div className="v16-inline-add-panel">
-      <div className="v16-inline-add-tabs" role="group" aria-label="장소 추가 방식">
-        <button type="button" aria-pressed={picker === "search"} onClick={() => {
-          setPicker("search"); setCandidates([]); }}>장소 검색</button>
-        <button type="button" aria-pressed={picker === "folder"} onClick={showFolders}>저장 폴더</button>
-        <button type="button" onClick={openPicker} aria-label="장소 추가 닫기">×</button>
-      </div>
-      {picker === "search" ? <form className="v16-inline-search" onSubmit={search}>
-        <input type="search" value={keyword} maxLength={100} aria-label="추가할 장소 검색"
-          placeholder="장소 이름 검색" onChange={event => setKeyword(event.target.value)}/>
-        <button type="submit">검색</button>
-      </form> : <div className="v16-inline-folder">
-        {folders.map(folder => <button type="button" key={folder.id}
-          aria-pressed={folderId === String(folder.id)} onClick={() => loadFolder(folder)}>
-          {folder.name}</button>)}
-      </div>}
-      <div className="v16-inline-search-results">
-        {candidates.map(item => <div className="v16-inline-search-result" key={item.id}>
-          <span>{item.name || item.placeName}</span>
-          <button type="button" disabled={busy || blocked}
-            onClick={() => addPlace(item)}>추가</button>
-        </div>)}
-      </div>
-    </div>}
+      <button type="button" onClick={onAddPlaces}>장소 추가하기</button></div>}
     {notice && <p className="v16-inline-notice" role={blocked ? "alert" : "status"}>{notice}</p>}
     {blocked && <button type="button" className="v16-inline-refresh" onClick={() => {
       setBlocked(false); setOrderDraft(null); setNotice(""); void onRefresh();
     }}>일정 다시 조회</button>}
     <button type="button" className="v16-inline-add-bottom" disabled={busy || blocked}
-      onClick={openPicker}>＋ 장소 추가</button>
+      onClick={onAddPlaces}>＋ 장소 추가</button>
   </div>;
 }
