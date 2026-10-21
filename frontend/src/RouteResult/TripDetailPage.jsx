@@ -558,7 +558,7 @@ export default function TripDetailPage() {
             {editWarning.isCareful
               ? "꼼꼼한 최적화는 예약 시각과 방문 순서를 함께 고려했어요. 장소·방문 시간·머무르기를 변경하면 예약에 늦거나 현재 최적화안을 다시 계산해야 할 수 있어요."
               : "장소·방문 시간·머무르기를 변경하면 빠르게 정렬한 동선과 예상 시간이 달라져 최적화를 다시 해야 할 수 있어요."}
-            {" "}계속하면 원본 일정 편집으로 이동해요. 변경 내용을 저장하면 기존 최적화안이 표시되지 않을 수 있어요.
+            {" "}계속하면 최적화한 일정만 별도로 수정해요. 직접 만든 원본 일정은 변경되지 않으며, 수정 후에는 이동 시간과 예약 조건을 다시 확인해 주세요.
           </p>
           <div className="v16-detail-edit-guard-actions">
             <button type="button" autoFocus onClick={() => setEditWarning(null)}>취소</button>
