@@ -163,3 +163,33 @@
 
 /* Clearly identify the version being edited without exposing source-only add/delete controls. */
 .v16-optimized-mode-label{display:inline-flex;align-items:center;min-height:29px;padding:4px 8px;border-radius:8px;background:#eaf4ff;color:#236bb3;font-size:10px;font-weight:800;white-space:nowrap}
+
+/* iPhone-style display-only toggle, sharing the existing time-clock button action. */
+.v16-detail-day-heading .v16-detail-time-toggle{display:inline-flex;gap:6px;align-items:center;min-width:64px;padding:2px 4px}
+.v16-detail-time-switch-track{position:relative;display:inline-block;width:34px;height:20px;flex:0 0 34px;border-radius:999px;background:#c9d2dd;transition:background .26s ease}
+.v16-detail-time-switch-track>span{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);transition:transform .26s cubic-bezier(.22,1,.36,1)}
+.v16-detail-time-toggle.is-on .v16-detail-time-switch-track{background:#347fe8}
+.v16-detail-time-toggle.is-on .v16-detail-time-switch-track>span{transform:translateX(14px)}
+/* Animated sliding selection background; content keeps the same React day-card identity. */
+.v16-detail-view-toggle,.v16-detail-version-toggle{position:relative;isolation:isolate}
+.v16-detail-view-toggle::before,.v16-detail-version-toggle::before{content:"";position:absolute;z-index:0;left:5px;top:5px;bottom:5px;width:calc((100% - 15px)/2);border-radius:9px;background:var(--color-surface);box-shadow:0 2px 9px var(--color-shadow);transition:transform .32s cubic-bezier(.22,1,.36,1);pointer-events:none}
+.v16-detail-view-toggle:has(button:nth-child(2).is-active)::before,.v16-detail-version-toggle:has(button:nth-child(2).is-active)::before{transform:translateX(calc(100% + 5px))}
+.v16-detail-view-toggle button,.v16-detail-version-toggle button{position:relative;z-index:1;transition:color .28s ease}
+.v16-detail-view-toggle button.is-active,.v16-detail-version-toggle button.is-active{background:transparent;box-shadow:none}
+.v16-detail-day-list.is-list.is-manual{animation:v16-slide-manual .28s ease both}
+.v16-detail-day-list.is-list.is-optimized{animation:v16-slide-optimized .28s ease both}
+.v16-detail-day-list.is-tabs.is-manual{animation:v16-slide-tabs-manual .28s ease both}
+.v16-detail-day-list.is-tabs.is-optimized{animation:v16-slide-tabs-optimized .28s ease both}
+@keyframes v16-slide-manual{from{opacity:.6;transform:translateX(-12px)}to{opacity:1;transform:none}}
+@keyframes v16-slide-optimized{from{opacity:.6;transform:translateX(12px)}to{opacity:1;transform:none}}
+@keyframes v16-slide-tabs-manual{from{opacity:.6;transform:translateX(-14px)}to{opacity:1;transform:none}}
+@keyframes v16-slide-tabs-optimized{from{opacity:.6;transform:translateX(14px)}to{opacity:1;transform:none}}
+/* Align time, number and heading along a single baseline. */
+.v16-detail-place{align-items:flex-start}
+.v16-detail-time-left{padding-top:7px;line-height:1.45}
+.v16-detail-place-copy{padding-top:4px}
+.v16-detail-place .v16-detail-sequence{margin-top:1px}
+@media(prefers-reduced-motion:reduce){
+ .v16-detail-view-toggle::before,.v16-detail-version-toggle::before,.v16-detail-time-switch-track,.v16-detail-time-switch-track>span{transition:none}
+ .v16-detail-day-list{animation:none!important}
+}

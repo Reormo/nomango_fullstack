@@ -77,7 +77,7 @@ function DaySection({ value, onEdit, onPlaceDetail, onReview, editMode, optimize
             <button type="button" className={"v16-detail-time-toggle" + (showTimes ? " is-on" : "")}
               aria-label={value.label + " 방문 시간 " + (showTimes ? "숨기기" : "표시하기")}
               aria-pressed={showTimes} title={showTimes ? "방문 시간 숨기기" : "방문 시간 표시하기"}
-              onClick={() => onToggleTimes(value.day)}><Icon name="clock"/></button>
+              onClick={() => onToggleTimes(value.day)}><Icon name="clock"/><span className="v16-detail-time-switch-track" aria-hidden="true"><span/></span></button>
             <span className="v16-detail-time-help-wrap">
               <button type="button" className="v16-detail-time-help-trigger"
                 aria-label={value.label + " 시간 표시 도움말"} aria-describedby={"v16-time-help-" + value.day}>?</button>
@@ -519,7 +519,7 @@ export default function TripDetailPage() {
           <strong>{day.label}</strong><small>{day.dateLabel}</small>
         </button>)}
       </div>}
-      <div className="v16-detail-day-list">
+      <div className={"v16-detail-day-list is-" + view + " is-" + activeVersion}>
         {(view === "list" ? (editMode && !optimizedEdit ? days : displayDays) :
           [editMode && !optimizedEdit ? (days[activeIndex] || days[0]) : (displayDays[activeIndex] || displayDays[0])])
           .map(day => <DaySection key={day.day} value={day} editMode={editMode}

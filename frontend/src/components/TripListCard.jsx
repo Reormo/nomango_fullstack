@@ -27,7 +27,7 @@ export default function TripListCard({
         disabled={deleting}
         onClick={() => editing ? onToggleSelected?.(trip) : onOpen(trip)}>
         <span className="v15-trip-copy">
-          {past ? <span className="v15-past-boarding-label">BOARDING PASS <span aria-hidden="true">·</span> USED</span> :
+          {past ? <span className="v15-past-boarding-label">BOARDING PASS</span> :
             <span className="v15-trip-card-status">{trip.dday || "날짜 확인 필요"}</span>}
           <span role="heading" aria-level="3" className="v15-ticket-title">{name}</span>
           <span className="v15-trip-card-date">{dateText}</span>
@@ -35,7 +35,6 @@ export default function TripListCard({
             <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2a8 8 0 0 0-8 8c0 5.2 8 12 8 12s8-6.8 8-12a8 8 0 0 0-8-8Zm0 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6Z" /></svg>
             {location}
           </span>}
-          {past && <span className="v15-past-stamp" aria-hidden="true">USED</span>}
         </span>
         {!past && <span className="v15-ticket-flight-zone" aria-hidden="true">
           <span className="v15-ticket-airplane"><Airplane /></span>

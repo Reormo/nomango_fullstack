@@ -64,7 +64,7 @@ export default function PastTrips() {
     });
   };
 
-  return <main className="mypage-v14 mypage-v14-subpage v15-past-page">
+  return <main className="mypage-v14 mypage-v14-subpage v15-past-page v15-slide-in-right">
     <header className="v15-past-header">
       <p className="v15-past-eyebrow">PAST TRIPS</p>
       <h1>지난 여행</h1>
@@ -73,8 +73,12 @@ export default function PastTrips() {
 
     <nav className="v15-past-back-nav" aria-label="내 여행 일정 바로가기">
       <button type="button" onClick={() => navigate("/schedule")}>
-        <span aria-hidden="true">▦</span><strong>내 여행 일정으로 돌아가기</strong>
-        <span aria-hidden="true">→</span>
+        <span aria-hidden="true" className="v15-past-ticket-icon">
+          <svg viewBox="0 0 24 24" width="23" height="23" fill="none"
+            stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+            <path d="M3 6.5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2V9a3 3 0 0 0 0 6v2.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V15a3 3 0 0 0 0-6V6.5Z"/>
+            <path d="M14 4.5v15" strokeDasharray="2 3"/>
+          </svg></span><strong>내 여행 일정으로 돌아가기</strong>
       </button>
     </nav>
 

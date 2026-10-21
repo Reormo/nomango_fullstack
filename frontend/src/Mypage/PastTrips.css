@@ -39,3 +39,11 @@
 }
 .v15-past-section-heading .v15-schedule-edit:disabled{opacity:.5}
 .v15-past-section-heading .v15-schedule-edit:focus-visible{outline:2px solid var(--color-focus);outline-offset:2px;border-radius:7px}
+
+.v15-past-ticket-icon{flex:0 0 36px}
+.v15-past-back-nav .v15-past-ticket-icon svg{width:23px;height:23px}
+.v15-slide-in-right{animation:v15-enter-from-right .35s cubic-bezier(.22,1,.36,1) both}
+@keyframes v15-enter-from-right{from{opacity:.6;transform:translateX(28px)}to{opacity:1;transform:none}}
+.v15-past-section-heading .v15-schedule-edit[aria-pressed=false]{color:#c93042}
+.v15-past-section-heading .v15-schedule-edit[aria-pressed=true]{color:#2878d4}
+@media(prefers-reduced-motion:reduce){.v15-slide-in-right{animation:none}}

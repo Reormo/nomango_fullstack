@@ -59,3 +59,6 @@
 }
 .v15-schedule-edit:disabled{opacity:.5;cursor:wait}
 .v15-schedule-edit:focus-visible{outline:2px solid var(--color-focus);outline-offset:2px;border-radius:7px}
+
+.v15-schedule-section-title .v15-schedule-edit[aria-pressed=false]{color:#cc3445}
+.v15-schedule-section-title .v15-schedule-edit[aria-pressed=true]{color:#2878d4}
