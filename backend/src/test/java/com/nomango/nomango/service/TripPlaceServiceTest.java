@@ -338,6 +338,56 @@ class TripPlaceServiceTest {
         verify(tripPlaceRepository, never()).saveAll(anyList());
     }
 
+    @Test
+    void 수동_드래그로_첫_장소를_교체하면_시작점도_함께_바뀌고_방문시각은_보존된다() {
+        Place hotel = new Place("SEOUL", "기존 시작", "CAFE", "테스트", "서울", 37.5665, 126.9780, null);
+        Place castle = new Place("SEOUL", "새 시작", "HISTORY", "테스트", "서울", 37.5670, 126.9790, null);
+        TripPlace first = tripPlace(hotel, 1, false, true);
+        TripPlace second = tripPlace(castle, 2, false, false);
+        ReflectionTestUtils.setField(first, "id", 81L);
+        ReflectionTestUtils.setField(second, "id", 82L);
+        first.setArrivalTime(LocalTime.of(9, 0));
+        second.setArrivalTime(LocalTime.of(10, 30));
+        when(tripPlaceRepository.findByTripIdAndDayOrderByVisitOrderAsc(1L, 1))
+                .thenReturn(List.of(first, second));
+
+        TripPlaceOrderRequestDto request = new TripPlaceOrderRequestDto();
+        request.setTripPlaceIds(List.of(82L, 81L));
+
+        List<TripPlaceResponseDto> rows =
+                tripPlaceService.updateManualOrder(1L, 1, request, "owner@example.com");
+
+        assertEquals(List.of(82L, 81L), rows.stream().map(TripPlaceResponseDto::getId).toList());
+        assertTrue(second.getIsStartPoint());
+        assertFalse(first.getIsStartPoint());
+        assertEquals(1, second.getVisitOrder());
+        assertEquals(2, first.getVisitOrder());
+        assertEquals(LocalTime.of(9, 0), first.getArrivalTime());
+        assertEquals(LocalTime.of(10, 30), second.getArrivalTime());
+        verify(tripPlaceRepository).saveAll(List.of(second, first));
+    }
+
+    @Test
+    void 수동_순서에서_예약장소를_새로운_시작점으로_정하는_것은_거부한다() {
+        Place hotel = new Place("SEOUL", "기존 시작", "CAFE", "테스트", "서울", 37.5665, 126.9780, null);
+        Place booked = new Place("SEOUL", "예약 장소", "FOOD", "테스트", "서울", 37.5670, 126.9790, null);
+        TripPlace first = tripPlace(hotel, 1, false, true);
+        TripPlace second = tripPlace(booked, 2, true, false);
+        ReflectionTestUtils.setField(first, "id", 91L);
+        ReflectionTestUtils.setField(second, "id", 92L);
+        second.setArrivalTime(LocalTime.of(12, 0));
+        when(tripPlaceRepository.findByTripIdAndDayOrderByVisitOrderAsc(1L, 1))
+                .thenReturn(List.of(first, second));
+        TripPlaceOrderRequestDto request = new TripPlaceOrderRequestDto();
+        request.setTripPlaceIds(List.of(92L, 91L));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> tripPlaceService.updateManualOrder(1L, 1, request, "owner@example.com"));
+        assertTrue(first.getIsStartPoint());
+        assertFalse(second.getIsStartPoint());
+        verify(tripPlaceRepository, never()).saveAll(anyList());
+    }
+
     private TripPlace tripPlace(Place place, int visitOrder, boolean fixed, boolean startPoint) {
         TripPlace tripPlace = new TripPlace();
         tripPlace.setTrip(trip);
