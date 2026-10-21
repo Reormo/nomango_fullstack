@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -114,12 +115,7 @@ export default function TripOptimizedEditor({ day, draft, onSave, onPlaceDetail,
       <button type="button" aria-label="재최적화 주의 안내 닫기"
         onClick={()=>setHiddenHint(v=>({...v,warning:true}))}>×</button>
     </div>}
-    {deleteMode && <div className="v16-optimized-delete-actions">
-      <span>삭제할 중간 장소를 선택해 주세요.</span>
-      <button type="button" disabled={!selected.length} onClick={remove}>
-        선택한 {selected.length}곳 삭제
-      </button>
-    </div>}
+    {deleteMode && <p className="v16-optimized-delete-guidance">삭제할 중간 장소를 선택해 주세요. 시작·마지막 장소는 삭제할 수 없어요.</p>}
     <DndContext sensors={sensors} collisionDetection={closestCenter}
       onDragEnd={({active,over})=>{
         if (!active?.id?.startsWith("optimized:")||!over?.id?.startsWith("optimized:")) return;
@@ -169,5 +165,14 @@ export default function TripOptimizedEditor({ day, draft, onSave, onPlaceDetail,
       </SortableContext>
     </DndContext>
     {notice && <p className="v16-optimized-feedback" role="status">{notice}</p>}
+    {createPortal(<div className={"v16-inline-floating-delete" +
+        (deleteMode && selected.length ? " is-visible" : "")}
+        role="region" aria-label={day.label + " 최적화안 선택 장소 삭제"}
+        aria-hidden={!(deleteMode && selected.length)}
+        inert={!(deleteMode && selected.length)}>
+      <button type="button" disabled={!selected.length || !deleteMode}
+        aria-label={day.label + " 최적화 장소 " + selected.length + "개 삭제하기"}
+        onClick={remove}>삭제하기 <strong>{selected.length}</strong></button>
+    </div>, document.body)}
   </div>;
 }
