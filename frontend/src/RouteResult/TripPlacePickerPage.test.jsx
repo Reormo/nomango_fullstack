@@ -119,6 +119,7 @@ test("reentering resets target day but preserves picked places and filters from 
   fireEvent.change(screen.getByRole("searchbox",{name:"홍콩 장소 검색"}),{target:{value:"숙소"}});
   first.unmount();
   mount();
+  await screen.findByRole("searchbox",{name:"홍콩 장소 검색"});
   const days=screen.getByRole("region",{name:"추가 날짜 선택"});
   expect(within(days).getByRole("button",{name:/1일차/})).toHaveAttribute("aria-pressed","true");
   expect(within(days).getByRole("button",{name:/2일차/})).toHaveAttribute("aria-pressed","false");

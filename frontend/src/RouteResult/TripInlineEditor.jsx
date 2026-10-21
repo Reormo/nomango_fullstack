@@ -104,7 +104,7 @@ function VisitClockStepper({ value, disabled, onStep }) {
   </div>;
 }
 
-function SortableVisit({ place, index, open, onToggle, onPlaceDetail, children, disabled, deleteMode, checked, onSelect }) {
+function SortableVisit({ place, index, open, onToggle, onPlaceDetail, children, disabled, deleteMode, checked, onSelect, selectionDisabled }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: "edit:" + placeKey(place), disabled,
   });
@@ -133,7 +133,7 @@ function SortableVisit({ place, index, open, onToggle, onPlaceDetail, children, 
       </div>
       {deleteMode ? <button type="button" className={"v16-inline-select" + (checked ? " is-selected" : "")}
         aria-label={place.placeName + (checked ? " 삭제 선택 해제" : " 삭제 선택")}
-        aria-pressed={checked} onClick={() => onSelect(placeKey(place))}>
+        aria-pressed={checked} disabled={selectionDisabled} onClick={() => onSelect(placeKey(place))}>
         {checked ? "✓" : ""}
       </button> : <button type="button" className={"v16-inline-edit-trigger" + (open ? " is-open" : "")}
         aria-label={place.placeName + (open ? " 수정 닫기" : " 방문 정보 수정")} aria-expanded={open}
@@ -300,6 +300,7 @@ export default function TripInlineEditor({
               open={editing === placeKey(place)} onToggle={toggleEdit}
               onPlaceDetail={onPlaceDetail} disabled={busy || blocked || deleteMode || externalDeleteBusy}
               deleteMode={deleteMode} checked={activeDeleteSelection.includes(placeKey(place))}
+              selectionDisabled={busy || blocked || externalDeleteBusy}
               onSelect={controlledDelete ? onExternalDeleteSelection : toggleDeleteSelection}>
               <div className="v16-inline-panel">
 <div className="v16-inline-fields">
