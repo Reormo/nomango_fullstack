@@ -341,3 +341,15 @@
 - Added authenticated place-picker route/React model and aggregate average rating read field; no new DB tables, no paid external maps/routing, and no new place recommendation model.
 **Evidence**
 - User's requested UX and explicit direction '장소 추가 페이지 커밋해'.
+
+### 2026-10-21 — V16.6 장소 추가 화면 후속 디자인 확정
+**Status:** APPROVED
+**Decision**
+- 장소 추가 페이지는 공통 헤더의 단일 뒤로가기를 사용한다. 자체 헤더/두 번째 화살표를 제거한다.
+- 첫 화면은 기존 '내 숙소'가 아니라 여행 지역의 `전체` 장소 목록으로 시작한다. 해당 목록 선택 칩은 저장한 장소/폴더 목록보다 앞에 배치하며, 저장 숙소/좋아요/지역순 폴더 기능은 유지한다.
+- 일정 상세 ↔ 장소 추가 진입/복귀는 기존 subpage 좌우 전환을 재사용한다.
+- 장바구니는 **선택이 있을 때만** 바텀 네비게이션 위에 표시하고, 선택 수가 0이 되면 부드럽게 아래로 숨긴다. 화면 하단에 언제나 비활성 CTA를 두지 않는다.
+**Evidence**
+- User-provided 2026-10-21 local desktop/mobile viewport screenshot and feedback on duplicate back arrow, empty initial hotel view, obstructed bottom action and animation.
+**Scope**
+- UI/style/route transition/session state and tests; no backend contract or schema changes.
