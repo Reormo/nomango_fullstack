@@ -519,3 +519,24 @@
 
 **Supersedes**
 - Automatic list/tab/version resets within the earlier V16.6/V16.7 edit navigation implementation.
+
+### 2026-10-22 — Persist itinerary switches per trip with manual/list defaults
+
+**Status:** APPROVED
+
+**Decision**
+- Restore the last user-selected **list/button layout** and **manual/optimized version** whenever the same authenticated account opens the same itinerary from the full schedule list, including after page remount or reload.
+- Keep these two preferences independently in browser-local per-account/per-trip storage. They are browser-specific and do not sync between devices. Do not silently change choices on edit entry/finish, a data refresh, or an unoptimized day's original-edit fallback. An explicitly confirmed switch inside the editor and a successfully applied optimization can update the last-used version.
+- When no saved preference exists (e.g. after clearing browser site storage), default to **목록형 + 직접 만든 일정**, for short or long trips alike. When no optimized snapshot remains available, show the manual version safely instead of inventing an optimized itinerary. A reservation deep link does not alter the stored viewing layout.
+
+**Reason**
+- Users expect the app to remember the way they last viewed each individual trip, rather than resetting the switches after returning to the full schedule list.
+
+**Impact**
+- Browser `localStorage` preference helper, itinerary detail/optimizer UI and associated regression tests. No changes to optimized draft persistence, server trip content, backend schema or deployment. Clearing only cookies may not delete `localStorage`; users must clear site data/storage to reset saved preferences.
+
+**Approved By / Evidence**
+- User correction to the previous switch behavior (2026-10-22).
+
+**Supersedes**
+- V16.7.1's session-only switch-persistence behavior and earlier automatic long-trip tabs / default optimized view.
