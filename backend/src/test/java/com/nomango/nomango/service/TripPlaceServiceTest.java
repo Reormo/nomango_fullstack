@@ -66,6 +66,9 @@ class TripPlaceServiceTest {
                 126.9780
         );
 
+        // Model a persisted trip: updateSchedule validates tripPlace.trip.id
+        // against the requested tripId, not only the repository lookup.
+        ReflectionTestUtils.setField(trip, "id", 1L);
         when(tripRepository.findById(1L)).thenReturn(Optional.of(trip));
     }
 
