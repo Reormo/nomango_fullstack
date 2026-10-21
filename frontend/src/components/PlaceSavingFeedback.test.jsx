@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import PlaceSavingFeedback from "./PlaceSavingFeedback";
 
 jest.mock("../FolderSelectModal/FolderSelectModal", () => () => null);
@@ -41,4 +41,20 @@ test("other screens retain initial folder loading guidance", () => {
   const pending = { account: "account:test", status: "loading", data: null };
   render(<PlaceSavingFeedback saving={{ folders: pending }} />);
   expect(screen.getByText("저장 상태를 확인하는 중...")).toBeInTheDocument();
+});
+
+test("bottom folder save confirmation fades out while errors remain until addressed",()=>{
+  jest.useFakeTimers();
+  try{
+    const {rerender}=render(<PlaceSavingFeedback saving={{folders:{account:"account:test",status:"success"},
+      mutationStatus:"success",message:"선택한 폴더에 저장했습니다."}}/>);
+    expect(screen.getByText("선택한 폴더에 저장했습니다.")).toHaveClass("place-saving-success-toast");
+    act(()=>jest.advanceTimersByTime(4500));
+    expect(screen.queryByText("선택한 폴더에 저장했습니다.")).not.toBeInTheDocument();
+    rerender(<PlaceSavingFeedback saving={{folders:{account:"account:test",status:"success"},
+      mutationStatus:"error",message:"장소를 저장하지 못했어요."}}/>);
+    expect(screen.getByText("장소를 저장하지 못했어요.")).toBeInTheDocument();
+    act(()=>jest.advanceTimersByTime(4500));
+    expect(screen.getByText("장소를 저장하지 못했어요.")).toBeInTheDocument();
+  }finally{jest.useRealTimers()}
 });
