@@ -7,6 +7,7 @@ import { getTripPlacesApi, deleteTripDayPlacesApi, updateTripPlaceManualOrderApi
   updateTripPlaceMemoApi, updateTripPlaceScheduleApi } from "../api/tripApi";
 import { uncertainMutation } from "../utils/useMutationTask";
 import { placeKey } from "./tripOptimizationModel";
+import VisitClockStepper, { stepClock } from "./VisitClockStepper";
 import "./TripInlineEditor.css";
 
 const timeLabel = raw => String(raw || "").slice(0, 5);
@@ -19,90 +20,6 @@ const addMinutes = (value, amount) => {
 };
 const initialDraft = p => ({ time: timeLabel(p?.arrivalTime), fixed: Boolean(p?.isFixed), memo: p?.memo || "" });
 
-
-/* Custom three-segment clock with hold-to-repeat and keyboard arrow input. */
-const stepClock = (value, part, direction) => {
-  if (!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(value || "")) {
-    // First period/hour press: 12 AM; first minute-down: 12:01 AM.
-    return part === "minute" ? "00:01" : "00:00";
-  }
-  if (part === "period") return addMinutes(value, 720);
-  // Up moves to the preceding hour: 12 AM -> 11 PM on the next press.
-  if (part === "hour") return addMinutes(value, direction === "up" ? -60 : 60);
-  return addMinutes(value, direction === "up" ? -1 : 1);
-};
-function ClockSegment({ part, label, display, valueNow, max, disabled, onStep }) {
-  const holdTimeout = useRef(null);
-  const holdInterval = useRef(null);
-  const longHeld = useRef(false);
-  const latestStep = useRef(onStep);
-  latestStep.current = onStep;
-  const stop = () => {
-    clearTimeout(holdTimeout.current);
-    clearInterval(holdInterval.current);
-    holdTimeout.current = null;
-    holdInterval.current = null;
-  };
-  useEffect(() => () => {
-    clearTimeout(holdTimeout.current);
-    clearInterval(holdInterval.current);
-  }, []);
-  const start = direction => {
-    if (holdTimeout.current || holdInterval.current) return;
-    stop();
-    longHeld.current = false;
-    holdTimeout.current = setTimeout(() => {
-      longHeld.current = true;
-      latestStep.current(part, direction);
-      holdInterval.current = setInterval(() => latestStep.current(part, direction), 105);
-    }, 480);
-  };
-  const arrow = direction => <button type="button" className={"v16-inline-clock-arrow is-" + direction}
-    disabled={disabled} aria-label={label + (direction === "up" ? " 위 화살표" : " 아래 화살표")}
-    onPointerDown={event => {
-      if (event.pointerType === "mouse" && event.button != null && event.button !== 0) return;
-      start(direction);
-    }}
-    onPointerUp={stop} onPointerCancel={stop} onPointerLeave={stop}
-    onMouseDown={event => { if (event.button === 0) start(direction); }}
-    onMouseUp={stop} onMouseLeave={stop}
-    onTouchStart={() => start(direction)} onTouchEnd={stop} onTouchCancel={stop}
-    onClick={() => {
-      if (longHeld.current) { longHeld.current = false; return; }
-      latestStep.current(part, direction);
-    }}>
-    {direction === "up" ? "▴" : "▾"}
-  </button>;
-  return <span className={"v16-inline-clock-segment is-" + part}>
-    {arrow("up")}
-    <span className="v16-inline-clock-value" role="spinbutton" tabIndex={disabled ? -1 : 0}
-      aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={valueNow}
-      aria-valuetext={display === "--" ? "미정" : display} aria-disabled={disabled}
-      onKeyDown={event => {
-        if (disabled) return;
-        if (event.key === "ArrowUp" || event.key === "ArrowDown") {
-          event.preventDefault();
-          onStep(part, event.key === "ArrowUp" ? "up" : "down");
-        }
-      }}>{display}</span>
-    {arrow("down")}
-  </span>;
-}
-function VisitClockStepper({ value, disabled, onStep }) {
-  const valid = /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(value || "");
-  const hour = valid ? Number(value.slice(0, 2)) : 0;
-  const minute = valid ? Number(value.slice(3)) : 0;
-  const step = (part, direction) => onStep(part, direction);
-  return <div className="v16-inline-clock-stepper" role="group" aria-label="방문 시각">
-    <ClockSegment part="period" label="오전 오후" display={valid ? (hour < 12 ? "오전" : "오후") : "--"}
-      valueNow={valid ? (hour < 12 ? 0 : 1) : undefined} max={1} disabled={disabled} onStep={step}/>
-    <ClockSegment part="hour" label="시" display={valid ? String(hour % 12 || 12).padStart(2,"0") : "--"}
-      valueNow={valid ? (hour % 12 || 12) : undefined} max={12} disabled={disabled} onStep={step}/>
-    <span className="v16-inline-clock-colon" aria-hidden="true">:</span>
-    <ClockSegment part="minute" label="분" display={valid ? String(minute).padStart(2,"0") : "--"}
-      valueNow={valid ? minute : undefined} max={59} disabled={disabled} onStep={step}/>
-  </div>;
-}
 
 function SortableVisit({ place, index, open, onToggle, onPlaceDetail, children, disabled, deleteMode, checked, onSelect, selectionDisabled }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
