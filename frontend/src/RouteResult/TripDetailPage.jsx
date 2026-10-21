@@ -21,24 +21,25 @@ function Icon({ name }) {
   if (name === "plus") return <svg {...shared}><path d="M12 5v14M5 12h14"/></svg>;
   if (name === "check") return <svg {...shared}><path d="m5 12 4 4L19 6"/></svg>;
   if (name === "trash") return <svg {...shared}><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/></svg>;
+  if (name === "clock") return <svg {...shared}><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>;
   if (name === "star") return <svg {...shared}><path d="m12 2 3.1 6.4 7 .9-5 5 .9 7-6-3.3-6 3.3.9-7-5-5 7-.9z"/></svg>;
   return <svg {...shared}><path d="M12 20h9M16.5 3.5l4 4L9 19H5v-4Z"/></svg>;
 }
 
-function PlaceTimeline({ day, onEdit, onPlaceDetail, onReview }) {
+function PlaceTimeline({ day, onEdit, onPlaceDetail, onReview, showTimes }) {
   const { places, timeline } = day;
   if (!places.length) return <div className="v16-detail-empty">
     <span className="v16-detail-empty-symbol" aria-hidden="true">＋</span>
     <strong>아직 추가된 장소가 없어요.</strong>
     <button type="button" onClick={onEdit}>장소 추가하기</button>
   </div>;
-  return <div className="v16-detail-timeline">
+  return <div className={"v16-detail-timeline" + (showTimes ? "" : " is-time-hidden")}>
     {places.map((place, index) => {
       const matching = timeline?.status === "success" ?
         timeline.items.find(item => Number(item.visitOrder) === Number(place.visitOrder)) : null;
       const time = place.arrivalTime || matching?.arrivalTime || "";
       return <article className="v16-detail-place" key={place.tripPlaceId ?? place.id}>
-        <time className="v16-detail-time-left" aria-label={time ? "방문 시각 " + String(time).slice(0, 5) : "방문 시각 미정"}>
+        <time className="v16-detail-time-left" aria-hidden={!showTimes} aria-label={time ? "방문 시각 " + String(time).slice(0, 5) : "방문 시각 미정"}>
           {time ? String(time).slice(0, 5) : "—"}
         </time>
         <span className="v16-detail-sequence" aria-hidden="true">{index + 1}</span>
@@ -52,7 +53,7 @@ function PlaceTimeline({ day, onEdit, onPlaceDetail, onReview }) {
               </button> : <strong>{place.placeName}</strong>}
             {Number(place.placeId) > 0 && <button type="button" className="v16-detail-review-link"
               aria-label={place.placeName + " 리뷰 작성"} title="리뷰 작성"
-              onClick={() => onReview(place)}><Icon name="star"/></button>}
+              onClick={() => onReview(place)}><Icon name="star"/><small>리뷰</small></button>}
           </div>
           {place.memo && <p className="v16-detail-memo">{place.memo}</p>}
         </div>
@@ -61,12 +62,28 @@ function PlaceTimeline({ day, onEdit, onPlaceDetail, onReview }) {
   </div>;
 }
 
-function DaySection({ value, onEdit, onPlaceDetail, onReview, editMode, tripId, onRefresh, openFirst }) {
+function DaySection({ value, onEdit, onPlaceDetail, onReview, editMode, tripId, onRefresh, openFirst,
+  showTimes, onToggleTimes }) {
   const [deleteMode, setDeleteMode] = useState(false);
+  const [showTimeHelp, setShowTimeHelp] = useState(false);
   return <section className="v16-detail-day-card" aria-label={value.label + " 일정"}>
     <header className="v16-detail-day-heading">
       <div>
-        <h3>{value.label}</h3>
+        <div className="v16-detail-day-title-line">
+          <h3>{value.label}</h3>
+          {!editMode && <div className="v16-detail-day-time-controls">
+            <button type="button" className={"v16-detail-time-toggle" + (showTimes ? " is-on" : "")}
+              aria-label={value.label + " 방문 시간 " + (showTimes ? "숨기기" : "표시하기")}
+              aria-pressed={showTimes} title={showTimes ? "방문 시간 숨기기" : "방문 시간 표시하기"}
+              onClick={() => onToggleTimes(value.day)}><Icon name="clock"/></button>
+            <button type="button" className="v16-detail-time-help-trigger"
+              aria-label={value.label + " 시간 표시 도움말"} aria-expanded={showTimeHelp}
+              onClick={() => setShowTimeHelp(open => !open)} title="시간 표시 도움말">?</button>
+            {showTimeHelp && <div className="v16-detail-time-help" role="note">
+              시계 아이콘으로 이 일차의 방문 시각을 표시하거나 숨길 수 있어요. 일정의 실제 방문 시간은 변경되지 않아요.
+            </div>}
+          </div>}
+        </div>
         <div className="v16-detail-day-meta">
           <span>{value.dateLabel}</span><span aria-hidden="true">·</span><span>{value.places.length}곳</span>
         </div>
@@ -91,7 +108,7 @@ function DaySection({ value, onEdit, onPlaceDetail, onReview, editMode, tripId, 
       {value.optimizedStale && <p className="v16-detail-timeline-warning">원본 일정이 변경돼 이전 최적화안을 표시하지 않았어요. 다시 최적화해 주세요.</p>}
       {value.timeline?.status === "error" && <p className="v16-detail-timeline-warning">방문 시간은 확인되지 않았어요. 저장된 장소 순서는 그대로 표시합니다.</p>}
       <PlaceTimeline day={value} onEdit={() => onEdit(value.day, true)}
-        onPlaceDetail={onPlaceDetail} onReview={onReview}/>
+        onPlaceDetail={onPlaceDetail} onReview={onReview} showTimes={showTimes}/>
     </>}
   </section>;
 }
@@ -109,6 +126,7 @@ export default function TripDetailPage() {
     [result.trip, result.places, result.timelines]);
   const [view, setView] = useState("list");
   const [activeIndex, setActiveIndex] = useState(0);
+  const [hiddenTimeDays, setHiddenTimeDays] = useState({});
   const [version, setVersion] = useState("optimized");
   const optimizedVersions = useMemo(() =>
     result.status === "success" ? readOptimizedVersions(id, account, result.places) : {},
@@ -146,6 +164,7 @@ export default function TripDetailPage() {
   useEffect(() => {
     setView(defaultDetailView(dayCount));
     setActiveIndex(0);
+    setHiddenTimeDays({});
   }, [id, account, dayCount]);
   useEffect(() => {
     if (editMode && editDay >= 1 && editDay <= dayCount) {
@@ -354,6 +373,10 @@ export default function TripDetailPage() {
           .map(day => <DaySection key={day.day} value={day} editMode={editMode}
             tripId={id} onRefresh={result.retry} onPlaceDetail={goPlaceDetail}
             onReview={goReview} openFirst={editMode && openFirst && day.day === editDay}
+            showTimes={!hiddenTimeDays[day.day]}
+            onToggleTimes={selectedDay => setHiddenTimeDays(current => ({
+              ...current, [selectedDay]: !current[selectedDay],
+            }))}
             onEdit={(selectedDay, add, first) => goNextStage("edit", selectedDay, add, first)}/>)}
       </div>
     </section>
