@@ -1,5 +1,5 @@
 import { clockLabel, distanceKm, estimatedMinutes, edgeKey, evaluatePlan,
-  initializeOptimization, quickOrder, reorderSegmentPlace, routeMetrics, sourceSignature } from "./tripOptimizationModel";
+  initializeOptimization, placeKey, quickOrder, reorderSegmentPlace, routeMetrics, sourceSignature } from "./tripOptimizationModel";
 import { readOptimizedVersions, saveOptimizedDay } from "./tripOptimizationVersionStore";
 
 const sample = [
