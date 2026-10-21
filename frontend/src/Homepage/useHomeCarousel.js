@@ -10,6 +10,7 @@ export default function useHomeCarousel(count, { loop = false, auto = false } = 
   const suppressNextClick = useRef(false);
   const releaseFrame = useRef(null);
   const releaseSnap = useRef(null);
+  const releaseScrollBehavior = useRef(null);
   const [progress, updateProgress] = useState(0);
 
   const stepSize = el => {
@@ -119,6 +120,10 @@ export default function useHomeCarousel(count, { loop = false, auto = false } = 
     }
     if (releaseSnap.current !== null && ref.current) {
       ref.current.style.scrollSnapType = releaseSnap.current;
+      if (releaseScrollBehavior.current !== null) {
+        ref.current.style.scrollBehavior = releaseScrollBehavior.current;
+        releaseScrollBehavior.current = null;
+      }
       releaseSnap.current = null;
     }
   };
@@ -152,7 +157,8 @@ export default function useHomeCarousel(count, { loop = false, auto = false } = 
     const now = Date.now();
     const elapsed = now - dragState.lastAt;
     if (elapsed > 0 && elapsed < 150) {
-      dragState.velocity = (dragState.lastX - event.clientX) / elapsed;
+      const instantaneous = (dragState.lastX - event.clientX) / elapsed;
+      dragState.velocity = dragState.velocity * 0.35 + instantaneous * 0.65;
     }
     dragState.lastX = event.clientX;
     dragState.lastAt = now;
@@ -167,32 +173,56 @@ export default function useHomeCarousel(count, { loop = false, auto = false } = 
     if (el.hasPointerCapture?.(state.id)) el.releasePointerCapture(state.id);
     drag.current = null;
     if (state.moved) {
-      // Ease into the next position rather than abruptly re-enabling CSS snap.
-      // Stop at the rail boundaries and honor users who disable animation.
+      // Scroll to the destination's exact CSS-snap coordinate in a single
+      // critically-damped animation. Re-enabling snap only at its own boundary
+      // avoids the jarring secondary jump at mouse release.
       const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
       const max = Math.max(0, el.scrollWidth - el.clientWidth);
       const start = el.scrollLeft;
-      const momentum = Date.now() - state.lastAt < 140 ? state.velocity * 125 : 0;
-      const end = Math.max(0, Math.min(max, start + momentum));
-      if (!reduced && Math.abs(end - start) >= 1 && typeof window.requestAnimationFrame === "function") {
+      const recent = Date.now() - state.lastAt < 110;
+      const speed = recent ? Math.max(-1.25, Math.min(1.25, state.velocity)) : 0;
+      const projected = Math.max(0, Math.min(max, start + speed * 190));
+      const children = [...el.children];
+      let target = projected;
+      if (children.length > 1 && children.some(node => node.offsetWidth > 0)) {
+        const computed = window.getComputedStyle?.(el);
+        const leftInset = parseFloat(computed?.paddingLeft) || 0;
+        const base = children[0].offsetLeft;
+        const centered = window.getComputedStyle?.(children[0])?.scrollSnapAlign?.includes("center");
+        const nearest = children.map(node => {
+          const position = node.offsetLeft - base + leftInset -
+            (centered ? (el.clientWidth - node.offsetWidth) / 2 : 0);
+          return Math.max(0, Math.min(max, position));
+        });
+        target = nearest.reduce((best, candidate) =>
+          Math.abs(candidate - projected) < Math.abs(best - projected) ? candidate : best, nearest[0]);
+      }
+      if (!reduced && Math.abs(target - start) >= 1 && typeof window.requestAnimationFrame === "function") {
         releaseSnap.current = state.snap;
-        const started = Date.now();
-        const duration = 300;
-        const advance = () => {
-          if (drag.current) { releaseFrame.current = null; return; }
-          const t = Math.min(1, (Date.now() - started) / duration);
-          const eased = 1 - Math.pow(1 - t, 3);
-          el.scrollLeft = start + (end - start) * eased;
+        releaseScrollBehavior.current = el.style.scrollBehavior;
+        el.style.scrollSnapType = "none";
+        el.style.scrollBehavior = "auto";
+        const started = performance.now();
+        const duration = Math.min(590, 365 + Math.abs(target - start) * 0.45);
+        const normalize = 1 - 8 * Math.exp(-7);
+        const advance = stamp => {
+          if (drag.current) { stopRelease(); return; }
+          const t = Math.min(1, (stamp - started) / duration);
+          const spring = (1 - (1 + 7 * t) * Math.exp(-7 * t)) / normalize;
+          el.scrollLeft = t === 1 ? target : start + (target - start) * spring;
           if (t < 1) releaseFrame.current = window.requestAnimationFrame(advance);
           else {
             releaseFrame.current = null;
             el.style.scrollSnapType = state.snap;
+            el.style.scrollBehavior = releaseScrollBehavior.current || "";
             releaseSnap.current = null;
+            releaseScrollBehavior.current = null;
             sync();
           }
         };
         releaseFrame.current = window.requestAnimationFrame(advance);
       } else {
+        // Let native snapping handle reduced-motion and subpixel releases.
         el.style.scrollSnapType = state.snap;
       }
       // A click from pointer-up must never open a card after a swipe.
