@@ -35,6 +35,8 @@ function ClockSegment({ part, label, display, valueNow, max, disabled, onStep })
   const holdTimeout = useRef(null);
   const holdInterval = useRef(null);
   const longHeld = useRef(false);
+  const latestStep = useRef(onStep);
+  latestStep.current = onStep;
   const stop = () => {
     clearTimeout(holdTimeout.current);
     clearInterval(holdInterval.current);
@@ -50,8 +52,8 @@ function ClockSegment({ part, label, display, valueNow, max, disabled, onStep })
     longHeld.current = false;
     holdTimeout.current = setTimeout(() => {
       longHeld.current = true;
-      onStep(part, direction);
-      holdInterval.current = setInterval(() => onStep(part, direction), 105);
+      latestStep.current(part, direction);
+      holdInterval.current = setInterval(() => latestStep.current(part, direction), 105);
     }, 480);
   };
   const arrow = direction => <button type="button" className={"v16-inline-clock-arrow is-" + direction}
@@ -61,7 +63,10 @@ function ClockSegment({ part, label, display, valueNow, max, disabled, onStep })
       start(direction);
     }}
     onPointerUp={stop} onPointerCancel={stop} onPointerLeave={stop}
-    onClick={() => { if (!longHeld.current) onStep(part, direction); }}>
+    onClick={() => {
+      if (longHeld.current) { longHeld.current = false; return; }
+      latestStep.current(part, direction);
+    }}>
     {direction === "up" ? "▴" : "▾"}
   </button>;
   return <span className={"v16-inline-clock-segment is-" + part}>

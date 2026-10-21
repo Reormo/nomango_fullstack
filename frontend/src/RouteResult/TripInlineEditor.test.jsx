@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import TripInlineEditor from "./TripInlineEditor";
 import { getTripPlacesApi, deleteTripDayPlacesApi, updateTripPlaceManualOrderApi,
   updateTripPlaceMemoApi, updateTripPlaceScheduleApi } from "../api/tripApi";
@@ -162,4 +162,22 @@ test("clock segment can be changed using keyboard arrows",()=>{
   fireEvent.click(screen.getByRole("button",{name:"오사카성 방문 정보 수정"}));
   fireEvent.keyDown(screen.getByRole("spinbutton",{name:"분"}),{key:"ArrowDown"});
   expect(screen.getByRole("spinbutton",{name:"분"})).toHaveAttribute("aria-valuetext","01");
+});
+
+test("holding a minute arrow repeats after the initial delay, then stops on release",()=>{
+  jest.useFakeTimers();
+  try {
+    mount();
+    fireEvent.click(screen.getByRole("button",{name:"오사카성 방문 정보 수정"}));
+    const arrow=screen.getByRole("button",{name:"분 아래 화살표"});
+    fireEvent.pointerDown(arrow,{pointerType:"mouse",button:0});
+    act(()=>jest.advanceTimersByTime(715));
+    fireEvent.pointerUp(arrow);
+    fireEvent.click(arrow);
+    expect(screen.getByRole("spinbutton",{name:"분"})).toHaveAttribute("aria-valuetext","03");
+    act(()=>jest.advanceTimersByTime(500));
+    expect(screen.getByRole("spinbutton",{name:"분"})).toHaveAttribute("aria-valuetext","03");
+  } finally {
+    jest.useRealTimers();
+  }
 });

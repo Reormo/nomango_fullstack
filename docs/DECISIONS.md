@@ -382,3 +382,21 @@
 - Google Maps for place picker is only a spatial aid: markers for selected places, center first pick, fit to all when multiple; NOT a request for Google routes, exact travel durations, recommendations, or Places searches. Do not claim free usage; API key, browser-referrer restriction, billing & quotas require setup before launch.
 **Implementation evidence**
 - Same feature branch commits and tests authored; local Jest/Gradle/browser integration still pending.
+
+### 2026-10-21 — Picker duplicate awareness and distinct inline editing controls
+**Status:** APPROVED (user UX); minute-precision interpretation requires browser review
+
+**Decision**
+- Permit unchecking all selected days in the place picker, show an understated existing-day check without silently selecting it, and require explicit duplicate confirmation with prominent day headings after the user taps `선택 완료`.
+- Preserve top action placement across detail/edit: `경로 최적화` then `지도 보기` and `편집하기/편집 완료`; use a subtle card-surface distinction for edit mode.
+- Simplify visit editing to -1 hour/-30 min/+30 min/+1 hour/clear, and a custom three-segment 오전·오후/시/분 arrow picker with hold-to-repeat; explain that fixed visit times assist careful optimization.
+
+**Implementation boundary**
+- Existing backend visit times are `HH:mm` in the current frontend contract. The user's example `12:00:01` suggests seconds; no second-precision storage or API/schema change is silently introduced here. Browser review can determine whether seconds are truly intended.
+- Google Maps and production DB/deployment are not part of this change. Frontend tests authored; local Jest/build/browser not yet executed.
+
+**Evidence**
+- User's explicit 2026-10-21 follow-up UX instructions and succeeding backend Gradle test transcript.
+
+**Supersedes**
+- Previous place-picker final-day selection guard, old visit clock presets and edit-mode top-action layout only.
