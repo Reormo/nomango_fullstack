@@ -5,6 +5,7 @@ import TripOptimizationPage from "./TripOptimizationPage";
 import useTripResult from "./useTripResult";
 import { optimizeTripDayApi } from "../api/tripApi";
 import { readOptimizedVersions } from "./tripOptimizationVersionStore";
+import { readTripDisplayPreferences } from "./tripDetailPreferenceStore";
 
 jest.mock("./useTripResult", () => ({ __esModule: true, default: jest.fn() }));
 jest.mock("../utils/useSessionKey", () => ({ __esModule: true, default: () => "account:test" }));
@@ -67,6 +68,7 @@ test("applies only to browser-local optimized version, never writes original tri
   expect(screen.getByRole("alertdialog",{name:"최적화 경고 확인"})).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button",{name:"경고 확인 후 적용"}));
   expect(screen.getByText("/route-result?id=12")).toBeInTheDocument();
+  expect(readTripDisplayPreferences(12, "account:test")).toEqual({ view: "list", version: "optimized" });
   expect(optimizeTripDayApi).not.toHaveBeenCalled();
 });
 test("quick mode ignores fixed booking holds while careful mode considers reservations",()=>{
@@ -138,6 +140,7 @@ test("quick mode with pinned reservations requires explicit acknowledgment befor
   expect(screen.getByText(/고정 방문·예약 시간을 고려하지 않아요/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button",{name:"취소"}));
   expect(screen.queryByText("/route-result?id=12")).not.toBeInTheDocument();
+  expect(readTripDisplayPreferences(12, "account:test")).toEqual({ view: "list", version: "manual" });
 });
 
 test("optimizer owns no second back arrow or redundant page title",()=>{
