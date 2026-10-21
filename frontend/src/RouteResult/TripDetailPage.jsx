@@ -518,7 +518,7 @@ export default function TripDetailPage() {
       <div className="v16-detail-day-list">
         {(view === "list" ? (editMode && !optimizedEdit ? days : displayDays) :
           [editMode && !optimizedEdit ? (days[activeIndex] || days[0]) : (displayDays[activeIndex] || displayDays[0])])
-          .map(day => <DaySection key={day.day + ":" + activeVersion} value={day} editMode={editMode}
+          .map(day => <DaySection key={day.day} value={day} editMode={editMode}
             optimizedEdit={optimizedEdit} optimizedDraft={optimizedVersions[String(day.day)]}
             onSaveOptimized={saveOptimizedEdit}
             tripId={id} onRefresh={result.refreshInPlace} onPlaceDetail={goPlaceDetail}

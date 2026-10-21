@@ -47,7 +47,7 @@ export function moveOptimizedVisit(draft, id, direction) {
   const index = order.indexOf(String(id));
   const next = index + direction;
   // Keep day start/destination pinned; only reorder intermediate stops.
-  if (index < 1 || next < 1 || next >= order.length - 1) return null;
+  if (index < 1 || index >= order.length - 1 || next < 1 || next >= order.length - 1) return null;
   [order[index], order[next]] = [order[next], order[index]];
   return { ...draft, order, manuallyEdited: true };
 }
