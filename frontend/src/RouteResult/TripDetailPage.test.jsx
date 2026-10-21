@@ -606,6 +606,28 @@ test("quick optimized itinerary asks before editing and cancellation leaves it u
     expect(screen.getByRole("button",{name:"편집 완료"})).toBeInTheDocument();
   }finally{window.localStorage.clear();}
 });
+test("optimized day shows its method beside the heading and its plus uses the optimized-only picker", () => {
+  const { saveOptimizedDay } = require("./tripOptimizationVersionStore");
+  expect(saveOptimizedDay(12, "account:test", places, 1, {
+    mode: "quick", order: ["1","2"],
+    rows: [{ type: "start", id: "1", name: "오사카성", time: 540 },
+      { type: "end", id: "2", name: "도톤보리", time: 630 }],
+    warnings: [],
+  })).toBe(true);
+  mount();
+  fireEvent.click(screen.getByRole("button", { name: "최적화한 일정" }));
+  fireEvent.click(screen.getByRole("button", { name: "편집하기" }));
+  fireEvent.click(screen.getByRole("button", { name: "그래도 편집하기" }));
+  const day = screen.getByRole("region", { name: "1일차 일정" });
+  expect(within(day).getByText("빠른 정렬")).toBeInTheDocument();
+  expect(within(day).getByRole("button", { name: "1일차 최적화 장소 삭제 선택" })).toBeInTheDocument();
+  fireEvent.click(within(day).getByRole("button", { name: "1일차 최적화 장소 삭제 선택" }));
+  expect(within(day).getByRole("button", { name: "1일차 최적화 삭제 선택 완료" })).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(within(day).getByRole("button", { name: "1일차 최적화 삭제 선택 완료" }));
+  fireEvent.click(within(day).getByRole("button", { name: "1일차에 최적화 장소 추가" }));
+  expect(screen.getByText("/route-add-places?id=12&day=1&version=optimized")).toBeInTheDocument();
+});
+
 test("careful optimized itinerary uses a red warning but still allows user edits",()=>{
   window.localStorage.clear();
   const {saveOptimizedDay}=require("./tripOptimizationVersionStore");
