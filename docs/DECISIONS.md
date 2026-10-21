@@ -328,3 +328,16 @@
 - `/route-result?edit=1` canonical editing, legacy `/route-edit` redirect; new manual reorder endpoint; code/test adjustments with no schema changes.
 **Evidence**
 - Explicit user follow-up requesting a seamless edit state, detail links, simplified form, removal of duplicate time controls, and first-stop drag bug fix.
+
+### 2026-10-21 — V16.6 dated place basket and collection ordering
+**Status:** APPROVED
+**Decision**
+- Use a dedicated day-aware place picker linked from the trip day '+', with all days selectable above the trip-region-only search and existing PlaceCategory's 7 filters.
+- One horizontal '내 장소에서 찾기' strip: '내 숙소' independent view first, '좋아하는 장소' second, then every ordinary folder sorted descending by actual number of matching destination places. Blue borders only for destination-relevant folders. The '나만의 장소' creation/list is postponed; it is not surfaced in the current release. Do not invent recommendations or recent-saved tabs.
+- Cards use place photo/name and real likes, average review rating (when present), review count, with separate navigation to place detail and selection. Day-specific baskets persist when changing days; selected-place chips and single day-scoped CTA stay fixed above bottom navigation. Confirmed sequential adds go back to selected day's inline editor; uncertain mutations are not retried.
+**Reason**
+- Users often choose a hotel first, and foreign-region favorites should not confuse a trip to another destination. The picker should encourage deliberate day-by-day collection without exposing an unnecessary map or new personal-place service.
+**Impact**
+- Added authenticated place-picker route/React model and aggregate average rating read field; no new DB tables, no paid external maps/routing, and no new place recommendation model.
+**Evidence**
+- User's requested UX and explicit direction '장소 추가 페이지 커밋해'.
