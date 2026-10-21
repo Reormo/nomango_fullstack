@@ -9,6 +9,15 @@ export default function getSubpageTransition(previousPath, nextPath, previousSea
   const after = (nextPath || "").toLowerCase();
   if (!before || !after) return "";
 
+  // Trip detail -> day picker slides in, returning slides the body back.
+  // Keep the global header and bottom navigation fixed.
+  if (before === "/route-result" && after === "/route-add-places") {
+    return "route-transition--subpage-from-right";
+  }
+  if (before === "/route-add-places" && after === "/route-result") {
+    return "route-transition--subpage-from-left";
+  }
+
   if (before === "/saved-places" && after === "/saved-places") {
     const previousFolder = new URLSearchParams(previousSearch).get("folderId");
     const nextFolder = new URLSearchParams(nextSearch).get("folderId");
