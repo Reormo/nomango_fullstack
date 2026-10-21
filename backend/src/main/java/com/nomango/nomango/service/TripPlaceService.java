@@ -253,7 +253,7 @@ public class TripPlaceService {
             place.setVisitOrder(i + 1);
             if (removedStart) {
                 // A hard reservation cannot be an implicit departure point.
-                place.setIsStartPoint(i == 0 && !place.isFixed());
+                place.setIsStartPoint(i == 0);
             }
         }
         tripPlaceRepository.saveAll(remaining);
