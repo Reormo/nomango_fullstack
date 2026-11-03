@@ -5,6 +5,7 @@ import com.nomango.nomango.dto.TripResponseDto;
 import com.nomango.nomango.entity.Trip;
 import com.nomango.nomango.entity.User;
 import com.nomango.nomango.repository.TripRepository;
+import com.nomango.nomango.repository.TripPlaceRepository;
 import com.nomango.nomango.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,13 +29,15 @@ class TripServiceCreateTest {
     private TripRepository tripRepository;
     @Mock
     private UserRepository userRepository;
+    @Mock
+    private TripPlaceRepository tripPlaceRepository;
 
     private TripService service;
     private User owner;
 
     @BeforeEach
     void setUp() {
-        service = new TripService(tripRepository, userRepository);
+        service = new TripService(tripRepository, userRepository, tripPlaceRepository);
         owner = User.builder()
                 .email("owner@example.com")
                 .password("encoded")

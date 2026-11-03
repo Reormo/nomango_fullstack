@@ -4,6 +4,7 @@ import com.nomango.nomango.dto.TripResponseDto;
 import com.nomango.nomango.entity.Trip;
 import com.nomango.nomango.entity.User;
 import com.nomango.nomango.repository.TripRepository;
+import com.nomango.nomango.repository.TripPlaceRepository;
 import com.nomango.nomango.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import java.time.LocalDate;
@@ -15,7 +16,8 @@ import static org.mockito.Mockito.*;
 class TripTitleUpdateTest {
     private final TripRepository tripRepository = mock(TripRepository.class);
     private final UserRepository userRepository = mock(UserRepository.class);
-    private final TripService service = new TripService(tripRepository, userRepository);
+    private final TripPlaceRepository tripPlaceRepository = mock(TripPlaceRepository.class);
+    private final TripService service = new TripService(tripRepository, userRepository, tripPlaceRepository);
 
     private Trip fixture() {
         User owner = mock(User.class);

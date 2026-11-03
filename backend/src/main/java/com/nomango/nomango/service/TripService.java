@@ -5,6 +5,7 @@ import com.nomango.nomango.dto.TripResponseDto;
 import com.nomango.nomango.entity.Trip;
 import com.nomango.nomango.entity.User;
 import com.nomango.nomango.repository.TripRepository;
+import com.nomango.nomango.repository.TripPlaceRepository;
 import com.nomango.nomango.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,10 +18,13 @@ public class TripService {
 
     private final TripRepository tripRepository;
     private final UserRepository userRepository;
+    private final TripPlaceRepository tripPlaceRepository;
 
-    public TripService(TripRepository tripRepository, UserRepository userRepository) {
+    public TripService(TripRepository tripRepository, UserRepository userRepository,
+                       TripPlaceRepository tripPlaceRepository) {
         this.tripRepository = tripRepository;
         this.userRepository = userRepository;
+        this.tripPlaceRepository = tripPlaceRepository;
     }
 
     // 1. 여행 생성 (Create)
@@ -107,6 +111,10 @@ public class TripService {
         // 🎯 권한 체크
         validateTripOwner(trip, email);
 
+        // No cascade is configured on Trip -> TripPlace. Remove only this trip's
+        // linked visits before deleting the parent in the SAME transaction.
+        // A failure rolls both operations back, preserving the original data.
+        tripPlaceRepository.deleteAllByTripId(id);
         tripRepository.delete(trip);
     }
 
