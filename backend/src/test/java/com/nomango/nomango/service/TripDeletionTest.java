@@ -33,7 +33,7 @@ class TripDeletionTest {
     }
 
     @Test
-    void deleteRemovesOnlyOwnedVisitsBeforeParent() {
+    void deleteRemovesOnlyOwnedVisitsBeforeParent() throws NoSuchMethodException {
         Trip owned = trip(41L);
         when(trips.findById(41L)).thenReturn(Optional.of(owned));
         when(tripPlaces.deleteAllByTripId(41L)).thenReturn(3);
