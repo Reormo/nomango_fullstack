@@ -222,3 +222,17 @@ test("specific SeouI attractions use attributed on-location photos without asser
     expect(resolvePlaceImage({...p,region:"another"})).toBeNull();
   }
 });
+
+test("museum, named beach and Busan coastal trail map to exact SQL location only", () => {
+  const names=["대한민국역사박물관","월정리 해변","이기대 수변공원"];
+  for (const name of names) {
+    const img=images.find(x=>x.placeName===name);
+    expect(img).toBeDefined();
+    expect(img.placeId).toBeNull();
+    expect(img.author).toBeTruthy();
+    expect(img.imageSource).toContain("commons.wikimedia.org/wiki/File:");
+    const p={id:910000,name,region:img.region,address:img.address,latitude:img.latitude,longitude:img.longitude};
+    expect(resolvePlaceImage(p)).toBe(img);
+    expect(resolvePlaceImage({...p,name:"another"})).toBeNull();
+  }
+});
