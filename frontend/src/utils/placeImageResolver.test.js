@@ -184,3 +184,15 @@ test("new Tokyo street and venue photos match only their exact SQL identities", 
     expect(resolvePlaceImage({...place,address:"different address"})).toBeNull();
   }
 });
+test("review additions for Busan Sky Capsule and Huntington gardens match identity", () => {
+  for (const name of ["해운대 블루라인파크", "헌팅턴 도서관·미술관·식물원"]) {
+    const photo = images.find(x => x.placeName === name);
+    expect(photo).toBeDefined();
+    expect(photo.author).toBeTruthy();
+    expect(photo.licenseUrl).toMatch(/^https:\/\//);
+    const raw = {name,region:photo.region,address:photo.address,
+      latitude:photo.latitude,longitude:photo.longitude,id:12500};
+    expect(resolvePlaceImage(raw)).toBe(photo);
+    expect(resolvePlaceImage({...raw,region:"not this city"})).toBeNull();
+  }
+});
