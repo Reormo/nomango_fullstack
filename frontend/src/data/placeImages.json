@@ -18805,5 +18805,45 @@
     },
     "reusedExisting": false,
     "changes": "Added geotagged Seomyeon, Busan street photo from Wikimedia Commons; CC BY-SA 4.0."
+  },
+  {
+    "placeId": null,
+    "identityKey": "PH:세부:힐루뚱안 해양보호구역",
+    "placeName": "힐루뚱안 해양보호구역",
+    "aliases": [
+      "Hilutungan Marine Sanctuary",
+      "Gilutongan Marine Sanctuary",
+      "Hilutungan Island Marine Sanctuary"
+    ],
+    "countryCode": "PH",
+    "region": "세부",
+    "regionAliases": [
+      "Cebu",
+      "Cordova",
+      "Lapu-Lapu City"
+    ],
+    "address": "Cordova, Cebu",
+    "latitude": 10.2106,
+    "longitude": 123.9872,
+    "imageUrl": "https://commons.wikimedia.org/wiki/Special:Redirect/file/Nalusuan_dive_trip_May_2025_004.jpg?width=960",
+    "imageTitle": "Nalusuan dive trip May 2025 004.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Nalusuan_dive_trip_May_2025_004.jpg",
+    "attribution": "Martin Michlmayr",
+    "author": "Martin Michlmayr",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "credit": "verified-727",
+    "objectPosition": "50% 50%",
+    "imageWidth": 960,
+    "imageHeight": 540,
+    "verifiedOn": "2026-11-09",
+    "reviewBatch": "2026-11-09-batch-16",
+    "verification": {
+      "basis": "Wikimedia Commons file page confirms author Martin Michlmayr, own work, CC BY-SA 4.0, and camera GPS 10.205664,123.983900. The photo is specifically identified by Tourist Booklet's Hilutungan Island guide as tour boats moored near the Hilutungan sanctuary; GPS is approximately 0.65 km from the SQL sanctuary coordinate.",
+      "articleUrl": "https://commons.wikimedia.org/wiki/File:Nalusuan_dive_trip_May_2025_004.jpg",
+      "reviewNote": "힐루뚱안 해양보호구역 인근에 정박한 방카 보트 사진. 사진 자체는 수중 산호초가 아니라 보호구역 접근/정박 구역을 보여주며 촬영 GPS는 SQL 좌표에서 약 0.65km 떨어져 있음."
+    },
+    "reusedExisting": false,
+    "changes": "Added a geotagged boat-mooring photo explicitly identified as near Hilutungan sanctuary; CC BY-SA 4.0."
   }
 ]
