@@ -70,6 +70,28 @@ export const placeImageUrl = image => {
     ? `${process.env.PUBLIC_URL || ""}${src}` : "";
 };
 
+// If a verified Wikimedia thumb is unavailable, try its canonical file redirect
+// ONCE. This URL is derived only from the curated Commons file page, never from
+// arbitrary API data. Local and non-Commons images have no alternate.
+export function alternatePlaceImageUrl(image) {
+  const src = image?.imageUrl;
+  const source = image?.imageSource;
+  if (typeof src !== "string" ||
+      !/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/thumb\//.test(src) ||
+      typeof source !== "string") return "";
+  try {
+    const page = new URL(source);
+    if (page.protocol !== "https:" || page.hostname !== "commons.wikimedia.org" ||
+        !page.pathname.startsWith("/wiki/File:")) return "";
+    const filename = decodeURIComponent(page.pathname.slice("/wiki/File:".length));
+    if (!filename || filename.includes("/") || filename.includes("\\") ||
+        filename.length > 240) return "";
+    return `https://commons.wikimedia.org/wiki/Special:Redirect/file/${encodeURIComponent(filename)}?width=640`;
+  } catch {
+    return "";
+  }
+}
+
 // Display enrichment only. Does not alter IDs, region, coordinates or API payloads.
 export function withPlaceImage(place) {
   const photo = resolvePlaceImage(place);

@@ -112,3 +112,16 @@ test("unverified photo URLs are not permitted as an external image source", () =
   expect(placeImageUrl({ imageUrl: "//example.com/elsewhere.jpg" })).toBe("");
   expect(placeImageUrl({ imageUrl: "/place-images/verified.jpg" })).toBe("/place-images/verified.jpg");
 });
+test("verified Commons image has a constrained single fallback without arbitrary host redirects", () => {
+  const { alternatePlaceImageUrl } = require("./placeImageResolver");
+  const photo = images.find(image => image.placeName === "코엑스 별마당도서관");
+  const fallback = alternatePlaceImageUrl(photo);
+  expect(fallback).toBe(
+    "https://commons.wikimedia.org/wiki/Special:Redirect/file/Books_in_Byeolmadang_Library_(254828841).jpg?width=640"
+  );
+  expect(alternatePlaceImageUrl(images[0])).toBe("");
+  expect(alternatePlaceImageUrl({ imageUrl: photo.imageUrl,
+    imageSource: "https://example.org/wiki/File:fake.jpg" })).toBe("");
+  expect(alternatePlaceImageUrl({ imageUrl: "https://example.org/fake.jpg",
+    imageSource: photo.imageSource })).toBe("");
+});
