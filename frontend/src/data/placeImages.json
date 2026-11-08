@@ -18845,5 +18845,43 @@
     },
     "reusedExisting": false,
     "changes": "Added a geotagged boat-mooring photo explicitly identified as near Hilutungan sanctuary; CC BY-SA 4.0."
+  },
+  {
+    "placeId": null,
+    "identityKey": "JP:오사카:팀랩 보타니컬 가든",
+    "placeName": "팀랩 보타니컬 가든",
+    "aliases": [
+      "teamLab Botanical Garden Osaka",
+      "Nagai Botanical Garden",
+      "大阪市立長居植物園"
+    ],
+    "countryCode": "JP",
+    "region": "오사카",
+    "regionAliases": [
+      "Osaka"
+    ],
+    "address": "1-23 Nagaikoen, Higashisumiyoshi Ward, Osaka",
+    "latitude": 34.6133,
+    "longitude": 135.5211,
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/View_of_the_pond_in_Nagai_Park%2C_January_2024_-_9782.jpg/960px-View_of_the_pond_in_Nagai_Park%2C_January_2024_-_9782.jpg",
+    "imageTitle": "View of the pond in Nagai Park, January 2024 - 9782.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:View_of_the_pond_in_Nagai_Park,_January_2024_-_9782.jpg",
+    "attribution": "Laitche",
+    "author": "Laitche",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "credit": "verified-728",
+    "objectPosition": "50% 50%",
+    "imageWidth": 960,
+    "imageHeight": 1455,
+    "verifiedOn": "2026-11-09",
+    "reviewBatch": "2026-11-09-batch-17",
+    "verification": {
+      "basis": "Commons file page describes the actual pond view in Nagai Park, Osaka, camera location 34.614040,135.524663, and sublocation Osaka City Nagai Botanical Garden. teamLab Botanical Garden Osaka is the permanent nighttime art exhibition inside this exact Nagai Botanical Garden (official teamLab page and Discover Osaka location address 1-23 Nagaikoen). Author Laitche, CC BY-SA 4.0.",
+      "articleUrl": "https://commons.wikimedia.org/wiki/File:View_of_the_pond_in_Nagai_Park,_January_2024_-_9782.jpg",
+      "reviewNote": "팀랩 전시 작품의 야간 조명 사진은 아니며, teamLab Botanical Garden이 설치된 나가이 식물원 내부 연못의 실제 전경. 장소 자체와는 정확히 일치하지만 전시 경험을 보여주는 대표 이미지로 적합한지는 검토 필요."
+    },
+    "reusedExisting": false,
+    "changes": "Added geotagged Nagai Botanical Garden pond photo from the exact teamLab venue grounds; CC BY-SA 4.0."
   }
 ]

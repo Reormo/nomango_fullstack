@@ -837,3 +837,11 @@
 - 세부 `힐루뚱안 해양보호구역`에 Wikimedia Commons의 `Nalusuan dive trip May 2025 004.jpg`를 추가했다. 파일 저작자는 Martin Michlmayr, CC BY-SA 4.0이며 카메라 GPS는 10.205664,123.983900이다. Hilutungan Island 가이드의 사진 설명은 해당 보트가 sanctuary 인근 정박 지점에 있다고 식별한다. SQL 좌표와 거리는 약 0.65km.
 - 사진은 보호구역 수중 산호초가 아니라 인근 보트 정박 장면이므로 검토 노트에 대표 이미지 적합성 제한을 명시했다. `credits.html` 출처/라이선스도 함께 갱신했다.
 - 현재 매핑 항목 535개. 최신 600 SQL 기준 잔여는 다음 전수 재대조에서 확인한다. Jest/빌드/HTTP/브라우저 검증 NOT_RUN. 운영/배포 저장소·EC2·DB 미변경.
+
+
+
+## 2026-11-09 — 장소 사진 보완 추가 진행 (batch 17)
+
+- 오사카 `팀랩 보타니컬 가든`에 Wikimedia Commons의 `View of the pond in Nagai Park, January 2024 - 9782.jpg`를 추가했다. 사진은 teamLab Botanical Garden Osaka의 실제 개최 장소인 나가이 식물원 내부 연못을 보여주며 촬영 GPS 34.614040,135.524663, 소구역 메타데이터 `大阪市立長居植物園`, 저작자 Laitche, CC BY-SA 4.0을 확인했다.
+- 전시 작품 조명 사진은 아니고 개최 장소인 식물원 자체의 사진이므로, 검토 노트에 전시 콘텐츠와의 차이를 명시했다. 출처/라이선스 표기를 credits에 함께 등록했다.
+- 매핑 535개. 600 SQL 이름/별칭 기준 미연결 수는 다음 전수 집계에서 확인한다. Jest/빌드/HTTP/브라우저 검증 NOT_RUN. 운영/배포 저장소·EC2·DB 미변경.
