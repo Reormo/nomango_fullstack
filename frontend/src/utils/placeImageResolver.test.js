@@ -343,3 +343,24 @@ test("batch-05 adds forty canonical Commons mappings with exact SQL identity", (
     expect(resolvePlaceImage({...raw,region:"잘못된지역"})).toBeNull();
   }
 });
+
+test("batch-06 includes one Seochon replacement and forty new exact mappings", () => {
+  const names=["서촌마을","한강공원 (반포/뚝섬)","아모레퍼시픽미술관","백인제가옥","청담패션거리","부암동","북악스카이웨이 팔각정","포시즌스 호텔 서울","돈의문박물관마을","압구정 로데오거리","잠실한강공원","감포항 & 송대말등대","전포카페거리","시라오 가든","세부 사파리 & 어드벤처 파크","올랑고섬 패키지","판단논섬","10,000 장미 카페","제이파크 아일랜드 리조트","샹그릴라 막탄 리조트","쉐라톤 세부 막탄 리조트","더 마르코 폴로 플라자","포시즌스 호텔 방콕 앳 차오프라야 리버","아난타라 리버사이드 방콕 리조트","짜오프라야 관광 보트","셔터스 온 더 비치","테라니아 리조트","어반 라이트","원 호텔 브루클린 브리지","더 윌리엄 베일","얏록 (Yat Lok)","타마린드 빌리지","함닌 어촌 마을","빈원더스","JW 메리어트 푸꾸옥","코코넛 배 탑승","하얏트 리젠시 다낭","사랑의 부두","경주엑스포대공원","시그니엘 부산","파크 하얏트 서울"];
+  expect(names).toHaveLength(41);
+  expect(names.filter(name=>name==="서촌마을")).toHaveLength(1);
+  for(const name of names) {
+    const photo=images.find(x=>x.placeName===name);
+    expect(photo).toBeDefined();
+    expect(photo.reviewBatch).toBe("2026-11-09-batch-06");
+    expect(photo.author).toBeTruthy();
+    expect(photo.imageUrl).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/Special:Redirect\/file\//);
+    expect(photo.imageSource).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+    expect(photo.licenseUrl).toMatch(/^https?:\/\//);
+    const raw={id:950000,name,region:photo.region,address:photo.address,latitude:photo.latitude,longitude:photo.longitude};
+    expect(resolvePlaceImage(raw)).toBe(photo);
+    expect(resolvePlaceImage({...raw,latitude:0})).toBeNull();
+  }
+  const seochon=images.find(x=>x.placeName==="서촌마을");
+  expect(seochon.imageTitle).toBe("Seochon Village, Nuha-dong.jpg");
+  expect(seochon.credit).toBe("verified-629");
+});
