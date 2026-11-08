@@ -236,3 +236,16 @@ test("museum, named beach and Busan coastal trail map to exact SQL location only
     expect(resolvePlaceImage({...p,name:"another"})).toBeNull();
   }
 });
+
+test("recent Tokyo architecture and shopping photos match verified exact place identities", () => {
+  const names=["츠타야 서점 다이칸야마","진보초 고서점가","도쿄도미술관","선샤인시티"];
+  for (const name of names) {
+    const item=images.find(p=>p.placeName===name);
+    expect(item).toBeDefined();
+    expect(item.placeId).toBeNull();
+    expect(item.licenseUrl).toMatch(/^https:\/\//);
+    const p={id:91001,name,region:item.region,address:item.address,latitude:item.latitude,longitude:item.longitude};
+    expect(resolvePlaceImage(p)).toBe(item);
+    expect(resolvePlaceImage({...p,name:"wrong"})).toBeNull();
+  }
+});
