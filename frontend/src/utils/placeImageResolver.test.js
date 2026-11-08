@@ -208,3 +208,17 @@ test("named Jeju forest, tea museum and Camellia Hill photos remain location-spe
     expect(resolvePlaceImage({...raw,latitude:0})).toBeNull();
   }
 });
+
+test("specific SeouI attractions use attributed on-location photos without asserting live IDs", () => {
+  const names=["홍대거리","문화비축기지","서울함공원","망원시장","더현대 서울"];
+  for (const name of names) {
+    const img=images.find(x=>x.placeName===name);
+    expect(img).toBeDefined();
+    expect(img.placeId).toBeNull();
+    expect(img.imageSource).toContain("commons.wikimedia.org/wiki/File:");
+    expect(img.licenseUrl).toMatch(/^https:\/\//);
+    const p={name,region:img.region,address:img.address,latitude:img.latitude,longitude:img.longitude,id:990000};
+    expect(resolvePlaceImage(p)).toBe(img);
+    expect(resolvePlaceImage({...p,region:"another"})).toBeNull();
+  }
+});
