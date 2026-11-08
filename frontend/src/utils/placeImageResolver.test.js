@@ -1,4 +1,4 @@
-import { createPlaceImageResolver, resolvePlaceImage, withPlaceImage } from "./placeImageResolver";
+import { createPlaceImageResolver, placeImageUrl, resolvePlaceImage, withPlaceImage } from "./placeImageResolver";
 import images from "../data/placeImages.json";
 
 const korea = { placeId: 77, placeName: "동명 공원", countryCode: "KR", region: "서울", address: "서울 공원 주소", latitude: 37.57, longitude: 126.98, imageUrl: "/verified-korea.jpg" };
@@ -293,5 +293,27 @@ test("Hong Kong batch-03 photos preserve exact place identity and reuse proof", 
       latitude:photo.latitude,longitude:photo.longitude};
     expect(resolvePlaceImage(raw)).toBe(photo);
     expect(resolvePlaceImage({...raw,region:"서울"})).toBeNull();
+  }
+});
+
+test("official Seoul media photo host is narrowly allowlisted", () => {
+  const approved="https://mediahub.seoul.go.kr/uploads/mediahub/2022/05/hiOyAnFauPSVjChDvANdlFiBNbMDeNRR.jpg";
+  expect(placeImageUrl({imageUrl:approved})).toBe(approved);
+  expect(placeImageUrl({imageUrl:"https://mediahub.seoul.go.kr/other/photo.jpg"})).toBe("");
+  expect(placeImageUrl({imageUrl:"https://example.com/photo.jpg"})).toBe("");
+});
+
+test("batch-04 replacements and twenty new mappings keep exact place identity", () => {
+  const names=["망원시장","수그보 메르카도 (야시장)","제이드 마켓","캣 스트리트","IFC 몰","도쿄 디즈니씨","도쿄 캐릭터 스트리트","오쿠타마호","스미다 수족관","팀랩 보더리스","마루노우치 나카도리","스타 시티","더 패닌슐라 마닐라","성수동 카페거리","서소문성지역사박물관","서울약령시한의약박물관","서울식물원","더베이101","아홉산숲","방끄라차오 시 나콘 쿠언 칸 공원","아이콘시암","마하나콘 스카이워크","도쿄 라멘 스트리트","스모 박물관","마닐라 오션 파크","타임스퀘어 영등포","롯데월드몰","라마 섬"];
+  expect(names).toHaveLength(28);
+  for(const name of names) {
+    const photo=images.find(x=>x.placeName===name);
+    expect(photo).toBeDefined();
+    expect(photo.reviewBatch).toBe("2026-11-09-batch-04");
+    expect(photo.author).toBeTruthy();
+    expect(photo.licenseUrl).toMatch(/^https:\/\//);
+    const raw={id:930000,name,region:photo.region,address:photo.address,latitude:photo.latitude,longitude:photo.longitude};
+    expect(resolvePlaceImage(raw)).toBe(photo);
+    expect(resolvePlaceImage({...raw,latitude:0})).toBeNull();
   }
 });
