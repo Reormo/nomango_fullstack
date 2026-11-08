@@ -19234,5 +19234,44 @@
     },
     "reusedExisting": false,
     "changes": "Added KTO TourAPI photo of the exact Dongnae Halmae Pajeon anchor restaurant; use under conservative non-commercial, unmodified conditions pending per-file KOGL subtype confirmation."
+  },
+  {
+    "placeId": null,
+    "identityKey": "TH:치앙마이:리스트레토 커피",
+    "placeName": "리스트레토 커피",
+    "aliases": [
+      "Doppio Ristretto",
+      "Doppio Ristretto Coffee Shop",
+      "Ristretto Coffee Chiang Mai"
+    ],
+    "countryCode": "TH",
+    "region": "치앙마이",
+    "regionAliases": [
+      "Chiang Mai",
+      "Nimman"
+    ],
+    "address": "Nimmanhaeminda Rd, Mueang Chiang Mai",
+    "latitude": 18.7972,
+    "longitude": 98.9669,
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/Latte_art_cappuccino.jpg/960px-Latte_art_cappuccino.jpg",
+    "imageTitle": "Latte art cappuccino.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Latte_art_cappuccino.jpg",
+    "attribution": "Takeaway",
+    "author": "Takeaway",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "credit": "verified-738",
+    "objectPosition": "50% 50%",
+    "imageWidth": 960,
+    "imageHeight": 962,
+    "verifiedOn": "2026-11-09",
+    "reviewBatch": "2026-11-09-batch-26",
+    "verification": {
+      "basis": "Wikimedia Commons file description explicitly says the latte art cappuccino was made at Doppio Ristretto coffee shop in Chiang Mai. Embedded camera GPS 18.799087,98.967175 is approximately 0.21 km from SQL coordinate 18.7972,98.9669. Author Takeaway, own work, CC BY-SA 3.0; original 1916×1920.",
+      "articleUrl": "https://commons.wikimedia.org/wiki/File:Latte_art_cappuccino.jpg",
+      "reviewNote": "치앙마이 Doppio Ristretto 커피숍에서 실제 촬영된 라테 아트 사진. SQL 좌표에서 약 210m 떨어진 촬영 GPS와 파일 설명을 확인. CC BY-SA 3.0."
+    },
+    "reusedExisting": false,
+    "changes": "Added geotagged Doppio Ristretto Chiang Mai café photo under CC BY-SA 3.0."
   }
 ]
