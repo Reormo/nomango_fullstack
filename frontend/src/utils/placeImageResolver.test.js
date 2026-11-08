@@ -317,3 +317,29 @@ test("batch-04 replacements and twenty new mappings keep exact place identity", 
     expect(resolvePlaceImage({...raw,latitude:0})).toBeNull();
   }
 });
+
+test("canonical Commons file redirects are narrowly allowlisted", () => {
+  const ok="https://commons.wikimedia.org/wiki/Special:Redirect/file/Seochon%20scene.jpg?width=960";
+  expect(placeImageUrl({imageUrl:ok})).toBe(ok);
+  expect(placeImageUrl({imageUrl:"https://commons.wikimedia.org/wiki/Special:Redirect/file/%2Fetc%2Fpasswd?width=960"})).toBe("");
+  expect(placeImageUrl({imageUrl:"https://commons.wikimedia.org/wiki/Special:Redirect/file/Seochon%20scene.jpg?width=1200"})).toBe("");
+  expect(placeImageUrl({imageUrl:"https://evil.example/wiki/Special:Redirect/file/a.jpg?width=960"})).toBe("");
+});
+
+test("batch-05 adds forty canonical Commons mappings with exact SQL identity", () => {
+  const names=["도쿄 토요스 만요클럽","스몰 월즈","워너 브라더스 스튜디오 투어 도쿄","콘래드 마닐라","페어몬트 마카티","서촌마을","이태원 경리단길","신사동 가로수길","삼청동","여의도한강공원","아차산","대학로","한양도성 백악구간","국립극장","주상절리 파도소리길","사려니숲길","한라산 (영실코스)","성이시돌목장","곽지해수욕장 (과물노천탕)","웨스틴 조선 부산","그랜드 조선 부산","롯데호텔 제주","방콕 현대미술관 모카","비스타 허모사 자연공원","워너브라더스 스튜디오 투어","로즈우드 홍콩","홍콩 오션파크 메리어트 호텔","어퍼 하우스 (The Upper House)","클리어워터베이 세컨드 비치","워터 월드 오션파크","후아이 퉁 타오 호수","매림 식물원","원 님만","빈펄 사파리","호국사","지중해 마을","영응사","손짜 반도 드라이브","오행산 동굴 탐험","바나힐 프렌치 빌리지"];
+  expect(names).toHaveLength(40);
+  for(const name of names) {
+    const photo=images.find(x=>x.placeName===name);
+    expect(photo).toBeDefined();
+    expect(photo.reviewBatch).toBe("2026-11-09-batch-05");
+    expect(photo.placeId).toBeNull();
+    expect(photo.author).toBeTruthy();
+    expect(photo.imageUrl).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/Special:Redirect\/file\//);
+    expect(photo.imageSource).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+    expect(photo.licenseUrl).toMatch(/^https?:\/\//);
+    const raw={id:940000,name,region:photo.region,address:photo.address,latitude:photo.latitude,longitude:photo.longitude};
+    expect(resolvePlaceImage(raw)).toBe(photo);
+    expect(resolvePlaceImage({...raw,region:"잘못된지역"})).toBeNull();
+  }
+});
