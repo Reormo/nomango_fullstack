@@ -15315,9 +15315,9 @@
     "address": "1 Chome-9-1 Marunouchi, Chiyoda City, Tokyo",
     "latitude": 35.6814,
     "longitude": 139.7681,
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Tokyo_Ramen_Street_in_First_Avenue_Tokyo_Station_01.jpg/960px-Tokyo_Ramen_Street_in_First_Avenue_Tokyo_Station_01.jpg",
-    "imageTitle": "Tokyo Ramen Street in First Avenue Tokyo Station 01.jpg",
-    "imageSource": "https://commons.wikimedia.org/wiki/File:Tokyo_Ramen_Street_in_First_Avenue_Tokyo_Station_01.jpg",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/Coronavirus_special_holiday_Tokyo_Ramen_Street.jpg/960px-Coronavirus_special_holiday_Tokyo_Ramen_Street.jpg",
+    "imageTitle": "Coronavirus special holiday Tokyo Ramen Street.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Coronavirus_special_holiday_Tokyo_Ramen_Street.jpg",
     "attribution": "電車(新幹線)でゴー！",
     "author": "電車(新幹線)でゴー！",
     "license": "CC BY-SA 4.0",
@@ -15325,16 +15325,16 @@
     "credit": "verified-618",
     "objectPosition": "50% 50%",
     "imageWidth": 960,
-    "imageHeight": 720,
+    "imageHeight": 640,
     "verifiedOn": "2026-11-09",
     "reviewBatch": "2026-11-09-batch-04",
     "verification": {
-      "basis": "Exact Tokyo Ramen Street file in First Avenue Tokyo Station; author and CC BY-SA 4.0 confirmed.",
-      "articleUrl": "https://commons.wikimedia.org/wiki/File:Tokyo_Ramen_Street_in_First_Avenue_Tokyo_Station_01.jpg",
-      "reviewNote": "Bright daytime corridor/entrance view replaces the dark night panorama."
+      "basis": "Exact Tokyo Ramen Street file/category at First Avenue Tokyo Station; daytime 2020 photo; author and CC BY-SA 4.0 confirmed.",
+      "articleUrl": "https://commons.wikimedia.org/wiki/File:Coronavirus_special_holiday_Tokyo_Ramen_Street.jpg",
+      "reviewNote": "Brighter frontal entrance/corridor view with the Tokyo Ramen Street sign; replaces both prior dark options."
     },
     "reusedExisting": false,
-    "changes": "Re-mapped with brighter exact Tokyo Ramen Street view; user review pending."
+    "changes": "Re-mapped with a brighter exact Tokyo Ramen Street entrance/corridor photo; user review pending."
   },
   {
     "placeId": null,
