@@ -19079,5 +19079,44 @@
     },
     "reusedExisting": false,
     "changes": "Added Gyeongju City tourism image-portal wind-farm photograph for non-commercial educational/public-interest display only; no redistribution or image modification."
+  },
+  {
+    "placeId": null,
+    "identityKey": "KR:제주:산방산 탄산온천",
+    "placeName": "산방산 탄산온천",
+    "aliases": [
+      "Jeju Sanbangsan Carbonate Hot Springs",
+      "Sanbangsan Carbonated Hot Springs"
+    ],
+    "countryCode": "KR",
+    "region": "제주",
+    "regionAliases": [
+      "제주특별자치도",
+      "Jeju",
+      "Seogwipo"
+    ],
+    "address": "제주특별자치도 서귀포시 안덕면 사계북로41번길 192",
+    "latitude": 33.2484,
+    "longitude": 126.3358,
+    "imageUrl": "https://tong.visitkorea.or.kr/cms/resource/24/3569424_image2_1.jpg",
+    "imageTitle": "Jeju Sanbangsan Carbonate Hot Springs",
+    "imageSource": "https://clubkorea.co.kr/en/travel/place/1876965/",
+    "attribution": "Korea Tourism Organization",
+    "author": "Korea Tourism Organization",
+    "license": "KOGL Type 3",
+    "licenseUrl": "https://www.kogl.or.kr/info/licenseType3.do",
+    "credit": "verified-734",
+    "objectPosition": "50% 50%",
+    "imageWidth": 1600,
+    "imageHeight": 1067,
+    "verifiedOn": "2026-11-09",
+    "reviewBatch": "2026-11-09-batch-22",
+    "verification": {
+      "basis": "ClubKorea page names the exact venue and address (192 Sagyebuk-ro 41beon-gil, Andeok-myeon, Seogwipo-si, Jeju-do), states photo and data source Korea Tourism Organization (KOGL Type 3), and links the image directly to KTO's tong.visitkorea CDN file /cms/resource/24/3569424_image2_1.jpg. KTO TourAPI page independently confirms the exact facility and same address. KOGL Type 3 allows reuse with source credit but no modifications; display original file proportionally and unaltered.",
+      "articleUrl": "https://clubkorea.co.kr/en/travel/place/1876965/",
+      "reviewNote": "산방산 탄산온천 시설의 KTO 공식 사진. ClubKorea가 정확한 시설 주소 및 KTO TourAPI 사진 출처, KOGL Type 3을 명시. 원본 이미지를 크롭/편집/변환하지 않고 비율을 유지해 표시."
+    },
+    "reusedExisting": false,
+    "changes": "Added exact KTO TourAPI venue photo under KOGL Type 3; original must remain unmodified."
   }
 ]
