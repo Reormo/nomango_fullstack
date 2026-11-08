@@ -278,3 +278,20 @@ test("Cebu landmark, market and mall photos preserve exact location, author and 
     expect(resolvePlaceImage({...raw,latitude:0})).toBeNull();
   }
 });
+
+test("Hong Kong batch-03 photos preserve exact place identity and reuse proof", () => {
+  const names=["웨스트 카오룽 아트 파크","제이드 마켓","캣 스트리트","IFC 몰","애버딘 프롬나드"];
+  for(const name of names) {
+    const photo=images.find(x=>x.placeName===name);
+    expect(photo).toBeDefined();
+    expect(photo.placeId).toBeNull();
+    expect(photo.reviewBatch).toBe("2026-11-09-batch-03");
+    expect(photo.author).toBeTruthy();
+    expect(photo.imageSource).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+    expect(photo.licenseUrl).toMatch(/^https:\/\//);
+    const raw={id:920000,name,region:photo.region,address:photo.address,
+      latitude:photo.latitude,longitude:photo.longitude};
+    expect(resolvePlaceImage(raw)).toBe(photo);
+    expect(resolvePlaceImage({...raw,region:"서울"})).toBeNull();
+  }
+});
