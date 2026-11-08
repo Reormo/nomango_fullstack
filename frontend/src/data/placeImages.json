@@ -18543,5 +18543,42 @@
     },
     "reusedExisting": false,
     "changes": "Canonical Commons file redirect; CC BY-SA 4.0 credit retained; visual user review pending."
+  },
+  {
+    "placeId": null,
+    "identityKey": "PH:세부:세부 나이트 사파리",
+    "placeName": "세부 나이트 사파리",
+    "aliases": [
+      "Cebu Night Safari",
+      "Cebu Safari and Adventure Park Night Safari"
+    ],
+    "countryCode": "PH",
+    "region": "세부",
+    "regionAliases": [
+      "Cebu"
+    ],
+    "address": "Toril, Carmen, Cebu",
+    "latitude": 10.5894,
+    "longitude": 123.9782,
+    "imageUrl": "https://commons.wikimedia.org/wiki/Special:Redirect/file/Sky_view_of_Cebu_Safari_and_Adventure_Park.jpg?width=640",
+    "imageTitle": "Sky view of Cebu Safari and Adventure Park.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Sky_view_of_Cebu_Safari_and_Adventure_Park.jpg",
+    "attribution": "TheNuggeteer",
+    "author": "TheNuggeteer",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "credit": "verified-719",
+    "objectPosition": "50% 50%",
+    "imageWidth": 2503,
+    "imageHeight": 1109,
+    "verifiedOn": "2026-11-09",
+    "reviewBatch": "2026-11-09-batch-09",
+    "verification": {
+      "basis": "Commons category identifies Cebu Safari and Adventure Park as a safari park in Corte, Carmen, Cebu. The exact file caption identifies a sky view of the same park, and its Commons page records CC BY-SA 4.0. SQL coordinates are the parent park/program location.",
+      "articleUrl": "https://commons.wikimedia.org/wiki/File:Sky_view_of_Cebu_Safari_and_Adventure_Park.jpg",
+      "reviewNote": "동일 시설의 실제 항공 전경 사진. 사진은 야간 사파리 운영 장면이 아니라 세부 사파리 앤드 어드벤처 파크의 낮 전경이므로 프로그램 카드 대표사진으로 사용할 수 있는지 최종 시각 검토 필요."
+    },
+    "reusedExisting": false,
+    "changes": "Added one exact parent-facility photo candidate for the night safari program; Commons attribution and license recorded."
   }
 ]
