@@ -861,3 +861,12 @@
 - 서울 `서울달`에 서울관광재단 Seoul Tourism Archive의 공식 사진 `SEOULDAL`을 추가했다. 아카이브 ID `ARP00fku1`, 2304×3072, Yeouido/Yeongdeungpo 태그, KOGL Type 1을 확인했다. 이미지에는 여의도 야간의 서울달 기구가 직접 보인다.
 - 저작자 개별 표기는 아카이브 상세 페이지에 없어 기관명 Seoul Tourism Organization을 출처/표시자로 기록했다. 서울관광재단 저작권 정책상 KOGL Type 1은 출처 표시 조건으로 상업·비상업 이용 및 변경이 가능하다. 원본 URL, 아카이브 기록 및 라이선스 링크를 credits에 추가했다.
 - 매핑 537개. SQL 600개 이름/별칭 기준 미연결 수는 전수 재계산 필요. Jest/빌드/HTTP/브라우저 검증 NOT_RUN. 운영/배포 저장소·EC2·DB 미변경.
+
+
+
+## 2026-11-09 — 장소 사진 보완 추가 진행 (batch 20)
+
+- 경주 `경주 보문정`: Korea Tourism Organization open-data의 보문정 공식 사진을 연결했다. KTO 장소 데이터 주소는 신평동 150-1이며, KTO open-data attribution record가 이 장소의 5개 사진을 KOGL Type 3으로 명시한다. 원본 CDN `tong.visitkorea.or.kr/cms/resource/10/2654210_image2_1.jpg`, 출처 KTO, Type 3 링크를 기록했다.
+- 제주 `노형슈퍼마캩`: KTO open-data의 노형슈퍼마캩(89 Nohyeong-ro) 공식 사진을 연결했다. 해당 장소의 9개 사진이 KOGL Type 3으로 명시되어 있고 KTO CDN 원본 `tong.visitkorea.or.kr/cms/resource/82/3350682_image2_1.jpg`를 사용한다.
+- KOGL Type 3은 상업적 이용은 허용하지만 원본 변경은 금지하므로 사진 원본을 편집하지 않고 비율을 유지해 표시해야 한다. 출처는 Korea Tourism Organization으로 credits에 기록했다.
+- 매핑 540개. SQL 전수 이름/별칭 기준 남은 수는 다음 집계에서 재계산. Jest/빌드/실제 브라우저 로딩 NOT_RUN. 운영/배포 저장소·EC2·DB 미변경.

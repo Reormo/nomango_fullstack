@@ -18963,5 +18963,82 @@
     },
     "reusedExisting": false,
     "changes": "Added exact SEOULDAL night photo from Seoul Tourism Archive under KOGL Type 1."
+  },
+  {
+    "placeId": null,
+    "identityKey": "KR:경주:경주 보문정",
+    "placeName": "경주 보문정",
+    "aliases": [
+      "Gyeongju Bomunjeong Pavilion",
+      "Bomunjeong Pavilion"
+    ],
+    "countryCode": "KR",
+    "region": "경주",
+    "regionAliases": [
+      "경상북도 경주시",
+      "Gyeongju"
+    ],
+    "address": "경상북도 경주시 신평동 150-1",
+    "latitude": 35.8425,
+    "longitude": 129.2847,
+    "imageUrl": "https://tong.visitkorea.or.kr/cms/resource/10/2654210_image2_1.jpg",
+    "imageTitle": "Gyeongju Bomunjeong Pavilion (보문정)",
+    "imageSource": "https://english.visitkorea.or.kr/svc/whereToGo/locIntrdn/rgnContentsView.do?vcontsId=33880",
+    "attribution": "Korea Tourism Organization",
+    "author": "Korea Tourism Organization",
+    "license": "KOGL Type 3",
+    "licenseUrl": "https://www.kogl.or.kr/info/licenseType3.do",
+    "credit": "verified-731",
+    "objectPosition": "50% 50%",
+    "imageWidth": 1600,
+    "imageHeight": 1067,
+    "verifiedOn": "2026-11-09",
+    "reviewBatch": "2026-11-09-batch-20",
+    "verification": {
+      "basis": "Korea Tourism Organization open-data listing is the exact Bomunjeong Pavilion, address Sinpyeong-dong 150-1. Tripin Korea's KTO Open Data attribution record lists this exact location's 5 images as KOGL Type 3; KTO photo policy states Type 3 allows commercial use with source attribution and prohibits modifications. Image URL is KTO's own tong.visitkorea CDN. Do not alter the source image; only display it proportionally.",
+      "articleUrl": "https://trip.kbizin.com/place/gyeongju-bomunjeong-pavilion",
+      "reviewNote": "경주 보문정의 실제 정자와 연못 사진. KTO 오픈데이터 사진, KOGL Type 3. 원본 이미지를 편집하지 않고 비율을 유지해 표시해야 함."
+    },
+    "reusedExisting": false,
+    "changes": "Added exact KTO open-data photo for Bomunjeong Pavilion under KOGL Type 3; source image must remain unmodified."
+  },
+  {
+    "placeId": null,
+    "identityKey": "KR:제주:노형슈퍼마캩",
+    "placeName": "노형슈퍼마캩",
+    "aliases": [
+      "Nohyung Supermarket",
+      "Nohyeong Supermarket",
+      "노형수퍼마켙"
+    ],
+    "countryCode": "KR",
+    "region": "제주",
+    "regionAliases": [
+      "제주특별자치도",
+      "Jeju"
+    ],
+    "address": "제주특별자치도 제주시 노형로 89",
+    "latitude": 33.465,
+    "longitude": 126.4548,
+    "imageUrl": "https://tong.visitkorea.or.kr/cms/resource/82/3350682_image2_1.jpg",
+    "imageTitle": "Nohyung Supermarket",
+    "imageSource": "https://trip.kbizin.com/place/nohyung-supermarket",
+    "attribution": "Korea Tourism Organization",
+    "author": "Korea Tourism Organization",
+    "license": "KOGL Type 3",
+    "licenseUrl": "https://www.kogl.or.kr/info/licenseType3.do",
+    "credit": "verified-732",
+    "objectPosition": "50% 50%",
+    "imageWidth": 1600,
+    "imageHeight": 1067,
+    "verifiedOn": "2026-11-09",
+    "reviewBatch": "2026-11-09-batch-20",
+    "verification": {
+      "basis": "Korea Tourism Organization open-data page names Nohyung Supermarket, Jeju, address 89 Nohyeong-ro. Tripin Korea's KTO Open Data attribution record lists the exact venue's 9 photos as KOGL Type 3; KTO photo policy states Type 3 allows commercial use with source attribution and prohibits modifications. Image URL is hosted on KTO's tong.visitkorea CDN. Keep original image unmodified and display proportionally.",
+      "articleUrl": "https://trip.kbizin.com/place/nohyung-supermarket",
+      "reviewNote": "노형슈퍼마캩 내부 미디어아트 공간의 KTO 공식 사진. KOGL Type 3이므로 원본 편집 없이 비율을 유지해 표시해야 함."
+    },
+    "reusedExisting": false,
+    "changes": "Added exact KTO open-data venue photo under KOGL Type 3; source image must remain unmodified."
   }
 ]
