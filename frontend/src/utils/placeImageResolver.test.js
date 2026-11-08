@@ -172,3 +172,15 @@ test("verified third-plus photo batch matches each destination and retains licen
     expect(resolvePlaceImage({...raw,name:"다른 장소"})).toBeNull();
   }
 });
+test("new Tokyo street and venue photos match only their exact SQL identities", () => {
+  const names = ["하라주쿠 다케시타 거리","츠키시마 몬자 스트리트","료고쿠 국기관","미야시타 파크"];
+  for (const name of names) {
+    const photo=images.find(x=>x.placeName===name);
+    expect(photo).toBeDefined();
+    expect(photo.imageSource).toContain("commons.wikimedia.org/wiki/File:");
+    expect(photo.licenseUrl).toMatch(/^https:\/\//);
+    const place={name,region:photo.region,address:photo.address,latitude:photo.latitude,longitude:photo.longitude,id:9000};
+    expect(resolvePlaceImage(place)).toBe(photo);
+    expect(resolvePlaceImage({...place,address:"different address"})).toBeNull();
+  }
+});
