@@ -1,9 +1,9 @@
 // Local-only gallery; does not alter any published asset or database.
 const fs=require('fs'),path=require('path'),root=path.resolve(__dirname,'..');
-const batch=process.env.PHOTO_REVIEW_BATCH||'2026-11-09';
+const batch=process.env.PHOTO_REVIEW_BATCH||'2026-11-09-batch-02';
 const photos=JSON.parse(fs.readFileSync(path.join(root,'src/data/placeImages.json'),'utf8'))
- .filter(p=>p.verifiedOn===batch).map(p=>({id:p.identityKey,city:p.region,name:p.placeName,img:p.imageUrl,
- source:p.imageSource,author:p.author,license:p.license,licenseUrl:p.licenseUrl}));
+ .filter(p=>p.reviewBatch===batch||(!p.reviewBatch&&p.verifiedOn===batch)).map(p=>({id:p.identityKey,city:p.region,name:p.placeName,img:p.imageUrl,
+ source:p.imageSource,author:p.author,license:p.license,licenseUrl:p.licenseUrl,note:p.verification?.reviewNote||'',imageTitle:p.imageTitle}));
 if(!photos.length||new Set(photos.map(p=>p.id)).size!==photos.length)throw Error('No additions, or duplicate identities');
 for(const p of photos)if(!p.id||!p.name||!p.city||!p.author||
  !/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/thumb\//.test(p.img)||
@@ -32,6 +32,7 @@ function review(rows,batch){
    }catch(e){}}error.hidden=false};
    const body=document.createElement('div');body.className='content';
    const title=document.createElement('strong');title.textContent=p.city+' · '+p.name;
+   const detail=document.createElement('p');detail.textContent=p.note||p.imageTitle||'';detail.className='credit';
    const credit=document.createElement('p');credit.className='credit';credit.textContent=p.author+' · '+p.license+' · ';
    const a=document.createElement('a');a.href=p.source;a.rel='noopener noreferrer';a.target='_blank';a.textContent='Commons 원본';
    credit.append(a);
@@ -44,7 +45,7 @@ function review(rows,batch){
    const change=()=>{if(choice.value==='ok'&&!note.value.trim())delete saved[p.id];
      else saved[p.id]={status:choice.value,note:note.value.trim()};save();update()};
    choice.onchange=change;note.oninput=change;
-   body.append(title,credit,choice,note);card.append(img,error,body);grid.append(card);cards.push({p,card,choice})}
+   body.append(title,detail,credit,choice,note);card.append(img,error,body);grid.append(card);cards.push({p,card,choice})}
  search.oninput=update;filter.onchange=update;
  document.getElementById('export').onclick=()=>{
    const flagged=rows.flatMap(p=>saved[p.id]?.status&&saved[p.id].status!=='ok'?
