@@ -263,3 +263,18 @@ test("Hong Kong site photos are identity-specific and use licensed source pages"
     expect(resolvePlaceImage({...raw,region:"서울"})).toBeNull();
   }
 });
+
+test("Cebu landmark, market and mall photos preserve exact location, author and licence", () => {
+  const names=["탑스 전망대","아얄라 센터 세부","SM 시사이드 시티","수그보 메르카도 (야시장)"];
+  for(const name of names) {
+    const photo=images.find(x=>x.placeName===name);
+    expect(photo).toBeDefined();
+    expect(photo.placeId).toBeNull();
+    expect(photo.author).toBeTruthy();
+    expect(photo.licenseUrl).toMatch(/^https:\/\//);
+    const raw={id:910000,name,region:photo.region,address:photo.address,
+      latitude:photo.latitude,longitude:photo.longitude};
+    expect(resolvePlaceImage(raw)).toBe(photo);
+    expect(resolvePlaceImage({...raw,latitude:0})).toBeNull();
+  }
+});
