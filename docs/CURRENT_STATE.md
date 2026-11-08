@@ -821,3 +821,11 @@
 - 오사카 `칸데오 호텔 오사카 난바`의 실제 외관 사진 `Candeo Hotels Osaka Namba.JPG`를 Wikimedia Commons에서 확인해 추가했다. 파일 설명은 영문/일문으로 해당 호텔을 직접 명시하고, 저작자 Abasaa가 Public domain으로 공개했으며 원본 크기는 1920×2560이다.
 - `placeImages.json`과 `frontend/public/place-images/credits.html`에 같은 출처/저작권 정보를 등록했다. 신규 검토 batch는 `2026-11-09-batch-14`.
 - 매핑 항목 수는 532개. SQL 600개 중 68개가 남아 있으며, 이 수는 다음 검증에서 이름/별칭 기준으로 재산정한다. Jest/빌드/이미지 HTTP 및 브라우저 로딩은 NOT_RUN. 운영/배포 저장소·EC2·DB 미변경.
+
+
+
+## 2026-11-09 — 장소 사진 보완 추가 진행 (batch 15)
+
+- 부산 `서면 돼지국밥골목`에 Wikimedia Commons의 `Seomyeon.jpg`를 추가했다. 파일 설명은 부산 서면 거리라고 명시하고, 카메라 GPS 35.156083,129.060775는 SQL 좌표와 약 130m 차이다. 저작자 Christophe95, CC BY-SA 4.0.
+- 사진은 서면 상권의 야간 거리 전경이며 특정 국밥집 간판이나 골목 입구가 보이는 사진은 아니므로 최종 갤러리에서 대표사진 적합성을 확인한다. 출처/라이선스 표기를 credits에 추가했다.
+- 매핑 533개. SQL 전수 이름/별칭 잔여 수는 별도 재계산 필요. Jest/빌드/실제 HTTP/브라우저 검증 NOT_RUN. 운영/배포 저장소·EC2·DB 미변경.

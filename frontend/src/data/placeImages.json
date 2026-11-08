@@ -18767,5 +18767,43 @@
     },
     "reusedExisting": false,
     "changes": "Added exact hotel exterior photo from Wikimedia Commons; public domain."
+  },
+  {
+    "placeId": null,
+    "identityKey": "KR:부산:서면 돼지국밥골목",
+    "placeName": "서면 돼지국밥골목",
+    "aliases": [
+      "Seomyeon Pork Soup Street",
+      "Seomyeon"
+    ],
+    "countryCode": "KR",
+    "region": "부산",
+    "regionAliases": [
+      "부산광역시",
+      "Busan"
+    ],
+    "address": "부산광역시 부산진구 서면로 68번길",
+    "latitude": 35.1564,
+    "longitude": 129.0594,
+    "imageUrl": "https://commons.wikimedia.org/wiki/Special:Redirect/file/Seomyeon.jpg?width=960",
+    "imageTitle": "Seomyeon.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Seomyeon.jpg",
+    "attribution": "Christophe95",
+    "author": "Christophe95",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "credit": "verified-726",
+    "objectPosition": "50% 50%",
+    "imageWidth": 960,
+    "imageHeight": 720,
+    "verifiedOn": "2026-11-09",
+    "reviewBatch": "2026-11-09-batch-15",
+    "verification": {
+      "basis": "Wikimedia Commons file description explicitly identifies a street in Seomyeon, Busan; embedded camera GPS 35.156083,129.060775 is approximately 0.13 km from the SQL target coordinate. Author Christophe95, own work, CC BY-SA 4.0.",
+      "articleUrl": "https://commons.wikimedia.org/wiki/File:Seomyeon.jpg",
+      "reviewNote": "부산 서면 거리의 야간 전경. 촬영 GPS가 SQL의 서면 돼지국밥골목 좌표에서 약 130m 떨어져 있어 같은 상권 내 장소 사진으로 적합하나, 특정 국밥집 간판이나 골목 입구를 직접 보여주는 사진은 아님."
+    },
+    "reusedExisting": false,
+    "changes": "Added geotagged Seomyeon, Busan street photo from Wikimedia Commons; CC BY-SA 4.0."
   }
 ]
