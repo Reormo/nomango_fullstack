@@ -1,14 +1,18 @@
 // Local-only gallery; does not alter any published asset or database.
 const fs=require('fs'),path=require('path'),root=path.resolve(__dirname,'..');
-const batch=process.env.PHOTO_REVIEW_BATCH||'2026-11-09-batch-02';
+const batch=process.env.PHOTO_REVIEW_BATCH||'2026-11-09-batch-04';
 const photos=JSON.parse(fs.readFileSync(path.join(root,'src/data/placeImages.json'),'utf8'))
  .filter(p=>p.reviewBatch===batch||(!p.reviewBatch&&p.verifiedOn===batch)).map(p=>({id:p.identityKey,city:p.region,name:p.placeName,img:p.imageUrl,
  source:p.imageSource,author:p.author,license:p.license,licenseUrl:p.licenseUrl,note:p.verification?.reviewNote||'',imageTitle:p.imageTitle}));
 if(!photos.length||new Set(photos.map(p=>p.id)).size!==photos.length)throw Error('No additions, or duplicate identities');
-for(const p of photos)if(!p.id||!p.name||!p.city||!p.author||
- !/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/thumb\//.test(p.img)||
- !/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(p.source)||
- !/^https:\/\//.test(p.licenseUrl))throw Error('Invalid photo credit: '+p.id);
+for(const p of photos){
+ const commons=/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/thumb\//.test(p.img)&&
+   /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(p.source);
+ const seoul=/^https:\/\/mediahub\.seoul\.go\.kr\/uploads\/mediahub\/\d{4}\/\d{2}\/[A-Za-z0-9._-]+\.(?:jpe?g|png|webp)$/i.test(p.img)&&
+   /^https:\/\/english\.seoul\.go\.kr\//.test(p.source);
+ if(!p.id||!p.name||!p.city||!p.author||(!commons&&!seoul)||!/^https:\/\//.test(p.licenseUrl))
+   throw Error('Invalid photo credit: '+p.id);
+}
 function review(rows,batch){
  const grid=document.getElementById('gallery'),filter=document.getElementById('filter'),
  search=document.getElementById('search'),count=document.getElementById('count');
