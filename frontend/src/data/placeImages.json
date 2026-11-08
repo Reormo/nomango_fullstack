@@ -18617,5 +18617,41 @@
     },
     "reusedExisting": false,
     "changes": "Added exact operator-branded zipline activity photo from Wikimedia Commons with attribution and license."
+  },
+  {
+    "placeId": null,
+    "identityKey": "KR:제주:9.81파크 제주",
+    "placeName": "9.81파크 제주",
+    "aliases": [
+      "9.81 Park Jeju"
+    ],
+    "countryCode": "KR",
+    "region": "제주",
+    "regionAliases": [
+      "제주특별자치도"
+    ],
+    "address": "제주특별자치도 제주시 애월읍 천덕로 880-24",
+    "latitude": 33.3906,
+    "longitude": 126.3668,
+    "imageUrl": "https://commons.wikimedia.org/wiki/Special:Redirect/file/9.81%ED%8C%8C%ED%81%AC_%EC%A0%9C%EC%A3%BC_%EB%B6%80%EC%8A%A4%ED%84%B0%EC%8A%A4%ED%85%8C%EC%9D%B4%EC%85%98_%EC%A0%84%EA%B2%BD.jpg?width=640",
+    "imageTitle": "9.81파크 제주 부스터스테이션 전경.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:9.81%ED%8C%8C%ED%81%AC_%EC%A0%9C%EC%A3%BC_%EB%B6%80%EC%8A%A4%ED%84%B0%EC%8A%A4%ED%85%8C%EC%9D%B4%EC%85%98_%EC%A0%84%EA%B2%BD.jpg",
+    "attribution": "Parksa9489",
+    "author": "Parksa9489",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "credit": "verified-721",
+    "objectPosition": "50% 50%",
+    "imageWidth": 960,
+    "imageHeight": 640,
+    "verifiedOn": "2026-11-09",
+    "reviewBatch": "2026-11-09-batch-11",
+    "verification": {
+      "basis": "Wikimedia Commons Korean caption and file description explicitly identify this as the 9.81 Park Jeju booster-station interior; the Commons file page records the uploader as copyright holder and CC BY-SA 4.0. Venue name matches the SQL place.",
+      "articleUrl": "https://commons.wikimedia.org/wiki/File:9.81%ED%8C%8C%ED%81%AC_%EC%A0%9C%EC%A3%BC_%EB%B6%80%EC%8A%A4%ED%84%B0%EC%8A%A4%ED%85%8C%EC%9D%B4%EC%85%98_%EC%A0%84%EA%B2%BD.jpg",
+      "reviewNote": "실제 9.81파크 제주 부스터스테이션 내부 사진. 공원 외부나 레이싱 트랙 전경이 아닌 실내 시설 사진이므로 최종 갤러리에서 대표 이미지 적합성을 확인할 것."
+    },
+    "reusedExisting": false,
+    "changes": "Added after exact venue caption and CC BY-SA 4.0 license review; final visual suitability review pending."
   }
 ]
