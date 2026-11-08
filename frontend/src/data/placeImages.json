@@ -18471,5 +18471,77 @@
     },
     "reusedExisting": false,
     "changes": "Added in batch 07 after subject/source/license review; visual review pending."
+  },
+  {
+    "placeId": null,
+    "identityKey": "KR:서울:을지로 노가리골목",
+    "placeName": "을지로 노가리골목",
+    "aliases": [
+      "Euljiro Nogari Alley"
+    ],
+    "countryCode": "KR",
+    "region": "서울",
+    "regionAliases": [
+      "서울특별시"
+    ],
+    "address": "Eulji-ro 13-gil, Jung-gu, Seoul",
+    "latitude": 37.5667,
+    "longitude": 126.9911,
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/Night_of_Euljiro_Alley.jpg/640px-Night_of_Euljiro_Alley.jpg",
+    "imageTitle": "Night of Euljiro Alley.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Night_of_Euljiro_Alley.jpg",
+    "attribution": "서울관광아카이브",
+    "author": "Seoul Tourism Organization",
+    "license": "KOGL Type 1",
+    "licenseUrl": "https://www.kogl.or.kr/info/license.do",
+    "credit": "verified-717",
+    "objectPosition": "50% 50%",
+    "imageWidth": 640,
+    "imageHeight": 960,
+    "verifiedOn": "2026-11-09",
+    "reviewBatch": "2026-11-09-batch-08",
+    "verification": {
+      "basis": "Commons file caption explicitly describes tourists sitting along an alley in Eulji-ro, Downtown Seoul; source is Seoul Tourism Archive photo archive #9773; file page declares KOGL Type 1.",
+      "articleUrl": "https://commons.wikimedia.org/wiki/File:Night_of_Euljiro_Alley.jpg",
+      "reviewNote": "을지로 골목의 야간 상권 분위기가 직접 드러나는 세로형 전경 사진. 노가리골목 전용 간판/상호가 보이는 사진은 아니므로 카드 적합성은 사용자 검토 대상."
+    },
+    "reusedExisting": false,
+    "changes": "Curated Wikimedia Commons thumbnail; KOGL Type 1 attribution retained; visual user review pending."
+  },
+  {
+    "placeId": null,
+    "identityKey": "PH:마닐라:살세도 토요 마켓",
+    "placeName": "살세도 토요 마켓",
+    "aliases": [
+      "Salcedo Saturday Market"
+    ],
+    "countryCode": "PH",
+    "region": "마닐라",
+    "regionAliases": [
+      "Makati"
+    ],
+    "address": "Jaime C. Velasquez Park, Salcedo Village, Makati",
+    "latitude": 14.5617,
+    "longitude": 121.0225,
+    "imageUrl": "https://commons.wikimedia.org/wiki/Special:Redirect/file/Salcedo_Park_01.jpg?width=640",
+    "imageTitle": "Salcedo Park 01.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Salcedo_Park_01.jpg",
+    "attribution": "RioHondo",
+    "author": "RioHondo",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "credit": "verified-718",
+    "objectPosition": "50% 50%",
+    "imageWidth": 960,
+    "imageHeight": 720,
+    "verifiedOn": "2026-11-09",
+    "reviewBatch": "2026-11-09-batch-08",
+    "verification": {
+      "basis": "Wikimedia Commons image credited as RioHondo, CC BY-SA 4.0 and identified by What's On Manila as Salcedo Saturday Market photo; market venue independently confirmed as Jaime C. Velasquez Park, Salcedo Village, Makati.",
+      "articleUrl": "https://commons.wikimedia.org/wiki/File:Salcedo_Park_01.jpg",
+      "reviewNote": "시장 개최 장소인 Jaime C. Velasquez Park의 실제 사진. 노점이 빽빽한 장터 장면보다 공원 자체의 식별성이 중심이므로 카드에서 대표사진으로 자연스러운지 검토 필요."
+    },
+    "reusedExisting": false,
+    "changes": "Canonical Commons file redirect; CC BY-SA 4.0 credit retained; visual user review pending."
   }
 ]
