@@ -14545,16 +14545,16 @@
     "attribution": "Guilhem Vellut",
     "author": "Guilhem Vellut",
     "license": "CC BY 2.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
     "credit": "verified-166",
     "objectPosition": "50% 50%",
     "imageWidth": 960,
     "imageHeight": 720,
     "verifiedOn": "2026-11-09",
     "verification": {
-      "basis": "Exact Commons file title and category identify Koishikawa Korakuen Garden in Bunkyo, Tokyo; Commons category provides the official garden location and address; CC BY 2.0 confirmed on file page.",
+      "basis": "Exact Commons file description and category identify Koishikawa Korakuen Garden; Commons file page confirms Guilhem Vellut authorship and CC BY 2.0 license. Camera GPS not exposed in reviewed file metadata.",
       "articleUrl": "https://commons.wikimedia.org/wiki/File:Koishikawa_Korakuen_Garden_@_Tokyo_(9116438594).jpg",
-      "reviewNote": "Photograph depicts the garden's landscaped grounds, not an unrelated flower close-up; visual composition remains subject to user review."
+      "reviewNote": "Named garden photo, not a generic flower close-up; user visual review remains pending."
     },
     "reusedExisting": false,
     "changes": "Wikimedia Commons 960px thumbnail; CSS crop; visual user review pending."
