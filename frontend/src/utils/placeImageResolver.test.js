@@ -196,3 +196,15 @@ test("review additions for Busan Sky Capsule and Huntington gardens match identi
     expect(resolvePlaceImage({...raw,region:"not this city"})).toBeNull();
   }
 });
+test("named Jeju forest, tea museum and Camellia Hill photos remain location-specific", () => {
+  for (const name of ["카멜리아 힐","제주 오설록 티뮤지엄","비자림"]) {
+    const p=images.find(x=>x.placeName===name);
+    expect(p).toBeDefined();
+    expect(p.imageSource).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+    expect(p.placeId).toBeNull();
+    const raw={id:91111,name,region:p.region,address:p.address,
+      latitude:p.latitude,longitude:p.longitude};
+    expect(resolvePlaceImage(raw)).toBe(p);
+    expect(resolvePlaceImage({...raw,latitude:0})).toBeNull();
+  }
+});
