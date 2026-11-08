@@ -58,7 +58,17 @@ export function createPlaceImageResolver(records) {
 }
 
 export const resolvePlaceImage = createPlaceImageResolver(verifiedImages);
-export const placeImageUrl = image => image ? `${process.env.PUBLIC_URL || ""}${image.imageUrl}` : "";
+// Only the approved Wikimedia thumbnail host may be used for externally hosted
+// licensed photos. All other entries continue to use local /place-images paths.
+export const placeImageUrl = image => {
+  const src = image?.imageUrl;
+  if (typeof src !== "string") return "";
+  if (src.startsWith("https://")) {
+    return /^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/thumb\//.test(src) ? src : "";
+  }
+  return src.startsWith("/") && !src.startsWith("//")
+    ? `${process.env.PUBLIC_URL || ""}${src}` : "";
+};
 
 // Display enrichment only. Does not alter IDs, region, coordinates or API payloads.
 export function withPlaceImage(place) {

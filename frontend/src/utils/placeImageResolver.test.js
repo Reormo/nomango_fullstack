@@ -86,3 +86,29 @@ test("all published photos have provenance and resolve equally from catalog and 
     expect(enriched.latitude).toBe(original.latitude);
   }
 });
+
+test("approved first-batch photo additions preserve identity, credit and fixed-size remote Wikimedia URLs", () => {
+  const expected = ["코엑스 별마당도서관", "혼톰 케이블카", "월트 디즈니 콘서트홀", "코니아일랜드 루나파크"];
+  for (const name of expected) {
+    const photo = images.find(image => image.placeName === name);
+    expect(photo).toBeDefined();
+    expect(photo.placeId).toBeNull(); // Historical production IDs must not be guessed.
+    expect(photo.imageUrl).toMatch(/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/thumb\//);
+    expect(photo.imageUrl).toContain("/640px-");
+    expect(photo.imageSource).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+    expect(photo.licenseUrl).toMatch(/^https:\/\//);
+    const original = { id: 90000, name, region: photo.region, address: photo.address,
+      latitude: photo.latitude, longitude: photo.longitude };
+    expect(resolvePlaceImage(original)).toBe(photo);
+    expect(withPlaceImage(original).imageUrl).toBe(photo.imageUrl);
+    expect(resolvePlaceImage({ ...original, name: "전혀 다른 장소" })).toBeNull();
+  }
+});
+
+test("unverified photo URLs are not permitted as an external image source", () => {
+  const { placeImageUrl } = require("./placeImageResolver");
+  expect(placeImageUrl({ imageUrl: "https://example.com/elsewhere.jpg" })).toBe("");
+  expect(placeImageUrl({ imageUrl: "http://upload.wikimedia.org/elsewhere.jpg" })).toBe("");
+  expect(placeImageUrl({ imageUrl: "//example.com/elsewhere.jpg" })).toBe("");
+  expect(placeImageUrl({ imageUrl: "/place-images/verified.jpg" })).toBe("/place-images/verified.jpg");
+});
