@@ -158,3 +158,17 @@ test("curated third batch preserves matching for named locations without claimin
     expect(resolvePlaceImage({...place,region:"not this city"})).toBeNull();
   }
 });
+test("verified third-plus photo batch matches each destination and retains license proof", () => {
+  const names = ["서울역사박물관","서울공예박물관","이화벽화마을","하늘공원","포린 수도원","옹핑 빌리지","하이 아일랜드 저수지 동쪽 댐"];
+  for (const name of names) {
+    const item = images.find(x => x.placeName === name);
+    expect(item).toBeDefined();
+    expect(item.placeId).toBeNull();
+    expect(item.imageSource).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+    expect(item.licenseUrl).toMatch(/^https:\/\//);
+    const raw = {id:90000,name,region:item.region,address:item.address,
+      latitude:item.latitude,longitude:item.longitude};
+    expect(resolvePlaceImage(raw)).toBe(item);
+    expect(resolvePlaceImage({...raw,name:"다른 장소"})).toBeNull();
+  }
+});
