@@ -18923,5 +18923,45 @@
     },
     "reusedExisting": false,
     "changes": "Added exact Nalusuan Island hero photo credited to Benedictus via Pixabay Content License; source page and license linked."
+  },
+  {
+    "placeId": null,
+    "identityKey": "KR:서울:서울달",
+    "placeName": "서울달",
+    "aliases": [
+      "SEOULDAL",
+      "Seoul Dal",
+      "Seoul Moon"
+    ],
+    "countryCode": "KR",
+    "region": "서울",
+    "regionAliases": [
+      "서울특별시",
+      "Seoul",
+      "Yeouido"
+    ],
+    "address": "68 Yeouigongwon-ro, Yeongdeungpo-gu, Seoul",
+    "latitude": 37.5267,
+    "longitude": 126.9229,
+    "imageUrl": "https://archive.visitseoul.net/upload/encoding/image/2026/01//20190.jpg",
+    "imageTitle": "SEOULDAL",
+    "imageSource": "https://archive.visitseoul.net/en/contents/ARP00fku1",
+    "attribution": "Seoul Tourism Organization",
+    "author": "Seoul Tourism Organization",
+    "license": "KOGL Type 1",
+    "licenseUrl": "https://www.kogl.or.kr/info/licenseType1.do",
+    "credit": "verified-730",
+    "objectPosition": "50% 50%",
+    "imageWidth": 2304,
+    "imageHeight": 3072,
+    "verifiedOn": "2026-11-09",
+    "reviewBatch": "2026-11-09-batch-19",
+    "verification": {
+      "basis": "Seoul Tourism Archive archive record ARP00fku1 names the photo SEOULDAL, tags Yeouido and Yeongdeungpo, gives 2304×3072 resolution, and explicitly marks KOGL Type 1. The image itself visibly shows the SEOULDAL helium balloon over Yeouido at night. Seoul Tourism Archive copyright policy states Type 1 permits commercial/non-commercial use and derivative works with source indication.",
+      "articleUrl": "https://archive.visitseoul.net/en/contents/ARP00fku1",
+      "reviewNote": "서울달 자체가 선명하게 보이는 여의도 야간 사진. 서울관광재단 아카이브 기록 ARP00fku1, 공공누리 제1유형. 저작자 개별 표기는 페이지에 없어 기관명을 출처/표시자로 사용."
+    },
+    "reusedExisting": false,
+    "changes": "Added exact SEOULDAL night photo from Seoul Tourism Archive under KOGL Type 1."
   }
 ]

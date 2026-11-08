@@ -853,3 +853,11 @@
 - 세부 `날루수안섬`에 Tourist Booklet의 해당 섬 전용 대표 사진을 추가했다. 페이지의 이미지 대체 설명은 날루수안섬의 오버워터 숙소와 스노클러를 명시하고, 이미지 크레딧은 Benedictus / Pixabay, Pixabay Content License로 표시되어 있다. 원본 호스팅 URL과 페이지 출처 및 라이선스 요약을 credits에 기록했다.
 - 장소 페이지는 날루수안섬을 Gilutongan, Cordova, Cebu의 리조트 섬 및 해양보호구역으로 설명한다. 사진은 섬 시설과 해역을 직접 보여주는 대표 이미지이며 시각 검토는 갤러리에서 진행한다.
 - 매핑 536개. 최신 SQL 이름/별칭 기준 잔여는 다음 전수 대조에서 재계산한다. Jest/빌드/실제 HTTP/브라우저 검증 NOT_RUN. 운영/배포 저장소·EC2·DB 미변경.
+
+
+
+## 2026-11-09 — 장소 사진 보완 추가 진행 (batch 19)
+
+- 서울 `서울달`에 서울관광재단 Seoul Tourism Archive의 공식 사진 `SEOULDAL`을 추가했다. 아카이브 ID `ARP00fku1`, 2304×3072, Yeouido/Yeongdeungpo 태그, KOGL Type 1을 확인했다. 이미지에는 여의도 야간의 서울달 기구가 직접 보인다.
+- 저작자 개별 표기는 아카이브 상세 페이지에 없어 기관명 Seoul Tourism Organization을 출처/표시자로 기록했다. 서울관광재단 저작권 정책상 KOGL Type 1은 출처 표시 조건으로 상업·비상업 이용 및 변경이 가능하다. 원본 URL, 아카이브 기록 및 라이선스 링크를 credits에 추가했다.
+- 매핑 537개. SQL 600개 이름/별칭 기준 미연결 수는 전수 재계산 필요. Jest/빌드/HTTP/브라우저 검증 NOT_RUN. 운영/배포 저장소·EC2·DB 미변경.
