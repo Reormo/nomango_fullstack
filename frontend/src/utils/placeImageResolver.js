@@ -58,13 +58,16 @@ export function createPlaceImageResolver(records) {
 }
 
 export const resolvePlaceImage = createPlaceImageResolver(verifiedImages);
-// Only the approved Wikimedia thumbnail host may be used for externally hosted
-// licensed photos. All other entries continue to use local /place-images paths.
+// Only curated external photo hosts may be used for licensed photos.
+// Wikimedia thumbs remain the default; one Seoul Metropolitan Government media
+// path is permitted for official city photos with explicit reuse terms.
 export const placeImageUrl = image => {
   const src = image?.imageUrl;
   if (typeof src !== "string") return "";
   if (src.startsWith("https://")) {
-    return /^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/thumb\//.test(src) ? src : "";
+    if (/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/thumb\//.test(src)) return src;
+    if (/^https:\/\/mediahub\.seoul\.go\.kr\/uploads\/mediahub\/\d{4}\/\d{2}\/[A-Za-z0-9._-]+\.(?:jpe?g|png|webp)$/i.test(src)) return src;
+    return "";
   }
   return src.startsWith("/") && !src.startsWith("//")
     ? `${process.env.PUBLIC_URL || ""}${src}` : "";
