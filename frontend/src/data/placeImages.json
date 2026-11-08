@@ -19040,5 +19040,44 @@
     },
     "reusedExisting": false,
     "changes": "Added exact KTO open-data venue photo under KOGL Type 3; source image must remain unmodified."
+  },
+  {
+    "placeId": null,
+    "identityKey": "KR:경주:경주 풍력발전단지",
+    "placeName": "경주 풍력발전단지",
+    "aliases": [
+      "Gyeongju Wind Farm",
+      "Gyeongju Wind Power Farm",
+      "Wind Hill"
+    ],
+    "countryCode": "KR",
+    "region": "경주",
+    "regionAliases": [
+      "경상북도 경주시",
+      "Gyeongju"
+    ],
+    "address": "경상북도 경주시 문무대왕면동악길 4-10",
+    "latitude": 35.8078,
+    "longitude": 129.3789,
+    "imageUrl": "https://www.gyeongju.go.kr/upload/content/thumb/gyimage/5%EC%9E%A5%EB%A0%A4-%ED%92%8D%EB%A0%A5%EB%B0%9C%EC%A0%84%EC%86%8C%EC%9D%98%EC%9A%B4%ED%95%B4_%EC%B5%9C%EC%9D%BC%EC%9B%90_.JPG",
+    "imageTitle": "풍력발전소의 운해",
+    "imageSource": "https://www.gyeongju.go.kr/gyeongjuimage/page.do?cmd=2&con_uid=5242&mnu_uid=2432&pageNo=2",
+    "attribution": "최일원 / 경주시 관광자원 영상이미지",
+    "author": "최일원",
+    "license": "Gyeongju City image portal: educational/public-interest and personal use only",
+    "licenseUrl": "https://gyeongju.go.kr/gyeongjuimage/page.do?mnu_uid=2409",
+    "credit": "verified-733",
+    "objectPosition": "50% 50%",
+    "imageWidth": 1000,
+    "imageHeight": 667,
+    "verifiedOn": "2026-11-09",
+    "reviewBatch": "2026-11-09-batch-21",
+    "verification": {
+      "basis": "Gyeongju City's official tourism image portal item 5242 names the photograph '풍력발전소의 운해' (Wind Farm Cloud Sea), identifies photographer Choi Ilwon, and supplies a thumbnail. The portal's reuse policy permits free personal and public-interest/educational uses with source credit and prohibits transfer to third parties. Gyeongju's official tourism guide identifies the Gyeongju Wind Farm/Wind Hill at Jomhangsan as the city's seven-turbine wind farm. This is used only as a remotely hosted educational-project reference; no file redistribution, alteration or commercial use.",
+      "articleUrl": "https://www.gyeongju.go.kr/tour/page.do?mnu_uid=4862",
+      "reviewNote": "경주시 공식 관광자원 이미지 포털의 '풍력발전소의 운해' 사진. 경주 풍력발전단지의 풍력 터빈이 보이지만 촬영 장소 좌표는 사진 상세 페이지에 별도 기재되지 않음. 포털의 개인·공익·교육 목적 사용 조건으로만 사용하며, 상업 이용/제3자 재배포 금지."
+    },
+    "reusedExisting": false,
+    "changes": "Added Gyeongju City tourism image-portal wind-farm photograph for non-commercial educational/public-interest display only; no redistribution or image modification."
   }
 ]
