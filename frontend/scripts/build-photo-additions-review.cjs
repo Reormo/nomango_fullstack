@@ -1,6 +1,6 @@
 // Local-only gallery; does not alter any published asset or database.
 const fs=require('fs'),path=require('path'),root=path.resolve(__dirname,'..');
-const batch=process.env.PHOTO_REVIEW_BATCH||'2026-11-09-batch-05';
+const batch=process.env.PHOTO_REVIEW_BATCH||'2026-11-09-batch-06';
 const photos=JSON.parse(fs.readFileSync(path.join(root,'src/data/placeImages.json'),'utf8'))
  .filter(p=>p.reviewBatch===batch||(!p.reviewBatch&&p.verifiedOn===batch)).map(p=>({id:p.identityKey,city:p.region,name:p.placeName,img:p.imageUrl,
  source:p.imageSource,author:p.author,license:p.license,licenseUrl:p.licenseUrl,note:p.verification?.reviewNote||'',imageTitle:p.imageTitle}));
