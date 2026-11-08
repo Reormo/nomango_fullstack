@@ -18580,5 +18580,42 @@
     },
     "reusedExisting": false,
     "changes": "Added one exact parent-facility photo candidate for the night safari program; Commons attribution and license recorded."
+  },
+  {
+    "placeId": null,
+    "identityKey": "TH:치앙마이:정글 플라이트",
+    "placeName": "정글 플라이트",
+    "aliases": [
+      "Flight of the Gibbon Chiang Mai",
+      "Flight of the Gibbon"
+    ],
+    "countryCode": "TH",
+    "region": "치앙마이",
+    "regionAliases": [
+      "Chiang Mai"
+    ],
+    "address": "Doi Saket District, Chiang Mai",
+    "latitude": 18.9885,
+    "longitude": 99.2731,
+    "imageUrl": "https://commons.wikimedia.org/wiki/Special:Redirect/file/Flight_of_the_Gibbon_Chiang_Mai.jpg?width=640",
+    "imageTitle": "Flight of the Gibbon Chiang Mai.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Flight_of_the_Gibbon_Chiang_Mai.jpg",
+    "attribution": "ann p",
+    "author": "ann p",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "credit": "verified-720",
+    "objectPosition": "50% 50%",
+    "imageWidth": 1200,
+    "imageHeight": 1800,
+    "verifiedOn": "2026-11-09",
+    "reviewBatch": "2026-11-09-batch-10",
+    "verification": {
+      "basis": "Commons file description explicitly identifies a Flight of the Gibbon zip line near Chiang Mai, Thailand; Commons file page records author ann p and CC BY 2.0. This is the named zipline operator, not a generic canopy activity.",
+      "articleUrl": "https://commons.wikimedia.org/wiki/File:Flight_of_the_Gibbon_Chiang_Mai.jpg",
+      "reviewNote": "실제 Flight of the Gibbon 집라인 체험 사진. 세부 코스·출발 지점의 SQL 좌표와 촬영 지점이 동일하다고 확인된 것은 아니므로, 치앙마이 지점 대표사진으로 최종 검토 필요."
+    },
+    "reusedExisting": false,
+    "changes": "Added exact operator-branded zipline activity photo from Wikimedia Commons with attribution and license."
   }
 ]
