@@ -143,3 +143,18 @@ test("second verified photo batch has exact SQL identity and source/licence meta
     expect(resolvePlaceImage({ ...raw, region: "전혀 다른 도시" })).toBeNull();
   }
 });
+
+test("curated third batch preserves matching for named locations without claiming backend IDs", () => {
+  const expected = ["야나카 긴자", "아얄라 박물관", "오슬롭 고래상어 와칭", "타이쿤"];
+  for (const name of expected) {
+    const image = images.find(p => p.placeName === name);
+    expect(image).toBeDefined();
+    expect(image.placeId).toBeNull();
+    expect(image.imageSource).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+    expect(image.imageUrl).toMatch(/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/thumb\//);
+    const place = {id:123456,name:image.placeName,region:image.region,
+      address:image.address,latitude:image.latitude,longitude:image.longitude};
+    expect(resolvePlaceImage(place)).toBe(image);
+    expect(resolvePlaceImage({...place,region:"not this city"})).toBeNull();
+  }
+});
