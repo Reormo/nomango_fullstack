@@ -19118,5 +19118,44 @@
     },
     "reusedExisting": false,
     "changes": "Added exact KTO TourAPI venue photo under KOGL Type 3; original must remain unmodified."
+  },
+  {
+    "placeId": null,
+    "identityKey": "VN:푸꾸옥:선셋 사나토 비치 클럽",
+    "placeName": "선셋 사나토 비치 클럽",
+    "aliases": [
+      "Sunset Sanato Beach Club",
+      "Sunset Sanato"
+    ],
+    "countryCode": "VN",
+    "region": "푸꾸옥",
+    "regionAliases": [
+      "Phu Quoc",
+      "Duong To",
+      "Bai Truong"
+    ],
+    "address": "Duong To, Phu Quoc",
+    "latitude": 10.1415,
+    "longitude": 103.978,
+    "imageUrl": "https://img.ccnull.de/1015000/preview/1016344_cfa55431f094745e6d8117f3a10a466f.jpg",
+    "imageTitle": "Kayak and paddles on the beach at Sunset Sanato Beach Club",
+    "imageSource": "https://ccnull.de/foto/kajak-und-paddel-am-strand-vom-sunset-sanato-beach-club-mit-strandliegen-und-sonnenschirmen-im-hintergrund/1016344",
+    "attribution": "Marco Verch",
+    "author": "Marco Verch",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "credit": "verified-735",
+    "objectPosition": "50% 50%",
+    "imageWidth": 1280,
+    "imageHeight": 853,
+    "verifiedOn": "2026-11-09",
+    "reviewBatch": "2026-11-09-batch-23",
+    "verification": {
+      "basis": "ccnull.de photo record 1016344 explicitly names Sunset Sanato Beach Club in the title and keywords, photographer Marco Verch, CC BY 2.0, 6000×4000 original, captured 22 Dec 2020. The page provides the visible required credit format and states commercial reuse is permitted with attribution. Preview image is hosted on img.ccnull.de.",
+      "articleUrl": "https://ccnull.de/foto/kajak-und-paddel-am-strand-vom-sunset-sanato-beach-club-mit-strandliegen-und-sonnenschirmen-im-hintergrund/1016344",
+      "reviewNote": "선셋 사나토 비치 클럽 해변의 카약·패들, 선베드와 파라솔을 담은 실제 장소 사진. CC BY 2.0, Marco Verch 저작자 표기 및 ccnull.de 출처 링크 필요."
+    },
+    "reusedExisting": false,
+    "changes": "Added exact Sunset Sanato Beach Club photograph from ccnull.de under CC BY 2.0."
   }
 ]

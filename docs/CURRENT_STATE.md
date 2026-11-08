@@ -887,3 +887,11 @@
 - 제주 `산방산 탄산온천`에 Korea Tourism Organization TourAPI의 실제 시설 사진을 추가했다. ClubKorea 기록은 장소명과 주소(192 Sagyebuk-ro 41beon-gil, Andeok-myeon, Seogwipo-si, Jeju-do), 사진 출처 Korea Tourism Organization, KOGL Type 3을 명시하고 KTO CDN 원본 `/cms/resource/24/3569424_image2_1.jpg`로 연결한다. VISITKOREA 공식 장소 정보도 동일 주소를 확인한다.
 - KOGL Type 3이므로 원본 이미지는 크롭·편집·변환하지 않고 비율을 유지해 표시한다. credits에 출처와 라이선스를 함께 기록했다.
 - 매핑 541개. 전체 SQL 이름/별칭 기준 미연결은 다음 전수 재계산에서 확인한다. Jest/빌드/HTTP/브라우저 검증 NOT_RUN. 운영/배포 저장소·EC2·DB 미변경.
+
+
+
+## 2026-11-09 — 장소 사진 보완 추가 진행 (batch 23)
+
+- 푸꾸옥 `선셋 사나토 비치 클럽`에 ccnull.de 사진 ID 1016344를 추가했다. 사진 제목/키워드가 Sunset Sanato Beach Club을 직접 명시하고, 촬영자 Marco Verch, CC BY 2.0, 6000×4000 원본, 촬영일 2020-12-22를 기록한다. 카약·패들과 선베드/파라솔이 있는 실제 해변 사진이다.
+- ccnull.de가 제공하는 필수 표시 형식에 맞춰 저작자 Marco Verch 및 ccnull.de 출처 링크를 기록하고, 원본 라이선스 CC BY 2.0 링크를 함께 등록했다.
+- 매핑 542개. SQL 600개 이름/별칭 기준 미연결은 다음 전수 재계산에서 확인한다. Jest/빌드/HTTP/브라우저 검증 NOT_RUN. 운영/배포 저장소·EC2·DB 미변경.
