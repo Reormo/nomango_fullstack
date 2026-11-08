@@ -19157,5 +19157,43 @@
     },
     "reusedExisting": false,
     "changes": "Added exact Sunset Sanato Beach Club photograph from ccnull.de under CC BY 2.0."
+  },
+  {
+    "placeId": null,
+    "identityKey": "KR:경주:힐튼 경주",
+    "placeName": "힐튼 경주",
+    "aliases": [
+      "Hilton Gyeongju",
+      "Gyeongju Hilton"
+    ],
+    "countryCode": "KR",
+    "region": "경주",
+    "regionAliases": [
+      "경상북도 경주시",
+      "Gyeongju"
+    ],
+    "address": "경상북도 경주시 보문로 484-7",
+    "latitude": 35.8436,
+    "longitude": 129.2831,
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Gyeongju_Hilton_%EA%B2%BD%EC%A3%BC%ED%9E%90%ED%8A%BC%ED%98%B8%ED%85%94_%285281871885%29.jpg/600px-Gyeongju_Hilton_%EA%B2%BD%EC%A3%BC%ED%9E%90%ED%8A%BC%ED%98%B8%ED%85%94_%285281871885%29.jpg",
+    "imageTitle": "Gyeongju Hilton 경주힐튼호텔 (5281871885).jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Gyeongju_Hilton_%EA%B2%BD%EC%A3%BC%ED%9E%90%ED%8A%BC%ED%98%B8%ED%85%94_(5281871885).jpg",
+    "attribution": "InSapphoWeTrust",
+    "author": "InSapphoWeTrust",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "credit": "verified-736",
+    "objectPosition": "50% 50%",
+    "imageWidth": 600,
+    "imageHeight": 800,
+    "verifiedOn": "2026-11-09",
+    "reviewBatch": "2026-11-09-batch-24",
+    "verification": {
+      "basis": "Wikimedia Commons file page explicitly names Gyeongju Hilton, describes the hotel at Bomun Lake, gives camera GPS 35.840986,129.284963 (approximately 0.33 km from SQL coordinates), author InSapphoWeTrust, original Flickr source and CC BY-SA 2.0. Commons categories include Hotels in Gyeongju and Hilton hotels in South Korea.",
+      "articleUrl": "https://commons.wikimedia.org/wiki/File:Gyeongju_Hilton_%EA%B2%BD%EC%A3%BC%ED%9E%90%ED%8A%BC%ED%98%B8%ED%85%94_(5281871885).jpg",
+      "reviewNote": "경주 보문호 인근 힐튼 경주 호텔의 실제 외관/객실동 사진. 촬영 GPS가 SQL 좌표에서 약 0.33km 떨어져 있으며 CC BY-SA 2.0."
+    },
+    "reusedExisting": false,
+    "changes": "Added exact geotagged Hilton Gyeongju photo from Wikimedia Commons under CC BY-SA 2.0."
   }
 ]

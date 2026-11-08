@@ -895,3 +895,11 @@
 - 푸꾸옥 `선셋 사나토 비치 클럽`에 ccnull.de 사진 ID 1016344를 추가했다. 사진 제목/키워드가 Sunset Sanato Beach Club을 직접 명시하고, 촬영자 Marco Verch, CC BY 2.0, 6000×4000 원본, 촬영일 2020-12-22를 기록한다. 카약·패들과 선베드/파라솔이 있는 실제 해변 사진이다.
 - ccnull.de가 제공하는 필수 표시 형식에 맞춰 저작자 Marco Verch 및 ccnull.de 출처 링크를 기록하고, 원본 라이선스 CC BY 2.0 링크를 함께 등록했다.
 - 매핑 542개. SQL 600개 이름/별칭 기준 미연결은 다음 전수 재계산에서 확인한다. Jest/빌드/HTTP/브라우저 검증 NOT_RUN. 운영/배포 저장소·EC2·DB 미변경.
+
+
+
+## 2026-11-09 — 장소 사진 보완 추가 진행 (batch 24)
+
+- 경주 `힐튼 경주`에 Wikimedia Commons의 `Gyeongju Hilton 경주힐튼호텔 (5281871885).jpg`를 추가했다. Commons 설명이 보문호 인근 Hilton 호텔임을 명시하고, 촬영 GPS 35.840986,129.284963은 SQL 좌표와 약 0.33km 차이다. 저작자 InSapphoWeTrust, 원본 Flickr 파일, CC BY-SA 2.0을 확인했다.
+- 사진 출처와 저작자, CC BY-SA 2.0 라이선스를 credits에 기록했다.
+- 매핑 544개. SQL 600개 이름/별칭 기준 남은 수는 다음 전수 재계산에서 확인한다. Jest/빌드/HTTP/브라우저 검증 NOT_RUN. 운영/배포 저장소·EC2·DB 미변경.
