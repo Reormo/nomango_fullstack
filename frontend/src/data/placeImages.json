@@ -18883,5 +18883,45 @@
     },
     "reusedExisting": false,
     "changes": "Added geotagged Nagai Botanical Garden pond photo from the exact teamLab venue grounds; CC BY-SA 4.0."
+  },
+  {
+    "placeId": null,
+    "identityKey": "PH:세부:날루수안섬",
+    "placeName": "날루수안섬",
+    "aliases": [
+      "Nalusuan Island",
+      "Nalusuan Island Resort",
+      "Nalusuan Marine Sanctuary"
+    ],
+    "countryCode": "PH",
+    "region": "세부",
+    "regionAliases": [
+      "Cebu",
+      "Cordova",
+      "Gilutongan"
+    ],
+    "address": "Olango Reef, Lapu-Lapu City",
+    "latitude": 10.1834,
+    "longitude": 123.9994,
+    "imageUrl": "https://touristbooklet.com/wp-content/uploads/2026/10/nalusuan-island.jpg",
+    "imageTitle": "An overwater hut and snorkellers over clear blue water at Nalusuan Island, Cebu",
+    "imageSource": "https://touristbooklet.com/destinations/nalusuan-island/",
+    "attribution": "Benedictus / Pixabay",
+    "author": "Benedictus",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "credit": "verified-729",
+    "objectPosition": "50% 50%",
+    "imageWidth": 1000,
+    "imageHeight": 667,
+    "verifiedOn": "2026-11-09",
+    "reviewBatch": "2026-11-09-batch-18",
+    "verification": {
+      "basis": "Tourist Booklet page explicitly identifies its hero image as an overwater hut and snorkellers at Nalusuan Island, Cebu; page credits the relevant image to Benedictus via Pixabay and states Pixabay Content License. Page text confirms the island resort and marine sanctuary location at Gilutongan, Cordova, Cebu. Image is served from the guide page's own media library.",
+      "articleUrl": "https://touristbooklet.com/destinations/nalusuan-island/",
+      "reviewNote": "날루수안섬의 실제 오버워터 숙소와 스노클링 구역을 보여주는 사진. Tourist Booklet 페이지에서 해당 이미지 저작자를 Benedictus(Pixabay), 라이선스를 Pixabay Content License로 명시. 이미지 원본은 Tourist Booklet의 호스팅 URL을 사용."
+    },
+    "reusedExisting": false,
+    "changes": "Added exact Nalusuan Island hero photo credited to Benedictus via Pixabay Content License; source page and license linked."
   }
 ]
