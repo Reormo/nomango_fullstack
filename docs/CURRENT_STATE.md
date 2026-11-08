@@ -813,3 +813,11 @@
 - 푸꾸옥 `촌촌 카페`: Wikimedia Commons의 `Chuon Chuon Bistro & Bar, Phu Quoc.jpg`를 추가했다. 파일의 영문·베트남어 캡션이 장소를 직접 명시하고 저작자 Tuong Lam Photos, CC BY-SA 4.0을 확인했다.
 - `placeImages.json` 및 `credits.html` 동시 갱신. 신규 사진은 batch 13이며 전체 신규 사진 갤러리 생성기 필터에 포함된다.
 - 총 매핑 531개. SQL 이름/별칭 기반의 남은 매핑은 최신 SQL을 다시 파싱해 검증해야 한다. Jest/빌드/실제 브라우저 로딩은 NOT_RUN. 운영/배포 저장소·EC2·DB 미변경.
+
+
+
+## 2026-11-09 — 장소 사진 보완 추가 진행 (batch 14)
+
+- 오사카 `칸데오 호텔 오사카 난바`의 실제 외관 사진 `Candeo Hotels Osaka Namba.JPG`를 Wikimedia Commons에서 확인해 추가했다. 파일 설명은 영문/일문으로 해당 호텔을 직접 명시하고, 저작자 Abasaa가 Public domain으로 공개했으며 원본 크기는 1920×2560이다.
+- `placeImages.json`과 `frontend/public/place-images/credits.html`에 같은 출처/저작권 정보를 등록했다. 신규 검토 batch는 `2026-11-09-batch-14`.
+- 매핑 항목 수는 532개. SQL 600개 중 68개가 남아 있으며, 이 수는 다음 검증에서 이름/별칭 기준으로 재산정한다. Jest/빌드/이미지 HTTP 및 브라우저 로딩은 NOT_RUN. 운영/배포 저장소·EC2·DB 미변경.

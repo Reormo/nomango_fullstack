@@ -18730,5 +18730,42 @@
       "reviewNote": "촌촌 카페(Chuon Chuon Bistro & Bar)에서 촬영된 실제 매장 전경 사진."
     },
     "changes": "Exact venue photo from Wikimedia Commons with CC BY-SA 4.0 attribution."
+  },
+  {
+    "placeId": null,
+    "identityKey": "JP:오사카:칸데오 호텔 오사카 난바",
+    "placeName": "칸데오 호텔 오사카 난바",
+    "aliases": [
+      "Candeo Hotels Osaka Namba",
+      "カンデオホテルズ大阪なんば"
+    ],
+    "countryCode": "JP",
+    "region": "오사카",
+    "regionAliases": [
+      "Osaka"
+    ],
+    "address": "2 Chome-2-5 Higashishinsaibashi, Chuo Ward, Osaka",
+    "latitude": 34.6706,
+    "longitude": 135.5053,
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0c/Candeo_Hotels_Osaka_Namba.JPG/960px-Candeo_Hotels_Osaka_Namba.JPG",
+    "imageTitle": "Candeo Hotels Osaka Namba.JPG",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Candeo_Hotels_Osaka_Namba.JPG",
+    "attribution": "Abasaa",
+    "author": "Abasaa",
+    "license": "Public domain",
+    "licenseUrl": "https://commons.wikimedia.org/wiki/File:Candeo_Hotels_Osaka_Namba.JPG",
+    "credit": "verified-725",
+    "objectPosition": "50% 50%",
+    "imageWidth": 960,
+    "imageHeight": 1280,
+    "verifiedOn": "2026-11-09",
+    "reviewBatch": "2026-11-09-batch-14",
+    "verification": {
+      "basis": "Wikimedia Commons file caption identifies Candeo Hotels Osaka Namba in English and Japanese; author Abasaa; uploader explicitly released the photograph into the public domain. File dimensions 1920×2560.",
+      "articleUrl": "https://commons.wikimedia.org/wiki/File:Candeo_Hotels_Osaka_Namba.JPG",
+      "reviewNote": "칸데오 호텔 오사카 난바의 실제 외관 사진. Commons 원본은 2018-03-31 촬영, Abasaa가 Public domain으로 공개."
+    },
+    "reusedExisting": false,
+    "changes": "Added exact hotel exterior photo from Wikimedia Commons; public domain."
   }
 ]
