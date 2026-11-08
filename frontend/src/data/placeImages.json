@@ -14936,7 +14936,9 @@
     "placeId": null,
     "identityKey": "PH:마닐라:스타 시티",
     "placeName": "스타 시티",
-    "aliases": [],
+    "aliases": [
+      "스타 디스트릭트 (파사이)"
+    ],
     "countryCode": "PH",
     "region": "마닐라",
     "regionAliases": [],
@@ -14959,7 +14961,7 @@
     "verification": {
       "basis": "Exact Star City amusement park caption/category; author dedicated work under CC0 1.0.",
       "articleUrl": "https://commons.wikimedia.org/wiki/File:Star_City_at_night1jwilz.jpg",
-      "reviewNote": "Star City amusement park in Metro Manila at night; photo from 2024."
+      "reviewNote": "Star City amusement park in Metro Manila at night; photo from 2024. SQL 장소명 '스타 디스트릭트 (파사이)'는 실제 시설명 Star City와 다르지만 주소/좌표가 Pasay CCP Complex 내 시설과 연결되어 기존 사진을 alias로 연결함."
     },
     "reusedExisting": false,
     "changes": "Verified source restored with corrected Wikimedia thumbnail path; user visual review pending."
