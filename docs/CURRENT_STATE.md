@@ -804,3 +804,12 @@
 - 신규 사진 검토 HTML 생성기를 특정 batch-06에 한정하지 않고 `verifiedOn === '2026-11-09'`인 신규/교체 사진 전체를 포함하도록 수정했다. 기존 2026-10-14 사진 333개는 계속 제외한다.
 - placeImages 항목 수는 529개 유지(별칭으로 SQL 1곳 추가 연결). 정적 이름/별칭 매칭 시 잔여 미매핑은 기존 71개에서 70개로 감소한다. SQL 파서가 598행만 인식했으므로 최종 600개 정확한 전수 집계는 별도 검증이 필요하다.
 - Jest, 빌드, 외부 이미지 HTTP/브라우저 로딩은 NOT_RUN. 운영/배포 저장소·EC2·DB 미변경.
+
+
+
+## 2026-11-09 — 장소 사진 보완 추가 진행 (batch 13)
+
+- 푸꾸옥 `스타피쉬 비치`: Wikimedia Commons의 `Starfishes on the Starfish Beach, Phu Quoc, Vietnam.jpg`를 추가했다. 파일 캡션/설명과 저작자 Alexey Komarov, CC BY-SA 4.0을 확인했다. 단, 내장 촬영 GPS가 SQL 좌표와 약 6km 차이 나므로 좌표 불일치를 노트에 명시하고 DB 값은 변경하지 않았다.
+- 푸꾸옥 `촌촌 카페`: Wikimedia Commons의 `Chuon Chuon Bistro & Bar, Phu Quoc.jpg`를 추가했다. 파일의 영문·베트남어 캡션이 장소를 직접 명시하고 저작자 Tuong Lam Photos, CC BY-SA 4.0을 확인했다.
+- `placeImages.json` 및 `credits.html` 동시 갱신. 신규 사진은 batch 13이며 전체 신규 사진 갤러리 생성기 필터에 포함된다.
+- 총 매핑 531개. SQL 이름/별칭 기반의 남은 매핑은 최신 SQL을 다시 파싱해 검증해야 한다. Jest/빌드/실제 브라우저 로딩은 NOT_RUN. 운영/배포 저장소·EC2·DB 미변경.

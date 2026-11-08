@@ -18655,5 +18655,80 @@
     },
     "reusedExisting": false,
     "changes": "Added after exact venue caption and CC BY-SA 4.0 license review; final visual suitability review pending."
+  },
+  {
+    "placeId": null,
+    "aliases": [
+      "Starfish Beach",
+      "Rach Vem Starfish Beach"
+    ],
+    "regionAliases": [
+      "Phu Quoc",
+      "Ganh Dau"
+    ],
+    "objectPosition": "50% 50%",
+    "imageWidth": 960,
+    "imageHeight": 640,
+    "verifiedOn": "2026-11-09",
+    "reviewBatch": "2026-11-09-batch-13",
+    "reusedExisting": false,
+    "identityKey": "VN:푸꾸옥:스타피쉬 비치",
+    "placeName": "스타피쉬 비치",
+    "countryCode": "VN",
+    "region": "푸꾸옥",
+    "address": "Ganh Dau, Phu Quoc",
+    "latitude": 10.354,
+    "longitude": 103.8855,
+    "imageUrl": "https://commons.wikimedia.org/wiki/Special:Redirect/file/Starfishes_on_the_Starfish_Beach%2C_Phu_Quoc%2C_Vietnam.jpg?width=960",
+    "imageTitle": "Starfishes on the Starfish Beach, Phu Quoc, Vietnam.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Starfishes_on_the_Starfish_Beach,_Phu_Quoc,_Vietnam.jpg",
+    "attribution": "Alexey Komarov",
+    "author": "Alexey Komarov",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "credit": "verified-723",
+    "verification": {
+      "basis": "Commons file title/description explicitly identify Starfish Beach, Phu Quoc, Vietnam; the file page records author Alexey Komarov and CC BY-SA 4.0. Embedded camera GPS is 10.373037, 103.937232, approximately 6 km from the current SQL coordinate, so the SQL coordinate discrepancy is flagged and not silently changed.",
+      "articleUrl": "https://commons.wikimedia.org/wiki/File:Starfishes_on_the_Starfish_Beach,_Phu_Quoc,_Vietnam.jpg",
+      "reviewNote": "불가사리가 있는 스타피쉬 비치의 실제 사진. 파일의 촬영 GPS(10.373037,103.937232)가 SQL 좌표(10.354,103.8855)와 약 6km 차이 난다. 사진의 장소 캡션은 명확하나 DB 좌표는 별도 검증 필요."
+    },
+    "changes": "Exact named beach photo with CC BY-SA 4.0 attribution; SQL coordinate mismatch flagged for review."
+  },
+  {
+    "placeId": null,
+    "aliases": [
+      "Chuon Chuon Bistro & Bar",
+      "Chuồn Chuồn Bistro & Bar"
+    ],
+    "regionAliases": [
+      "Phu Quoc"
+    ],
+    "objectPosition": "50% 50%",
+    "imageWidth": 960,
+    "imageHeight": 640,
+    "verifiedOn": "2026-11-09",
+    "reviewBatch": "2026-11-09-batch-13",
+    "reusedExisting": false,
+    "identityKey": "VN:푸꾸옥:촌촌 카페",
+    "placeName": "촌촌 카페",
+    "countryCode": "VN",
+    "region": "푸꾸옥",
+    "address": "Duong Dong, Phu Quoc",
+    "latitude": 10.223,
+    "longitude": 103.966,
+    "imageUrl": "https://commons.wikimedia.org/wiki/Special:Redirect/file/Chuon_Chuon_Bistro_%26_Bar%2C_Phu_Quoc.jpg?width=960",
+    "imageTitle": "Chuon Chuon Bistro & Bar, Phu Quoc.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Chuon_Chuon_Bistro_%26_Bar,_Phu_Quoc.jpg",
+    "attribution": "Tuong Lam Photos",
+    "author": "Tuong Lam Photos",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "credit": "verified-724",
+    "verification": {
+      "basis": "Commons caption explicitly names Chuon Chuon Bistro & Bar, Phu Quoc in English and Vietnamese; file page records photographer Tuong Lam Photos and CC BY-SA 4.0.",
+      "articleUrl": "https://commons.wikimedia.org/wiki/File:Chuon_Chuon_Bistro_%26_Bar,_Phu_Quoc.jpg",
+      "reviewNote": "촌촌 카페(Chuon Chuon Bistro & Bar)에서 촬영된 실제 매장 전경 사진."
+    },
+    "changes": "Exact venue photo from Wikimedia Commons with CC BY-SA 4.0 attribution."
   }
 ]
