@@ -249,3 +249,17 @@ test("recent Tokyo architecture and shopping photos match verified exact place i
     expect(resolvePlaceImage({...p,name:"wrong"})).toBeNull();
   }
 });
+
+test("Hong Kong site photos are identity-specific and use licensed source pages", () => {
+  const names=["홍콩 역사박물관","홍콩 미술관","금붕어 시장","플라워 마켓","스탠리 메인 스트리트","빅웨이브베이"];
+  for(const name of names) {
+    const ph=images.find(x=>x.placeName===name);
+    expect(ph).toBeDefined();
+    expect(ph.placeId).toBeNull();
+    expect(ph.author).toBeTruthy();
+    expect(ph.imageSource).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+    const raw={id:91234,name,region:ph.region,address:ph.address,latitude:ph.latitude,longitude:ph.longitude};
+    expect(resolvePlaceImage(raw)).toBe(ph);
+    expect(resolvePlaceImage({...raw,region:"서울"})).toBeNull();
+  }
+});
