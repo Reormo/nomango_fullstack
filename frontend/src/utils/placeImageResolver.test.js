@@ -125,3 +125,21 @@ test("verified Commons image has a constrained single fallback without arbitrary
   expect(alternatePlaceImageUrl({ imageUrl: "https://example.org/fake.jpg",
     imageSource: photo.imageSource })).toBe("");
 });
+
+test("second verified photo batch has exact SQL identity and source/licence metadata", () => {
+  const expected = ["우도","미케 비치","코끼리 자연 공원","침사추이 프롬나드","나카노시마 공원","요요기 공원","선유도공원","오륙도 스카이워크","청계천","쓰키지 장외시장","섭지코지","흰여울문화마을","센트럴 워터프런트 프롬나드","하이반 고개","오모이데 요코초","남포동 BIFF 광장","에식스 마켓","꼰 시장","핑크 성당","푸꾸옥 야시장","부평 깡통시장"];
+  for (const name of expected) {
+    const image = images.find(x => x.placeName === name);
+    expect(image).toBeDefined();
+    expect(image.placeId).toBeNull();
+    expect(image.verifiedOn).toBe("2026-11-09");
+    expect(image.imageUrl).toMatch(/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/thumb\//);
+    expect(image.imageUrl).toContain("640px-");
+    expect(image.imageSource).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+    expect(image.author).toBeTruthy();
+    expect(image.licenseUrl).toMatch(/^https:\/\//);
+    const raw = { id: 99999, name: image.placeName, region: image.region, address: image.address, latitude: image.latitude, longitude: image.longitude };
+    expect(resolvePlaceImage(raw)).toBe(image);
+    expect(resolvePlaceImage({ ...raw, region: "전혀 다른 도시" })).toBeNull();
+  }
+});
