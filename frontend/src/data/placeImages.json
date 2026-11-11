@@ -19337,5 +19337,37 @@
     },
     "reusedExisting": false,
     "changes": "Added location-identified Wikimedia Commons venue photo and license attribution."
+  },
+  {
+    "placeId": null,
+    "identityKey": "TH:치앙마이:창푸악 야시장",
+    "placeName": "창푸악 야시장",
+    "aliases": [],
+    "countryCode": "TH",
+    "region": "치앙마이",
+    "regionAliases": [],
+    "address": "Chang Phuak Gate, Mueang Chiang Mai",
+    "latitude": 18.7952,
+    "longitude": 98.9863,
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ae/Khao_kha_mu_01.jpg/960px-Khao_kha_mu_01.jpg",
+    "imageTitle": "Khao_kha_mu_01.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Khao_kha_mu_01.jpg",
+    "attribution": "Takeaway",
+    "author": "Takeaway",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "credit": "verified-741",
+    "objectPosition": "50% 50%",
+    "imageWidth": 960,
+    "imageHeight": 1229,
+    "verifiedOn": "2026-11-11",
+    "reviewBatch": "2026-11-11-batch-28",
+    "verification": {
+      "basis": "Wikimedia Commons File:Khao_kha_mu_01.jpg by Takeaway is an original CC BY-SA 3.0 photograph with embedded camera GPS 18.795799,98.985679, 0.093 km from the SQL coordinates. Taken at 21:48 on 2011-02-13, it shows a lady in a cowboy hat cutting braised pork at an actual outdoor street-food stall, with market activity behind her. Multiple travel guides identify that distinctive cowboy-hat vendor Khao Kha Moo Chang Phueak as a landmark of the Chang Phuak Gate Night Market. Not a generic food close-up.",
+      "articleUrl": "https://www.theinfatuation.com/chiang-mai/reviews/cowboy-hat-lady-khao-kha-moo-chang-phueak",
+      "reviewNote": "창푸악 게이트 야시장의 대표 노점인 '카우보이 모자 아주머니'가 돼지고기를 조리하는 현장 사진. 간판·노점과 배경의 야시장 이용객이 보이고, 사진 GPS가 SQL 위치와 약 93m 차이. CC BY-SA 3.0, 저작자 Takeaway."
+    },
+    "reusedExisting": false,
+    "changes": "Mapped verified geotagged Chang Phuak Night Market's landmark street-food stall, with original author and CC BY-SA 3.0 credit."
   }
 ]
