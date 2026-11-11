@@ -19369,5 +19369,37 @@
     },
     "reusedExisting": false,
     "changes": "Mapped verified geotagged Chang Phuak Night Market's landmark street-food stall, with original author and CC BY-SA 3.0 credit."
+  },
+  {
+    "placeId": null,
+    "identityKey": "PH:세부:플랜테이션 베이 리조트",
+    "placeName": "플랜테이션 베이 리조트",
+    "aliases": [],
+    "countryCode": "PH",
+    "region": "세부",
+    "regionAliases": [],
+    "address": "Marigondon, Lapu-Lapu City",
+    "latitude": 10.2656,
+    "longitude": 123.9664,
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f7/Plantation_Bay_Cebu.jpg/640px-Plantation_Bay_Cebu.jpg",
+    "imageTitle": "Plantation Bay Cebu.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Plantation_Bay_Cebu.jpg",
+    "attribution": "Rightofway2000",
+    "author": "Rightofway2000",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "credit": "verified-742",
+    "objectPosition": "50% 50%",
+    "imageWidth": 640,
+    "imageHeight": 480,
+    "verifiedOn": "2026-11-11",
+    "reviewBatch": "2026-11-11-batch-29",
+    "verification": {
+      "basis": "Wikimedia Commons original File:Plantation Bay Cebu.jpg explicitly identifies the 2013 own-work photograph as Plantation Bay Resort and Spa Cebu, author Rightofway2000 under CC BY-SA 3.0. The visible image shows the distinctive blue saltwater lagoon, sand islands and pastel resort buildings, matching the Cebu Plantation Bay hotel in Marigondon, Mactan, Lapu-Lapu. The SQL address also specifies Marigondon, Lapu-Lapu City. Photo has no Commons embedded GPS, so photo-to-SQL coordinate proximity remains unverified; preserve SQL location untouched. The source is also directly reused with attribution in a 2026 Cebu travel guide.",
+      "articleUrl": "https://www.navicebuph.com/mactan-resort-plantation-bay-11-07-07/",
+      "reviewNote": "2013년 촬영된 세부 막탄 플랜테이션 베이 리조트의 실제 인공 라군과 객실동 전경. 원본 파일의 시설 이름·촬영자·CC BY-SA 3.0 명시, 지역 주소 일치. 사진 GPS 부재로 SQL 좌표 거리 미검증."
+    },
+    "reusedExisting": false,
+    "changes": "Added verified actual Plantation Bay resort lagoon photo under CC BY-SA 3.0. No SQL or resolver changes."
   }
 ]
