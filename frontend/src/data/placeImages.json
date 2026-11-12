@@ -19433,5 +19433,37 @@
     },
     "reusedExisting": false,
     "changes": "Added genuine, location-tagged Jing Jai Market photo (Rustic Market craft area) under Unsplash License; restricted Unsplash CDN URL allowlist for display."
+  },
+  {
+    "placeId": null,
+    "identityKey": "TH:치앙마이:포시즌스 리조트 치앙마이",
+    "placeName": "포시즌스 리조트 치앙마이",
+    "aliases": [],
+    "countryCode": "TH",
+    "region": "치앙마이",
+    "regionAliases": [],
+    "address": "Mae Rim District, Chiang Mai",
+    "latitude": 18.922,
+    "longitude": 98.9265,
+    "imageUrl": "https://assets.cntraveller.in/photos/60b9f424aa65b6af02d24f16/master/w_1600,c_limit/fourseasonschiangmai.jpg",
+    "imageTitle": "Four Seasons Resort Chiang Mai grounds, photograph by Marty B (Condé Nast Traveller India, 2015)",
+    "imageSource": "https://www.cntraveller.in/story/holiday-holiday-chiang-mai/",
+    "attribution": "Marty B (Flickr: mjhbower), CC BY-SA 2.0 / via Condé Nast Traveller India",
+    "author": "Marty B (mjhbower)",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "credit": "verified-744",
+    "objectPosition": "50% 50%",
+    "imageWidth": 1600,
+    "imageHeight": 900,
+    "verifiedOn": "2026-11-12",
+    "reviewBatch": "2026-11-12-batch-31",
+    "verification": {
+      "basis": "A 28 July 2015 Condé Nast Traveller India first-person stay article has a photograph specifically captioned 'Four Seasons Resort Chiang Mai' and 'The gardens of the Four Seasons feel manicured but never artificial. Photo: Marty B [under CC BY-SA 2.0] via Flickr'. The pictured subject shows the resort's distinctive multi-tiered Lanna wooden buildings among gardens and rice terraces. The article author states the family stayed at exactly that resort; original Flickr photo ID was not linked in the article, so copyright attribution relies on the publication's explicit CC photo credit. SQL identifies Mae Rim, Chiang Mai at 18.922,98.9265; independent facility location matches Mae Rim. No photo EXIF coordinate found. URL is the credited photo displayed by the article.",
+      "articleUrl": "https://www.cntraveller.in/story/holiday-holiday-chiang-mai/",
+      "reviewNote": "실제 포시즌스 리조트 치앙마이를 방문한 2015년 기사의 현장 사진. 리조트 건축물·논밭·정원이 함께 보이며, 기사에서 촬영자 Marty B와 CC BY-SA 2.0을 명시. 촬영 GPS와 Flickr 개별 사진 페이지는 미확인."
+    },
+    "reusedExisting": false,
+    "changes": "Mapped original resort grounds photographed by Marty B and credited CC BY-SA 2.0 in 2015 travel article; exact host image URL allowlisted."
   }
 ]

@@ -81,6 +81,7 @@ export const placeImageUrl = image => {
   if (src.startsWith("https://")) {
     if (/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/thumb\//.test(src)) return src;
     if (approvedCommonsRedirect(src)) return src;
+    if (src === "https://assets.cntraveller.in/photos/60b9f424aa65b6af02d24f16/master/w_1600,c_limit/fourseasonschiangmai.jpg") return src;
     if (/^https:\/\/images\.unsplash\.com\/photo-\d{13}-[a-f0-9]{12}(?:\?w=(?:640|960)&q=(?:75|85))?$/.test(src)) return src;
     if (/^https:\/\/mediahub\.seoul\.go\.kr\/uploads\/mediahub\/\d{4}\/\d{2}\/[A-Za-z0-9._-]+\.(?:jpe?g|png|webp)$/i.test(src)) return src;
     return "";
