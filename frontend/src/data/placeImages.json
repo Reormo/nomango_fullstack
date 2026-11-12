@@ -19401,5 +19401,37 @@
     },
     "reusedExisting": false,
     "changes": "Added verified actual Plantation Bay resort lagoon photo under CC BY-SA 3.0. No SQL or resolver changes."
+  },
+  {
+    "placeId": null,
+    "identityKey": "TH:치앙마이:러스틱 마켓",
+    "placeName": "러스틱 마켓",
+    "aliases": [],
+    "countryCode": "TH",
+    "region": "치앙마이",
+    "regionAliases": [],
+    "address": "Mueang Chiang Mai District, Chiang Mai",
+    "latitude": 18.8105,
+    "longitude": 98.995,
+    "imageUrl": "https://images.unsplash.com/photo-1705736571586-1c60ffdf21be?w=960&q=85",
+    "imageTitle": "Jing Jai Market craft-stall photograph (Unsplash b8IixHpo4hU)",
+    "imageSource": "https://unsplash.com/photos/a-black-and-white-photo-of-people-at-a-market-b8IixHpo4hU",
+    "attribution": "JUNHYUNG PARK (@nangmanist) / Unsplash",
+    "author": "JUNHYUNG PARK",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "credit": "verified-743",
+    "objectPosition": "50% 50%",
+    "imageWidth": 960,
+    "imageHeight": null,
+    "verifiedOn": "2026-11-12",
+    "reviewBatch": "2026-11-12-batch-30",
+    "verification": {
+      "basis": "Photographer JUNHYUNG PARK's free Unsplash photograph is geolocated and explicitly captioned 'Jing Jai Market Chiang Mai Atsadathon Road, Si Phum Sub-district, Mueang Chiang Mai District, Chiang Mai Thailand'. The photo shows people at a busy market with merchandise including bags/accessories, not stock imagery of an unrelated craft market. The site's own Central Group operator identifies Rustic Market as the handmade-goods section of Jing Jai Market, 45 Atsadathon Rd, Chiang Mai. SQL coordinates 18.8105,98.995 and city region correspond to Jing Jai Market. Unsplash photo license explicitly permits commercial reuse. Photograph is not separately geotagged to an individual stall within the market; exact sub-zone not verified.",
+      "articleUrl": "https://jingjaicentralchiangmai.com/market",
+      "reviewNote": "실제 치앙마이 징짜이 마켓에서 촬영된 사람들과 상품 판매 현장 사진. 운영사에서 러스틱 마켓을 징짜이 마켓의 수공예품 구역으로 명시. 사진의 개별 매대 위치까지는 확인되지 않았으므로, '러스틱 구역' 지정은 현장 상권 수준의 일치로 판단."
+    },
+    "reusedExisting": false,
+    "changes": "Added genuine, location-tagged Jing Jai Market photo (Rustic Market craft area) under Unsplash License; restricted Unsplash CDN URL allowlist for display."
   }
 ]
