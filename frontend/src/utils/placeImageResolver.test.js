@@ -809,3 +809,24 @@ test("the requested 49 catalog locations resolve to bundled photos with source a
   });
   expect(new Set(matched).size).toBe(49);
 });
+
+
+test("five November 14 photos resolve from compact live search cards by exact backend place ID", () => {
+  const expected = [
+    ["촘 카페", 318, "치앙마이"],
+    ["라야 헤리티지", 324, "치앙마이"],
+    ["목 해산물 식당", 363, "다낭"],
+    ["OCSEN 비치 바", 345, "푸꾸옥"],
+    ["리젠트 푸꾸옥", 347, "푸꾸옥"],
+  ];
+  for (const [name, id, region] of expected) {
+    const photo = images.find(item => item.placeName === name);
+    expect(photo).toBeDefined();
+    expect(photo.placeId).toBe(id);
+    const compactSearchCard = { id, name, region, countryCode: photo.countryCode };
+    expect(resolvePlaceImage(compactSearchCard)).toBe(photo);
+    expect(withPlaceImage(compactSearchCard).imageUrl).toBe(placeImageUrl(photo));
+    expect(resolvePlaceImage({ ...compactSearchCard, name: "다른 장소" })).toBeNull();
+    expect(resolvePlaceImage({ ...compactSearchCard, region: "다른 지역" })).toBeNull();
+  }
+});

@@ -27,7 +27,7 @@ export function createPlaceImageResolver(records) {
     const explicitId = raw.placeId ?? raw.originalId;
     const id = explicitId ?? raw.id;
     const lat = numeric(raw.latitude ?? raw.lat), lng = numeric(raw.longitude ?? raw.lng ?? raw.lon);
-    if (!name || lat === null || lng === null || lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+    if (!name) return null;
     const region = normalize(raw.region);
     const explicitCountry = raw.countryCode || raw.country || raw.nationCode;
     const country = countryCode(explicitCountry);
@@ -35,23 +35,27 @@ export function createPlaceImageResolver(records) {
     const overseasGroup = normalize(explicitCountry) === "overseas";
     if (explicitCountry && !country && !overseasGroup) return null;
     const address = normalize(raw.address || raw.roadAddress);
-    const matches = record =>
+    const hasCoordinates = lat !== null && lng !== null;
+    const validCoordinates = hasCoordinates && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+    const matchesIdentity = record =>
       [record.placeName, ...(record.aliases || [])].some(alias => normalize(alias) === name) &&
       (!region || [record.region, ...(record.regionAliases || [])].some(value => region === normalize(value))) &&
       (!country || country === record.countryCode) &&
       (!overseasGroup || record.countryCode !== "KR") &&
-      (!address || address === normalize(record.address)) &&
-      distanceKm(lat, lng, record) <= 0.25;
-    // Explicit placeId/originalId remains authoritative. A plain catalog id may
-    // drift after a local reseed, so a contradictory raw id falls back to
-    // unique name + geography matching instead of hiding a valid photo.
+      (!address || address === normalize(record.address));
+    const matches = record => matchesIdentity(record) &&
+      validCoordinates && distanceKm(lat, lng, record) <= 0.25;
+    // Exact backend IDs are sufficient for compact search cards that omit
+    // coordinates. When coordinates are present, still reject geographic conflicts.
     if (explicitId != null && byId.has(String(explicitId))) {
-      return matches(byId.get(String(explicitId))) ? byId.get(String(explicitId)) : null;
+      const record = byId.get(String(explicitId));
+      return matchesIdentity(record) && (!hasCoordinates || matches(record)) ? record : null;
     }
     if (explicitId == null && id != null && byId.has(String(id))) {
       const idRecord = byId.get(String(id));
-      if (matches(idRecord)) return idRecord;
+      if (matchesIdentity(idRecord) && (!hasCoordinates || matches(idRecord))) return idRecord;
     }
+    if (!validCoordinates) return null;
     const candidates = [...new Set((byName.get(name) || []).filter(matches))];
     return candidates.length === 1 ? candidates[0] : null;
   };

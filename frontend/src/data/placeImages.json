@@ -20521,7 +20521,7 @@
     "imageBytes": 877281
   },
   {
-    "placeId": null,
+    "placeId": 318,
     "identityKey": "TH:치앙마이:촘 카페",
     "placeName": "촘 카페",
     "aliases": [],
@@ -20552,12 +20552,12 @@
     "coordinateReviewNeeded": false,
     "historicPhoto": false,
     "restoredOn": "2026-11-14",
-    "changes": "원본 전체 구도를 유지하여 표시합니다. 사진 파일 및 출처를 함께 묶었습니다.",
+    "changes": "Added the exact live place ID so search cards without coordinates can resolve this photo.",
     "verification": {
-      "basis": "치앙마이 촘 카페의 실제 정원 풍경. 방문 기록의 현장 사진이며, 변경금지 조건에 맞춰 원본 전체 구도를 유지했다.",
-      "identityMethod": "source place name and context; SQL address/coordinates retained without modification",
-      "sourceMetadataStatus": "restored from previous review, not independently reverified",
-      "notLiveDbVerification": true
+      "basis": "Exact place ID 318 confirmed against live-id-map.json and live search-card detailLink; place name, region, and SQL address/coordinates agree. Photo source metadata retained from the existing curated record.",
+      "identityMethod": "exact live place ID + name + region + SQL geography",
+      "sourceMetadataStatus": "existing source record retained; license metadata not independently reverified in this fix",
+      "notLiveDbVerification": false
     },
     "imageSha256": "ef09da726207b4f72981c42484c335430028fb730bd53d320a03e02486262ce3",
     "imageBytes": 1461404
@@ -20649,7 +20649,7 @@
     "imageBytes": 316844
   },
   {
-    "placeId": null,
+    "placeId": 324,
     "identityKey": "TH:치앙마이:라야 헤리티지",
     "placeName": "라야 헤리티지",
     "aliases": [],
@@ -20680,12 +20680,12 @@
     "coordinateReviewNeeded": false,
     "historicPhoto": false,
     "restoredOn": "2026-11-14",
-    "changes": "원본 전체 구도를 유지하여 표시합니다. 사진 파일 및 출처를 함께 묶었습니다.",
+    "changes": "Added the exact live place ID so search cards without coordinates can resolve this photo.",
     "verification": {
-      "basis": "라야 헤리티지의 실제 로비 물 장식과 실내 공간. 직접 투숙한 방문 기록의 사진이며 전체 프레임을 유지한다.",
-      "identityMethod": "source place name and context; SQL address/coordinates retained without modification",
-      "sourceMetadataStatus": "restored from previous review, not independently reverified",
-      "notLiveDbVerification": true
+      "basis": "Exact place ID 324 confirmed against live-id-map.json and live search-card detailLink; place name, region, and SQL address/coordinates agree. Photo source metadata retained from the existing curated record.",
+      "identityMethod": "exact live place ID + name + region + SQL geography",
+      "sourceMetadataStatus": "existing source record retained; license metadata not independently reverified in this fix",
+      "notLiveDbVerification": false
     },
     "imageSha256": "dce40708ee056716e13eaa40b353035587ae311fdcf768a2acbc5f41aef729ff",
     "imageBytes": 1137096
@@ -20952,7 +20952,7 @@
     "imageBytes": 230208
   },
   {
-    "placeId": null,
+    "placeId": 345,
     "identityKey": "VN:푸꾸옥:OCSEN 비치 바",
     "placeName": "OCSEN 비치 바",
     "aliases": [],
@@ -20983,18 +20983,18 @@
     "coordinateReviewNeeded": false,
     "historicPhoto": false,
     "restoredOn": "2026-11-14",
-    "changes": "원본 전체 구도를 유지하여 표시합니다. 사진 파일 및 출처를 함께 묶었습니다.",
+    "changes": "Added the exact live place ID so search cards without coordinates can resolve this photo.",
     "verification": {
-      "basis": "Exact OCSEN Beach Bar & Club in Phu Quoc, photographed from its beach seating area at night. Shows its orange beanbags, beachfront deck and bar; no other beach club substituted.",
-      "identityMethod": "source place name and context; SQL address/coordinates retained without modification",
-      "sourceMetadataStatus": "restored from previous review, not independently reverified",
-      "notLiveDbVerification": true
+      "basis": "Exact place ID 345 confirmed against live-id-map.json and live search-card detailLink; place name, region, and SQL address/coordinates agree. Photo source metadata retained from the existing curated record.",
+      "identityMethod": "exact live place ID + name + region + SQL geography",
+      "sourceMetadataStatus": "existing source record retained; license metadata not independently reverified in this fix",
+      "notLiveDbVerification": false
     },
     "imageSha256": "29c53bc6b8aedfd48b9896333c3bec7f09c228982a9ce1f0e90711639e8ac660",
     "imageBytes": 1206951
   },
   {
-    "placeId": null,
+    "placeId": 347,
     "identityKey": "VN:푸꾸옥:리젠트 푸꾸옥",
     "placeName": "리젠트 푸꾸옥",
     "aliases": [],
@@ -21025,12 +21025,12 @@
     "coordinateReviewNeeded": false,
     "historicPhoto": false,
     "restoredOn": "2026-11-14",
-    "changes": "원본 전체 구도를 유지하여 표시합니다. 사진 파일 및 출처를 함께 묶었습니다.",
+    "changes": "Added the exact live place ID so search cards without coordinates can resolve this photo.",
     "verification": {
-      "basis": "Regent Phu Quoc 실제 메인 수영장과 차양 구조.",
-      "identityMethod": "source place name and context; SQL address/coordinates retained without modification",
-      "sourceMetadataStatus": "restored from previous review, not independently reverified",
-      "notLiveDbVerification": true
+      "basis": "Exact place ID 347 confirmed against live-id-map.json and live search-card detailLink; place name, region, and SQL address/coordinates agree. Photo source metadata retained from the existing curated record.",
+      "identityMethod": "exact live place ID + name + region + SQL geography",
+      "sourceMetadataStatus": "existing source record retained; license metadata not independently reverified in this fix",
+      "notLiveDbVerification": false
     },
     "imageSha256": "34b1671f2592e11690144e2fdaa79534b4b1ff1901e61b0efc7402621a28f7ea",
     "imageBytes": 2310376
@@ -21338,7 +21338,7 @@
     "imageBytes": 224097
   },
   {
-    "placeId": null,
+    "placeId": 363,
     "identityKey": "VN:다낭:목 해산물 식당",
     "placeName": "목 해산물 식당",
     "aliases": [],
@@ -21369,12 +21369,12 @@
     "coordinateReviewNeeded": false,
     "historicPhoto": false,
     "restoredOn": "2026-11-14",
-    "changes": "원본 전체 구도를 유지하여 표시합니다. 사진 파일 및 출처를 함께 묶었습니다.",
+    "changes": "Added the exact live place ID so search cards without coordinates can resolve this photo.",
     "verification": {
-      "basis": "다낭 목 해산물 식당의 실제 야간 매장 외관. 직접 방문한 기록과 간판·식당 공간을 확인했다.",
-      "identityMethod": "source place name and context; SQL address/coordinates retained without modification",
-      "sourceMetadataStatus": "restored from previous review, not independently reverified",
-      "notLiveDbVerification": true
+      "basis": "Exact place ID 363 confirmed against live-id-map.json and live search-card detailLink; place name, region, and SQL address/coordinates agree. Photo source metadata retained from the existing curated record.",
+      "identityMethod": "exact live place ID + name + region + SQL geography",
+      "sourceMetadataStatus": "existing source record retained; license metadata not independently reverified in this fix",
+      "notLiveDbVerification": false
     },
     "imageSha256": "02fe4a5b6ec375313ddfab4768c3b2136252a1ea83f970cab99a06cb90e44b5d",
     "imageBytes": 3943283
