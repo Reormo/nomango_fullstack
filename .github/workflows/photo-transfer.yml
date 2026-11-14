@@ -1,0 +1,51 @@
+name: temporary photo transfer chunks
+on:
+  push:
+    branches:
+      - tmp/photo-transfer-20261115
+    paths:
+      - .github/workflows/photo-transfer.yml
+
+permissions:
+  contents: write
+
+jobs:
+  chunk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: tmp/photo-transfer-20261115
+      - name: Encode large photo assets
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import base64, shutil
+          files = [
+            "frontend/public/place-images/2026-11-13/th-chom-cafe.png",
+            "frontend/public/place-images/2026-11-13/th-raya-heritage.jpg",
+            "frontend/public/place-images/2026-11-13/vn-moc-seafood-da-nang.jpg",
+            "frontend/public/place-images/2026-11-13/vn-my-khe-parasailing.jpg",
+            "frontend/public/place-images/2026-11-13/vn-ocsen-beach-bar.jpg",
+            "frontend/public/place-images/2026-11-13/vn-regent-phu-quoc.jpg",
+          ]
+          out = Path(".tmp-photo-transfer")
+          if out.exists():
+              shutil.rmtree(out)
+          out.mkdir()
+          chunk_size = 700_000
+          for source in files:
+              data = base64.b64encode(Path(source).read_bytes()).decode("ascii")
+              stem = Path(source).name
+              for i in range(0, len(data), chunk_size):
+                  (out / f"{stem}.part{i//chunk_size:03d}").write_text(data[i:i+chunk_size], encoding="ascii")
+          PY
+      - name: Commit chunks
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .tmp-photo-transfer
+          git commit -m "chore: prepare temporary photo transfer chunks"
+          git push origin HEAD:tmp/photo-transfer-20261115
