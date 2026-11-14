@@ -11,7 +11,7 @@ export default function PlacePhoto({ place, src: suppliedSrc, alt, className = "
   const [retried, setRetried] = useState(null);
   const [portraitSrc, setPortraitSrc] = useState(null);
   const alternate = verified ? alternatePlaceImageUrl(verified) : "";
-  const displayedSrc = retried?.original === src ? retried.alternate : src;
+  const displayedSrc = retried && retried.original === src ? retried.alternate : src;
   const available = Boolean(src) && failedSrc !== src;
   const handleError = () => {
     if (displayedSrc === src && alternate && alternate !== src) {
@@ -22,7 +22,7 @@ export default function PlacePhoto({ place, src: suppliedSrc, alt, className = "
   };
   return <>
     {available ? <img src={displayedSrc} alt={alt} className={className} loading={loading} decoding="async"
-      style={{ objectFit: portraitSrc === displayedSrc ? "contain" : "cover", objectPosition: verified?.objectPosition || "50% 50%" }}
+      style={{ objectFit: verified?.preserveFullImage || portraitSrc === displayedSrc ? "contain" : "cover", objectPosition: verified?.objectPosition || "50% 50%" }}
       onLoad={event => setPortraitSrc(event.currentTarget.naturalWidth < event.currentTarget.naturalHeight ? displayedSrc : null)} onError={handleError} /> :
       <div className={`${className} place-photo-placeholder`} role="img" aria-label={`${alt} 사진 정보 없음`}
         data-photo-reason={failedSrc === src && Boolean(src) ? "load-failed" : "not-mapped"}>

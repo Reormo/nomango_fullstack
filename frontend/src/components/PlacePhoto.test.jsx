@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import PlacePhoto from "./PlacePhoto";
 import images from "../data/placeImages.json";
+import * as imageResolver from "../utils/placeImageResolver";
 
 test("a failed photo becomes a neutral placeholder; a different source can load", () => {
   const { rerender } = render(<PlacePhoto src="/first.jpg" alt="서울숲" />);
@@ -57,4 +58,27 @@ test("a missing photo mapping stays distinguishable from a network failure", () 
   render(<PlacePhoto place={{name:"미등록",region:"서울",latitude:37,longitude:127}} alt="미등록" />);
   expect(screen.getByRole("img", { name: "미등록 사진 정보 없음" }))
     .toHaveAttribute("data-photo-reason", "not-mapped");
+});
+
+test("curated no-crop photos remain fully visible after a landscape image loads", () => {
+  const photo = { ...images[0], preserveFullImage: true };
+  const resolve = jest.spyOn(imageResolver, "resolvePlaceImage").mockReturnValue(photo);
+  try {
+    const { rerender } = render(<PlacePhoto place={{}} alt="원본 비율" className="photo-frame" />);
+    const image = screen.getByRole("img", { name: "원본 비율" });
+    expect(image).toHaveStyle({ objectFit: "contain" });
+    expect(image).toHaveClass("photo-frame");
+    Object.defineProperties(image, {
+      naturalWidth: { configurable: true, value: 1200 },
+      naturalHeight: { configurable: true, value: 800 }
+    });
+    fireEvent.load(image);
+    expect(image).toHaveStyle({ objectFit: "contain" });
+
+    resolve.mockReturnValue({ ...photo, preserveFullImage: false });
+    rerender(<PlacePhoto place={{}} alt="원본 비율" className="photo-frame" />);
+    expect(screen.getByRole("img", { name: "원본 비율" })).toHaveStyle({ objectFit: "cover" });
+  } finally {
+    resolve.mockRestore();
+  }
 });

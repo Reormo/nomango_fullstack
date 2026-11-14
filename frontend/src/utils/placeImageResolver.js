@@ -72,13 +72,26 @@ const approvedCommonsRedirect = src => {
     return false;
   }
 };
-// Only curated external photo hosts may be used for licensed photos.
-// Wikimedia thumbs remain the default; one Seoul Metropolitan Government media
-// path is permitted for official city photos with explicit reuse terms.
+// The bundled manifest is reviewed source data, not an API payload. Accept its
+// exact HTTPS photo URLs so newly curated publishers do not render as empty
+// sources. This does not permit other URLs on the same publisher's host.
+const curatedExternalPhotoUrls = new Set(verifiedImages.map(image => image.imageUrl).filter(src => {
+  if (typeof src !== "string" || !src.startsWith("https://")) return false;
+  try {
+    const url = new URL(src);
+    return url.protocol === "https:" && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}));
+
+// Keep the existing constrained provider patterns for reviewed legacy callers.
+// Additional publishers are allowed only through the literal manifest set above.
 export const placeImageUrl = image => {
   const src = image?.imageUrl;
   if (typeof src !== "string") return "";
   if (src.startsWith("https://")) {
+    if (curatedExternalPhotoUrls.has(src)) return src;
     if (/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/thumb\//.test(src)) return src;
     if (approvedCommonsRedirect(src)) return src;
     if (src === "https://assets.cntraveller.in/photos/60b9f424aa65b6af02d24f16/master/w_1600,c_limit/fourseasonschiangmai.jpg") return src;
@@ -117,3 +130,4 @@ export function withPlaceImage(place) {
   const photo = resolvePlaceImage(place);
   return photo ? { ...place, imageUrl: placeImageUrl(photo), imageCredit: photo.credit } : place;
 }
+

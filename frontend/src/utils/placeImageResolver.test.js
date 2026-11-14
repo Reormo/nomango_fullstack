@@ -78,8 +78,9 @@ test("all published photos have provenance and resolve equally from catalog and 
     const tripPlace = { id: 50000, placeId: original.id, placeName: original.name, address: original.address, latitude: original.latitude, longitude: original.longitude, countryCode: image.countryCode === "KR" ? "KR" : "OVERSEAS" };
     expect(resolvePlaceImage(original)).toBe(image);
     expect(resolvePlaceImage(tripPlace)).toBe(image);
-    expect(image).toMatchObject({ imageSource: expect.stringMatching(/^https:\/\/commons.wikimedia.org\//), author: expect.any(String), license: expect.any(String), licenseUrl: expect.stringMatching(/^https?:\/\//) });
+    expect(image).toMatchObject({ imageSource: expect.stringMatching(/^https:\/\//), author: expect.any(String), license: expect.any(String), licenseUrl: expect.stringMatching(/^https?:\/\//) });
     expect(image.author.length).toBeGreaterThan(0);
+    expect(placeImageUrl(image)).not.toBe("");
     const enriched = withPlaceImage(original);
     expect(enriched.id).toBe(original.id);
     expect(original).not.toHaveProperty("imageUrl");
@@ -215,7 +216,8 @@ test("specific SeouI attractions use attributed on-location photos without asser
     const img=images.find(x=>x.placeName===name);
     expect(img).toBeDefined();
     expect(img.placeId).toBeNull();
-    expect(img.imageSource).toContain("commons.wikimedia.org/wiki/File:");
+    expect(img.imageSource).toMatch(/^https:\/\/(?:commons\.wikimedia\.org\/wiki\/File:|english\.seoul\.go\.kr\/)/);
+    expect(placeImageUrl(img)).not.toBe("");
     expect(img.licenseUrl).toMatch(/^https:\/\//);
     const p={name,region:img.region,address:img.address,latitude:img.latitude,longitude:img.longitude,id:990000};
     expect(resolvePlaceImage(p)).toBe(img);
@@ -285,7 +287,8 @@ test("Hong Kong batch-03 photos preserve exact place identity and reuse proof", 
     const photo=images.find(x=>x.placeName===name);
     expect(photo).toBeDefined();
     expect(photo.placeId).toBeNull();
-    expect(photo.reviewBatch).toBe("2026-11-09-batch-03");
+    const replacedInBatch04 = ["제이드 마켓", "캣 스트리트", "IFC 몰"].includes(name);
+    expect(photo.reviewBatch).toBe(replacedInBatch04 ? "2026-11-09-batch-04" : "2026-11-09-batch-03");
     expect(photo.author).toBeTruthy();
     expect(photo.imageSource).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
     expect(photo.licenseUrl).toMatch(/^https:\/\//);
@@ -332,7 +335,7 @@ test("batch-05 adds forty canonical Commons mappings with exact SQL identity", (
   for(const name of names) {
     const photo=images.find(x=>x.placeName===name);
     expect(photo).toBeDefined();
-    expect(photo.reviewBatch).toBe("2026-11-09-batch-05");
+    expect(photo.reviewBatch).toBe(name === "서촌마을" ? "2026-11-09-batch-06" : "2026-11-09-batch-05");
     expect(photo.placeId).toBeNull();
     expect(photo.author).toBeTruthy();
     expect(photo.imageUrl).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/Special:Redirect\/file\//);
@@ -351,7 +354,8 @@ test("batch-06 includes one Seochon replacement and forty new exact mappings", (
   for(const name of names) {
     const photo=images.find(x=>x.placeName===name);
     expect(photo).toBeDefined();
-    expect(photo.reviewBatch).toBe("2026-11-09-batch-06");
+    const replacedInBatch07 = ["청담패션거리", "압구정 로데오거리", "시그니엘 부산"].includes(name);
+    expect(photo.reviewBatch).toBe(replacedInBatch07 ? "2026-11-09-batch-07" : "2026-11-09-batch-06");
     expect(photo.author).toBeTruthy();
     expect(photo.imageUrl).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/Special:Redirect\/file\//);
     expect(photo.imageSource).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
@@ -363,4 +367,445 @@ test("batch-06 includes one Seochon replacement and forty new exact mappings", (
   const seochon=images.find(x=>x.placeName==="서촌마을");
   expect(seochon.imageTitle).toBe("Seochon Village, Nuha-dong.jpg");
   expect(seochon.credit).toBe("verified-629");
+});
+
+
+
+const restoredPublisherNames = ["이촌한강공원", "송도 해상케이블카", "청사포 다릿돌전망대", "날루수안섬", "서울달", "경주 보문정", "노형슈퍼마캩", "경주 풍력발전단지", "산방산 탄산온천", "선셋 사나토 비치 클럽", "동래파전 골목"];
+
+test("curated publisher photos produce display URLs for every previously blocked location", () => {
+  for (const name of restoredPublisherNames) {
+    const photo = images.find(image => image.placeName === name);
+    expect(photo).toBeDefined();
+    expect(placeImageUrl(photo)).toBe(`${photo.imageUrl.startsWith("/") ? process.env.PUBLIC_URL || "" : ""}${photo.imageUrl}`);
+    expect(withPlaceImage({ name, region: photo.region, address: photo.address,
+      latitude: photo.latitude, longitude: photo.longitude }).imageUrl).toBe(placeImageUrl(photo));
+  }
+});
+
+test("manifest approval does not admit unlisted URLs or altered queries on the same publisher", () => {
+  const photo = images.find(image => image.placeName === "경주 보문정");
+  expect(photo).toBeDefined();
+  for (const imageUrl of [
+    "https://tong.visitkorea.or.kr/cms/resource/00/unreviewed.jpg",
+    "https://tong.visitkorea.or.kr/cms/resource/10/2654210_image2_1.jpg?unreviewed=1",
+    "https://www.kogl.or.kr/unreviewed.jpg",
+    "https://tong.visitkorea.or.kr.evil.example/photo.jpg",
+    "https://tong.visitkorea.or.kr@evil.example/photo.jpg",
+    "http://tong.visitkorea.or.kr/cms/resource/10/2654210_image2_1.jpg",
+    "//tong.visitkorea.or.kr/cms/resource/10/2654210_image2_1.jpg",
+    "javascript:alert(1)"
+  ]) expect(placeImageUrl({ imageUrl })).toBe("");
+});
+
+const remaining49CatalogFixtures = [
+  {
+    "name": "나니와노유 온천",
+    "region": "오사카",
+    "countryCode": "JP",
+    "address": "1 Chome-7-31 Naniwanaka, Kita Ward, Osaka",
+    "latitude": 34.7171,
+    "longitude": 135.5152
+  },
+  {
+    "name": "센난 롱 파크",
+    "region": "오사카",
+    "countryCode": "JP",
+    "address": "2-1 Rinkuminamihama, Sennan, Osaka",
+    "latitude": 34.3644,
+    "longitude": 135.2444
+  },
+  {
+    "name": "스타 디스트릭트 (파사이)",
+    "region": "마닐라",
+    "countryCode": "PH",
+    "address": "Roxas Blvd, Pasay, Manila",
+    "latitude": 14.5422,
+    "longitude": 120.9904
+  },
+  {
+    "name": "샹그릴라 더 포트 보니파시오",
+    "region": "마닐라",
+    "countryCode": "PH",
+    "address": "30th St, Bonifacio Global City, Taguig",
+    "latitude": 14.5518,
+    "longitude": 121.0454
+  },
+  {
+    "name": "시라오 피크",
+    "region": "세부",
+    "countryCode": "PH",
+    "address": "Sibugay, Cebu City",
+    "latitude": 10.4011,
+    "longitude": 123.9022
+  },
+  {
+    "name": "D뮤지엄",
+    "region": "서울",
+    "countryCode": "KR",
+    "address": "83-21 Wangsimni-ro, Seongdong-gu, Seoul",
+    "latitude": 37.5441,
+    "longitude": 127.0448
+  },
+  {
+    "name": "추억의 달동네",
+    "region": "경주",
+    "countryCode": "KR",
+    "address": "경상북도 경주시 보문로 424-34",
+    "latitude": 35.8344,
+    "longitude": 129.2941
+  },
+  {
+    "name": "반얀트리 클럽 앤 스파 서울",
+    "region": "서울",
+    "countryCode": "KR",
+    "address": "서울특별시 중구 장충단로 60",
+    "latitude": 37.551,
+    "longitude": 126.9995
+  },
+  {
+    "name": "시그니엘 서울",
+    "region": "서울",
+    "countryCode": "KR",
+    "address": "서울특별시 송파구 올림픽로 300",
+    "latitude": 37.5126,
+    "longitude": 127.1025
+  },
+  {
+    "name": "라한셀렉트 경주",
+    "region": "경주",
+    "countryCode": "KR",
+    "address": "경상북도 경주시 보문로 338",
+    "latitude": 35.8447,
+    "longitude": 129.2743
+  },
+  {
+    "name": "더케이호텔 경주",
+    "region": "경주",
+    "countryCode": "KR",
+    "address": "경상북도 경주시 엑스포로 45",
+    "latitude": 35.8402,
+    "longitude": 129.2858
+  },
+  {
+    "name": "블루원리조트",
+    "region": "경주",
+    "countryCode": "KR",
+    "address": "경상북도 경주시 보문로 390-31",
+    "latitude": 35.8286,
+    "longitude": 129.2908
+  },
+  {
+    "name": "코오롱호텔",
+    "region": "경주",
+    "countryCode": "KR",
+    "address": "경상북도 경주시 불국로 289-17",
+    "latitude": 35.7876,
+    "longitude": 129.3245
+  },
+  {
+    "name": "아난티 앳 부산 기장",
+    "region": "부산",
+    "countryCode": "KR",
+    "address": "부산광역시 기장군 기장읍 기장해안로 268-32",
+    "latitude": 35.1969,
+    "longitude": 129.2285
+  },
+  {
+    "name": "파크 하얏트 부산",
+    "region": "부산",
+    "countryCode": "KR",
+    "address": "부산광역시 해운대구 마린시티1로 51",
+    "latitude": 35.1554,
+    "longitude": 129.1396
+  },
+  {
+    "name": "그랜드 하얏트 제주",
+    "region": "제주",
+    "countryCode": "KR",
+    "address": "제주특별자치도 제주시 노연로 12",
+    "latitude": 33.4852,
+    "longitude": 126.4815
+  },
+  {
+    "name": "파르나스 호텔 제주",
+    "region": "제주",
+    "countryCode": "KR",
+    "address": "제주특별자치도 서귀포시 중문관광로72번길 100",
+    "latitude": 33.2405,
+    "longitude": 126.4095
+  },
+  {
+    "name": "JW 메리어트 제주 리조트 앤 스파",
+    "region": "제주",
+    "countryCode": "KR",
+    "address": "제주특별자치도 서귀포시 호근서호로 162",
+    "latitude": 33.2285,
+    "longitude": 126.5358
+  },
+  {
+    "name": "쿠아 압손",
+    "region": "방콕",
+    "countryCode": "TH",
+    "address": "503/3 Dinso Rd, Sao Chingcha, Phra Nakhon, Bangkok 10200, Thailand",
+    "latitude": 13.757729,
+    "longitude": 100.501637
+  },
+  {
+    "name": "카펠라 방콕",
+    "region": "방콕",
+    "countryCode": "TH",
+    "address": "300/2 Charoen Krung Rd, Yannawa, Sathorn, Bangkok 10120, Thailand",
+    "latitude": 13.71297,
+    "longitude": 100.510997
+  },
+  {
+    "name": "산타모니카 프로퍼 호텔",
+    "region": "로스앤젤레스",
+    "countryCode": "US",
+    "address": "700 Wilshire Blvd, Santa Monica, CA 90401, USA",
+    "latitude": 34.021575,
+    "longitude": -118.494717
+  },
+  {
+    "name": "님만해민 스파",
+    "region": "치앙마이",
+    "countryCode": "TH",
+    "address": "Nimmanahaeminda Rd, Chiang Mai",
+    "latitude": 18.7981,
+    "longitude": 98.9667
+  },
+  {
+    "name": "타이 쿠킹 클래스",
+    "region": "치앙마이",
+    "countryCode": "TH",
+    "address": "Mueang Chiang Mai District, Chiang Mai",
+    "latitude": 18.7885,
+    "longitude": 98.9856
+  },
+  {
+    "name": "무에타이 체험",
+    "region": "치앙마이",
+    "countryCode": "TH",
+    "address": "Mueang Chiang Mai District, Chiang Mai",
+    "latitude": 18.796,
+    "longitude": 98.968
+  },
+  {
+    "name": "통마 스튜디오",
+    "region": "치앙마이",
+    "countryCode": "TH",
+    "address": "Mae Rim District, Chiang Mai",
+    "latitude": 18.922,
+    "longitude": 98.932
+  },
+  {
+    "name": "촘 카페",
+    "region": "치앙마이",
+    "countryCode": "TH",
+    "address": "Hang Dong District, Chiang Mai",
+    "latitude": 18.7408,
+    "longitude": 98.9332
+  },
+  {
+    "name": "137 필라스 하우스",
+    "region": "치앙마이",
+    "countryCode": "TH",
+    "address": "Wat Ket, Chiang Mai",
+    "latitude": 18.7909,
+    "longitude": 99.0039
+  },
+  {
+    "name": "아난타라 치앙마이 리조트",
+    "region": "치앙마이",
+    "countryCode": "TH",
+    "address": "Charoen Prathet Rd, Mueang Chiang Mai",
+    "latitude": 18.7808,
+    "longitude": 99.004
+  },
+  {
+    "name": "라야 헤리티지",
+    "region": "치앙마이",
+    "countryCode": "TH",
+    "address": "Mae Rim District, Chiang Mai",
+    "latitude": 18.8471,
+    "longitude": 98.9818
+  },
+  {
+    "name": "호핑투어",
+    "region": "푸꾸옥",
+    "countryCode": "VN",
+    "address": "An Thoi, Phu Quoc",
+    "latitude": 10.0242,
+    "longitude": 103.9935
+  },
+  {
+    "name": "오징어 낚시 투어",
+    "region": "푸꾸옥",
+    "countryCode": "VN",
+    "address": "Duong Dong, Phu Quoc",
+    "latitude": 10.2241,
+    "longitude": 103.9583
+  },
+  {
+    "name": "ATV 정글 투어",
+    "region": "푸꾸옥",
+    "countryCode": "VN",
+    "address": "Cua Can, Phu Quoc",
+    "latitude": 10.2505,
+    "longitude": 103.9942
+  },
+  {
+    "name": "크랩 하우스",
+    "region": "푸꾸옥",
+    "countryCode": "VN",
+    "address": "Duong Dong, Phu Quoc",
+    "latitude": 10.2201,
+    "longitude": 103.9575
+  },
+  {
+    "name": "분짜 하노이 푸꾸옥",
+    "region": "푸꾸옥",
+    "countryCode": "VN",
+    "address": "Duong Dong, Phu Quoc",
+    "latitude": 10.2163,
+    "longitude": 103.9632
+  },
+  {
+    "name": "해산물 숯불구이 거리",
+    "region": "푸꾸옥",
+    "countryCode": "VN",
+    "address": "Duong Dong, Phu Quoc",
+    "latitude": 10.2198,
+    "longitude": 103.9586
+  },
+  {
+    "name": "OCSEN 비치 바",
+    "region": "푸꾸옥",
+    "countryCode": "VN",
+    "address": "Duong Dong, Phu Quoc",
+    "latitude": 10.1962,
+    "longitude": 103.963
+  },
+  {
+    "name": "리젠트 푸꾸옥",
+    "region": "푸꾸옥",
+    "countryCode": "VN",
+    "address": "Duong To, Phu Quoc",
+    "latitude": 10.1581,
+    "longitude": 103.9786
+  },
+  {
+    "name": "살린다 리조트",
+    "region": "푸꾸옥",
+    "countryCode": "VN",
+    "address": "Duong To, Phu Quoc",
+    "latitude": 10.1947,
+    "longitude": 103.9658
+  },
+  {
+    "name": "남응이 코럴 페닌슐라",
+    "region": "푸꾸옥",
+    "countryCode": "VN",
+    "address": "Cua Can, Phu Quoc",
+    "latitude": 10.3204,
+    "longitude": 103.8569
+  },
+  {
+    "name": "인터컨티넨탈 푸꾸옥",
+    "region": "푸꾸옥",
+    "countryCode": "VN",
+    "address": "Duong To, Phu Quoc",
+    "latitude": 10.1601,
+    "longitude": 103.9791
+  },
+  {
+    "name": "남하이 스파",
+    "region": "다낭",
+    "countryCode": "VN",
+    "address": "Dien Ban, Quang Nam",
+    "latitude": 15.908,
+    "longitude": 108.312
+  },
+  {
+    "name": "미케 비치 패러세일링",
+    "region": "다낭",
+    "countryCode": "VN",
+    "address": "Son Tra District, Da Nang",
+    "latitude": 16.059,
+    "longitude": 108.2495
+  },
+  {
+    "name": "한강 유람선 투어",
+    "region": "다낭",
+    "countryCode": "VN",
+    "address": "Hai Chau District, Da Nang",
+    "latitude": 16.0654,
+    "longitude": 108.2263
+  },
+  {
+    "name": "반쎄오 바즈엉",
+    "region": "다낭",
+    "countryCode": "VN",
+    "address": "Hai Chau District, Da Nang",
+    "latitude": 16.0631,
+    "longitude": 108.2173
+  },
+  {
+    "name": "목 해산물 식당",
+    "region": "다낭",
+    "countryCode": "VN",
+    "address": "Son Tra District, Da Nang",
+    "latitude": 16.0635,
+    "longitude": 108.2452
+  },
+  {
+    "name": "콩카페",
+    "region": "다낭",
+    "countryCode": "VN",
+    "address": "Hai Chau District, Da Nang",
+    "latitude": 16.0695,
+    "longitude": 108.223
+  },
+  {
+    "name": "퓨전 마이아 다낭",
+    "region": "다낭",
+    "countryCode": "VN",
+    "address": "Ngu Hanh Son District, Da Nang",
+    "latitude": 16.0371,
+    "longitude": 108.2514
+  },
+  {
+    "name": "티아 웰니스 리조트",
+    "region": "다낭",
+    "countryCode": "VN",
+    "address": "Ngu Hanh Son District, Da Nang",
+    "latitude": 16.035,
+    "longitude": 108.25
+  },
+  {
+    "name": "나만 리트리트",
+    "region": "다낭",
+    "countryCode": "VN",
+    "address": "Ngu Hanh Son District, Da Nang",
+    "latitude": 15.968,
+    "longitude": 108.2711
+  }
+];
+
+test("the requested 49 catalog locations resolve to bundled photos with source attribution", () => {
+  expect(remaining49CatalogFixtures).toHaveLength(49);
+  const matched = remaining49CatalogFixtures.map(raw => {
+    const photo = resolvePlaceImage(raw);
+    expect(photo).not.toBeNull();
+    expect(photo.imageUrl).toMatch(/^\/place-images\//);
+    expect(photo.imageSource).toMatch(/^https:\/\//);
+    expect(photo.author).toBeTruthy();
+    expect(photo.license).toBeTruthy();
+    expect(photo.licenseUrl).toMatch(/^https?:\/\//);
+    expect(withPlaceImage(raw).imageUrl).toBe(`${process.env.PUBLIC_URL || ""}${photo.imageUrl}`);
+    expect(resolvePlaceImage({ ...raw, region: "unrelated region" })).toBeNull();
+    return photo.identityKey;
+  });
+  expect(new Set(matched).size).toBe(49);
 });
