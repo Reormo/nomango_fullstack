@@ -21,29 +21,10 @@ import { getDestinationHero } from "../Destinations/destinationHeroPhotos";
 import { findDestinationSearchMatches, requireSearchDestinations } from "./destinationSearch";
 
 import { getPageNumberGroup } from "../utils/pagination";
-import { SEARCH_PAGE_SIZE } from "./searchCatalog";
-
-
-
-const SearchIcon = () => (
-  <svg viewBox="0 0 24 24" className="svg-icon" aria-hidden="true">
-    <circle
-      cx="11"
-      cy="11"
-      r="6.5"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-    />
-    <path
-      d="M16 16L21 21"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-    />
-  </svg>
-);
+import { SEARCH_PAGE_SIZE, SEARCH_READ_TIMEOUT_MS } from "./searchCatalog";
+import { SkeletonChips, SkeletonStatus } from "../Loading/LoadingSkeleton";
+import searchIcon from "../animations/searchIcon";
+import AnimatedIconButton from "../components/AnimatedIconButton";
 
 const CityIcon = () => (
   <svg viewBox="0 0 24 24" className="svg-icon" aria-hidden="true">
@@ -70,6 +51,7 @@ function Search() {
   const returnFolderId = searchParams.get("folderId");
   const canReturnToFolder = /^[1-9]\d*$/.test(returnFolderId || "");
   const account = useSessionKey();
+  const signedIn = account !== "anonymous";
   const saving = usePlaceSaving();
   const [quickAddPlace, setQuickAddPlace] = useState(null);
   const keywordFromUrl = (searchParams.get("keyword") || "").trim().replace(/\s+/g, " ");
@@ -81,7 +63,7 @@ function Search() {
   const [query, setQuery] = useState(keywordFromUrl);
   const [inputError, setInputError] = useState("");
   const destinationCatalog = useReadQuery(account + ":search-destinations", async signal =>
-    requireSearchDestinations(await getDestinationsApi({ signal })), true,
+    requireSearchDestinations(await getDestinationsApi({ signal, timeout: SEARCH_READ_TIMEOUT_MS })), true,
     () => getAuthSnapshot().accountKey === account);
   const matchedDestinations = useMemo(() =>
     findDestinationSearchMatches(destinationCatalog.data || [], keywordFromUrl),
@@ -91,7 +73,10 @@ function Search() {
     (destinationCatalog.status !== "loading" && !matchedDestinations.isCountrySearch);
   const search = useServerSearch();
   const { submit: submitSearch, clear: clearSearch, status: searchStatus, revision: searchRevision } = search;
-  const recent = useReadQuery(account + ":recent-searches", signal => getRecentSearchesApi({ signal }), true, () => getAuthSnapshot().accountKey === account);
+  const recent = useReadQuery(account + ":recent-searches",
+    signal => getRecentSearchesApi({ signal, timeout: SEARCH_READ_TIMEOUT_MS }), signedIn,
+    () => getAuthSnapshot().accountKey === account);
+  const recentPending = recent.status === "loading" && recent.data === null;
   const recentSearches = (recent.data || []).slice(0, 10);
   const recentTask = useMutationTask(account + ":recent-searches");
   const retryRecents = recent.retry;
@@ -110,8 +95,8 @@ function Search() {
     else clearSearch();
   }, [keywordFromUrl, submitSearch, clearSearch]);
   useEffect(() => {
-    if (searchStatus === "success") void retryRecents();
-  }, [searchStatus, searchRevision, retryRecents]);
+    if (signedIn && searchStatus === "success") void retryRecents();
+  }, [signedIn, searchStatus, searchRevision, retryRecents]);
 
   const resultsHeading = useRef(null);
   const scrollRequested = useRef(false);
@@ -130,7 +115,7 @@ function Search() {
   // Sort the entire verified search set BEFORE pagination, not just the visible cards.
   const resultIds = results.map(place => place.id);
   const engagement = useReadQuery(`${account}:search-engagement:${resultIds.join(",")}`,
-    signal => getPlaceEngagementApi(resultIds, { signal }),
+    signal => getPlaceEngagementApi(resultIds, { signal, timeout: SEARCH_READ_TIMEOUT_MS }),
     showPlaceResults && resultIds.length > 0,
     () => getAuthSnapshot().accountKey === account);
   const hasEngagement = Array.isArray(engagement.data);
@@ -144,40 +129,13 @@ function Search() {
   const currentPage = Math.max(1, Math.min(pageFromUrl, totalPages || 1));
   const pagePlaces = sortedResults.slice((currentPage - 1) * SEARCH_PAGE_SIZE, currentPage * SEARCH_PAGE_SIZE);
   const sortingUnavailable = sort !== "default" && results.length > 0 && !hasEngagement;
+  const sortingPending = sortingUnavailable && engagement.status !== "error";
   const likeCounts = new Map((engagement.data || []).map(item => [Number(item.placeId), item.likeCount]));
+  const { retry: retryEngagement } = engagement;
   useEffect(() => {
-    if (saving.favoriteStatus === "success") void engagement.retry();
-  }, [saving.favoriteStatus, engagement.retry]);
+    if (saving.favoriteStatus === "success") void retryEngagement();
+  }, [saving.favoriteStatus, retryEngagement]);
 
-  // An entry's search query/page live in the URL. Scroll is saved only when
-  // leaving for a detail/destination, and consumed after the results return.
-  const returnKey = "nomango:search-return:" + account + ":" + location.key;
-  const restoreScroll = useRef(null);
-  const restoreKey = useRef(null);
-  if (restoreKey.current !== returnKey) {
-    restoreKey.current = returnKey;
-    try {
-      const raw = window.sessionStorage.getItem(returnKey);
-      const value = raw ? JSON.parse(raw) : null;
-      restoreScroll.current = typeof value?.scrollY === "number" && Number.isFinite(value.scrollY) && value.scrollY >= 0 ? value.scrollY : null;
-    } catch { restoreScroll.current = null; }
-  }
-  const saveReturnPosition = () => {
-    try {
-      window.sessionStorage.setItem(returnKey, JSON.stringify({ scrollY: window.scrollY || document.documentElement.scrollTop || 0 }));
-    } catch { /* Storage can be unavailable in private browsing. */ }
-  };
-  useEffect(() => {
-    if (restoreScroll.current === null || destinationCatalog.status === "loading" ||
-      (showPlaceResults && resultStatus === "loading")) return;
-    const y = restoreScroll.current;
-    const frame = window.requestAnimationFrame(() => {
-      window.scrollTo(0, y);
-      restoreScroll.current = null;
-      try { window.sessionStorage.removeItem(returnKey); } catch { /* no storage */ }
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [returnKey, destinationCatalog.status, showPlaceResults, resultStatus]);
   useEffect(() => {
     if (!scrollRequested.current || resultStatus !== "success") return;
     scrollRequested.current = false;
@@ -231,7 +189,6 @@ function Search() {
     );
   };
   const handleResultClick = place => {
-    saveReturnPosition();
     navigate("/detail?id=" + encodeURIComponent(place.id) + "&source=server-search", {
     state: { place: { ...place, placeId: place.id, originalId: place.id, title: place.name, desc: place.address }, source: "server-search" },
     });
@@ -252,15 +209,17 @@ function Search() {
     <section className="search-hero">
       <h1 className="search-title">무엇을 검색할까요?</h1>
       <form className="search-input-wrap" onSubmit={event => { event.preventDefault(); runSearch(query); }}>
-        <button type="submit" className="search-icon-submit" aria-label="검색" disabled={search.status === "loading" && query.trim() === search.keyword}><SearchIcon /></button>
+        <AnimatedIconButton type="submit" className="search-icon-submit" aria-label="검색"
+          animation={searchIcon} iconSize={22} iconClassName="svg-icon"
+          disabled={search.status === "loading" && query.trim() === search.keyword} />
         <input type="text" value={query} maxLength={100} onChange={event => { setQuery(event.target.value); setInputError(""); }}
           aria-label="장소, 도시 또는 테마 검색" aria-invalid={Boolean(inputError)} aria-describedby={inputError ? "search-input-error" : undefined} placeholder="장소, 도시 또는 테마 검색" />
       </form>
       {inputError && <p id="search-input-error" className="empty-text" role="alert">{inputError}</p>}
     </section>
-    <section className="search-section">
+    {signedIn && <section className="search-section">
       <div className="section-top"><h2>최근 검색어</h2><button type="button" className="clear-btn recent-clear-btn" onClick={() => void mutateRecent(null)} disabled={recentTask.blocked}>전체 삭제</button></div>
-      {recent.status === "loading" && recent.data === null && <p role="status">최근 검색어를 불러오는 중...</p>}
+      {recentPending && <SkeletonStatus label="최근 검색어 로딩"><SkeletonChips /></SkeletonStatus>}
       {recent.status === "error" && <div role="alert"><p>최근 검색어를 불러오지 못했어요.</p><button type="button" className="clear-btn" onClick={recent.retry}>최근 검색어 다시 조회</button></div>}
       {recentTask.message && <p role="status">{recentTask.message}</p>}
       {["unknown", "refreshError"].includes(recentTask.status) && <button type="button" className="clear-btn" onClick={recentTask.retryRead}>삭제 결과 확인</button>}
@@ -271,7 +230,7 @@ function Search() {
         </div>)}
         {recent.status !== "error" && recent.data !== null && !recentSearches.length && <p className="empty-text">최근 검색어가 없어요.</p>}
       </div>
-    </section>
+    </section>}
     {keywordFromUrl && (hasDestinationMatches || destinationCatalog.status === "loading" || destinationCatalog.status === "error") && <section className="search-section search-destinations-section" aria-labelledby="search-destinations-title">
       <h2 id="search-destinations-title">여행지 검색 결과</h2>
       {destinationCatalog.status === "loading" && <p className="empty-text" role="status">여행지를 검색하는 중이에요.</p>}
@@ -287,9 +246,9 @@ function Search() {
             const hero = getDestinationHero(destination.code);
             return <article className="search-destination-card" key={destination.code}>
               <button type="button" className="search-destination-main" aria-label={`${destination.name} 여행지 보기`}
-                onClick={() => { saveReturnPosition(); navigate(`/destinations/${encodeURIComponent(destination.code)}`, { state: { fromSearch: location.pathname + location.search } }); }}>
+                onClick={() => navigate(`/destinations/${encodeURIComponent(destination.code)}`, { state: { fromSearch: location.pathname + location.search } })}>
                 <span className="search-destination-photo">
-                  {hero ? <img src={hero.src} alt="" loading="lazy" /> : <span className="search-destination-fallback" aria-hidden="true"><CityIcon /></span>}
+                  {hero ? <img src={hero.src} alt="" loading="lazy" style={{ objectPosition: hero.position }} /> : <span className="search-destination-fallback" aria-hidden="true"><CityIcon /></span>}
                 </span>
                 <span className="search-destination-info">
                   <span className="search-destination-type">여행지 · {destination.countryName}</span>
@@ -297,10 +256,6 @@ function Search() {
                   <span className="search-destination-link">여행지 둘러보기 <span aria-hidden="true">→</span></span>
                 </span>
               </button>
-              {hero && <a className="search-destination-credit" href={hero.source} target="_blank" rel="noreferrer noopener"
-                aria-label={`${destination.name} 대표 사진 출처: ${hero.author}, ${hero.license}`}>
-                사진: {hero.author} · {hero.license}
-              </a>}
             </article>;
           })}
         </div>
@@ -324,8 +279,7 @@ function Search() {
             <SearchSortIcon sort={sort} />
           </button>
         </div>
-        {sortingUnavailable && engagement.status !== "error" &&
-          <p role="status" className="search-sort-status">{SEARCH_SORT_NAMES[sort]} 정렬 중...</p>}
+        {sortingPending && <p role="status" className="search-sort-status">{SEARCH_SORT_NAMES[sort]} 정렬 중...</p>}
         {sortingUnavailable && engagement.status === "error" &&
           <div role="alert" className="search-sort-status">
             정렬 정보를 불러오지 못했어요.

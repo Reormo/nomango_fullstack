@@ -3,24 +3,10 @@
   box-sizing: border-box;
 }
 
-html,
-body,
-#root {
-  width: 100%;
-  min-height: 100%;
-  margin: 0;
-  background: var(--color-page);
-}
-
-body {
-  overflow-x: hidden;
-  overflow-y: auto;
-}
-
 /* 홈 전체 */
 .home {
   width: 100%;
-  max-width: 430px;
+  max-width: 100%;
   min-height: 0;
   height: auto;
   margin: 0 auto;
@@ -33,7 +19,7 @@ body {
 /* 상단 그라데이션 영역 */
 .home-header {
   width: 100%;
-  padding: 32px 20px 28px;
+  padding: 32px var(--page-gutter) 28px;
   border-radius: 0 0 28px 28px;
 
   background: linear-gradient(
@@ -74,13 +60,13 @@ body {
 
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 
   border: 1px solid transparent;
   background: var(--color-input);
   box-shadow: 0 8px 24px var(--color-shadow);
   border-radius: 28px;
-  padding: 0 22px;
+  padding: 0 16px;
 }
 
 .search-icon-frame {
@@ -99,14 +85,7 @@ body {
   flex-shrink: 0;
 }
 
-.search-icon-frame img {
-  display: block;
-  width: auto;
-  height: 18px;
-  max-width: none;
-  object-fit: contain;
-  flex-shrink: 0;
-}
+.home-search-symbol { color: var(--color-accent-text); }
 
 .search-box input {
   flex: 1;
@@ -151,7 +130,7 @@ body {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
-  padding: 22px 20px 0;
+  padding: 22px var(--page-gutter) 0;
 }
 
 .menu-card {
@@ -200,8 +179,7 @@ body {
   background: rgba(255, 255, 255, 0.2);
 }
 
-/* Crisp vector icons for the two home actions. */
-.home-quick-symbol { color:var(--color-accent-text); width:27px; height:27px; display:block; }
+.home-quick-symbol { color: var(--color-accent-text); }
 
 .icon-circle img {
   width: 24px;
@@ -224,10 +202,12 @@ body {
   margin: 0;
   font-size: 13px;
   line-height: 1.4;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 /* Travel discovery is driven by the destination catalog, not place recommendations. */
-.home-destinations { padding: 26px 20px 2px; }
+.home-destinations { padding: 26px var(--page-gutter) 2px; }
 .home-destinations-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .home-destinations-heading h2, .home-section-heading h2 {
   margin: 4px 0 6px; color: var(--color-text-strong);
@@ -296,34 +276,11 @@ body {
   width: 100%; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700;
 }
 .home-quick-section { padding-top: 22px; }
-.home-section-heading { padding: 0 20px; }
+.home-section-heading { padding: 0 var(--page-gutter); }
 .home-quick-section .quick-menu { padding-top: 16px; }
 .home-destination-card:hover { transform: translateY(-2px); }
 @media (prefers-reduced-motion: no-preference) {
   .home-destination-card { transition: transform 150ms ease; }
-}
-
-html[data-theme="dark"] .home {
-  --home-hero-start: #14283a;
-  --home-hero-middle: #17293a;
-  --home-hero-end: var(--color-page);
-}
-
-html[data-theme="dark"] .home-header {
-  border-bottom: 1px solid var(--color-border);
-}
-
-html[data-theme="dark"] .search-icon-frame img {
-  filter: brightness(0) saturate(100%) invert(70%) sepia(75%) saturate(1321%) hue-rotate(171deg) brightness(99%);
-}
-
-html[data-theme="dark"] .menu-card:not(.active) .icon-circle {
-  border: 1px solid color-mix(in srgb, var(--color-accent) 28%, transparent);
-}
-
-html[data-theme="dark"] .home-popular-header,
-html[data-theme="dark"] .travel-list {
-  background: var(--color-page);
 }
 
 /* Main-tab transition owns page motion; avoid replaying staggered fades on return. */
@@ -338,12 +295,12 @@ html[data-theme="dark"] .travel-list {
   }
 
   .home-header {
-    padding: 28px 16px 24px;
+    padding: 28px var(--page-gutter) 24px;
   }
 
   .quick-menu {
-    padding-left: 16px;
-    padding-right: 16px;
+    padding-left: var(--page-gutter);
+    padding-right: var(--page-gutter);
     gap: 12px;
   }
 
@@ -352,7 +309,7 @@ html[data-theme="dark"] .travel-list {
     padding: 16px 12px;
   }
 
-  .home-destinations { padding-left: 16px; padding-right: 16px; }
+  .home-destinations { padding-left: var(--page-gutter); padding-right: var(--page-gutter); }
   .home-destinations-grid { gap: 10px; }
   .home-destination-photo { height: 116px; }
   .home-destination-caption { padding: 12px; }
@@ -389,7 +346,7 @@ html[data-theme="dark"] .travel-list {
 .home-v12-heading p:not(.home-v12-eyebrow) { margin:4px 0 0; font-size:12px; line-height:1.5; color:var(--color-text-muted); }
 .home-v12-eyebrow, .home-trip-kicker { font-size:10px; letter-spacing:1.2px; font-weight:800; color:var(--color-accent-text); }
 .home-text-action { padding:10px 0; color:var(--color-accent-text); background:none; border:0; text-decoration:none; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
-.home-trip-section { padding:22px 20px 4px; }
+.home-trip-section { padding:22px var(--page-gutter) 4px; }
 .home-trip-section > p { font-size:13px; color:var(--color-text-muted); }
 .home-trip-empty { padding:22px 19px; border-radius:22px; border:1px solid var(--color-border); background:var(--color-surface); box-shadow:0 7px 20px var(--color-shadow); }
 .home-trip-empty h2 { margin:8px 0; font-size:20px; }
@@ -436,7 +393,7 @@ html[data-theme="dark"] .travel-list {
 .home-v12 .home-quick-section { padding-top:23px; }
 .home-v12 .quick-menu { padding-top:12px; }
 .home-v12 .menu-card { min-height:122px; }
-.home-rank-section { padding:28px 20px 4px; }
+.home-rank-section { padding:28px var(--page-gutter) 4px; }
 .home-rank-empty { margin:0; padding:20px 12px; border-radius:14px; background:var(--color-surface); color:var(--color-text-muted); font-size:13px; line-height:1.6; }
 .home-rank-empty button { display:block; background:none; border:0; margin-top:8px; padding:10px 0; color:var(--color-accent-text); font-weight:700; cursor:pointer; }
 .home-city-rail { padding:2px 0 9px; }
@@ -464,9 +421,9 @@ html[data-theme="dark"] .travel-list {
 .home-hot-open:focus-visible { outline:3px solid var(--color-focus); outline-offset:-4px; border-radius:21px; }
 .home-hot-card .place-photo-credit { z-index:3; }
 .home-hot-hint { font-size:11px; margin:5px 2px 0; color:var(--color-text-muted); }
-.home-v12 .home-quick-section .home-section-heading { padding:0 20px; }
+.home-v12 .home-quick-section .home-section-heading { padding:0 var(--page-gutter); }
 @media (max-width:390px) {
-  .home-trip-section,.home-rank-section { padding-left:16px; padding-right:16px; }
+  .home-trip-section,.home-rank-section { padding-left:var(--page-gutter); padding-right:var(--page-gutter); }
   .home-city-tile { flex-basis:95px; }
   .home-city-photo { width:95px; height:92px; }
   .home-hot-card { height:225px; }
@@ -492,8 +449,15 @@ html[data-theme="dark"] .travel-list {
 .home-ticket-main h2 { font-size:19px; margin:5px 0; }
 .home-ticket-main p { margin:0; line-height:1.5; font-size:12px; }
 .home-ticket-route { display:flex; align-items:center; justify-content:space-between; gap:12px; color:#42657a; font-size:12px; font-weight:700; padding-top:14px; }
-.home-ticket-flight-line { flex:1; text-align:center; color:#2b739b; font-size:17px; border-top:1px dashed #9fbcca; height:1px; line-height:0; }
-.home-ticket-flight-line::first-letter { background:#f1f8fc; }
+.home-ticket-flight-line{position:relative;flex:1;min-width:24px;height:24px;color:#2b739b}
+.home-ticket-flight-line::before{content:"";position:absolute;top:50%;left:0;right:0;border-top:1px dashed #9fbcca;pointer-events:none}
+.home-ticket-plane{position:absolute;top:50%;left:0;display:block;width:20px;height:20px;transform:translateY(-50%);background:transparent;pointer-events:none;animation:home-ticket-flight 4s linear infinite}
+@keyframes home-ticket-flight{
+  0%{left:0;opacity:0}
+  8%,85%{opacity:1}
+  100%{left:calc(100% - 20px);opacity:0}
+}
+@media(prefers-reduced-motion:reduce){.home-ticket-plane{animation:none;left:calc(50% - 10px);opacity:1}}
 .home-ticket-perforation { position:relative; z-index:2; border-top:1.5px dashed #adc6d3; margin:0 12px; height:0; }
 .home-ticket-perforation::before,.home-ticket-perforation::after { content:""; position:absolute; z-index:3; top:-12px; width:24px; height:24px; border-radius:50%; background:var(--color-page); border:0; box-shadow:none; pointer-events:none; }
 .home-ticket-perforation::before { left:-24px; }
@@ -504,8 +468,8 @@ html[data-theme="dark"] .travel-list {
 .home-v12-rail .home-trip-card.home-boarding-pass-shadow {
   display:block; position:relative; flex:0 0 88%; min-height:168px; padding:0;
   border:0; border-radius:20px; overflow:visible; background:transparent; box-shadow:none;
-  /* Shadow belongs to the whole clipped ticket silhouette, not its notches. */
-  filter:drop-shadow(2px 5px 5px rgba(24,52,76,.14));
+  /* Keep the ticket and its cutout edges flat. */
+  filter:none;
 }
 .home-trip-rail.home-single-rail { justify-content:center; }
 .home-trip-rail.home-single-rail > .home-boarding-pass-shadow {
@@ -515,6 +479,7 @@ html[data-theme="dark"] .travel-list {
 .home-pass-main .home-trip-destination { display:block; margin-top:8px; }
 .home-pass-bottom { height:48px; min-height:48px; flex:0 0 48px; display:flex; justify-content:space-between; gap:8px; align-items:center; padding:9px 16px; }
 .home-pass-bottom .home-trip-continue { min-height:24px; align-self:center; display:flex; align-items:center; }
+
 .home-v12 .home-quick-section .home-section-heading .home-v12-eyebrow { margin:0 0 4px; color:var(--color-accent-text); font-size:10px; font-weight:800; letter-spacing:1.2px; }
 .home-preview-note { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 9px; margin:0 0 14px; font-size:11px; color:var(--color-text-muted); line-height:1.5; }
 .home-preview-note strong { color:var(--color-accent-text); font-size:11px; }
@@ -539,7 +504,7 @@ html[data-theme="dark"] .travel-list {
 .home-boarding-pass .home-ticket-perforation::before,
 .home-boarding-pass .home-ticket-perforation::after { content:none; }
 
-/* A fine line follows each notch; the surrounding whole-ticket shadow lives outside the mask. */
+/* A fine line follows each notch. */
 .home-boarding-pass-shape {
   display:flex; flex-direction:column; justify-content:space-between;
   min-height:168px; height:100%; padding:0; position:relative; box-shadow:none; filter:none;
@@ -577,7 +542,7 @@ html[data-theme="dark"] .travel-list {
 .home-hot-count{display:block;font-size:10px;font-weight:700;line-height:1.35;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7)}
 
 /* Carousels extend to the right viewport edge without an empty trailing corner. */
-.home-v12 .home-trip-section,.home-v12 .home-rank-section{--home-rail-gutter:20px}
+.home-v12 .home-trip-section,.home-v12 .home-rank-section{--home-rail-gutter:var(--page-gutter)}
 .home-v12 .home-rail-wrap{width:calc(100% + 2 * var(--home-rail-gutter));margin-inline:calc(-1 * var(--home-rail-gutter));min-width:0}
 .home-v12 .home-rail-slider{padding-inline:var(--home-rail-gutter)}
 /* On entry and at the final card keep breathing room; while moving,
@@ -608,9 +573,8 @@ html[data-theme="dark"] .travel-list {
   -webkit-mask-image:none;mask-image:none;
 }
 .home-v12 .home-boarding-pass .home-ticket-perforation::after{
-  content:"";position:absolute;z-index:3;top:-1px;left:14px;right:14px;height:2px;
+  content:"";position:absolute;z-index:3;top:-1px;left:14px;right:14px;height:2px;width:auto;
   border:0;border-radius:0;box-shadow:none;
   background:repeating-linear-gradient(90deg,#a8c5d8 0 4px,transparent 4px 8px);
   pointer-events:none;
 }
-@media(max-width:390px){.home-v12 .home-trip-section,.home-v12 .home-rank-section{--home-rail-gutter:16px}}

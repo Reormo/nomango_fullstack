@@ -48,13 +48,13 @@ test.each([true, false])("email login survives remount with isolated credentials
   expect(localStorage.getItem("accessToken")).toBe("existing-real-token");
 });
 
-test.each(["구글 로그인", "카카오 로그인"])("%s uses existing return route without OAuth navigation", async button => {
+test.each(["구글 로그인", "카카오 로그인"])("%s goes home without OAuth navigation even with returnTo", async button => {
   window.history.replaceState({}, "", "/login?returnTo=%2Fmy-schedule");
   render(<App />);
   fireEvent.click(await screen.findByRole("button", { name: button }));
-  // Return routing is independent of whether a fixed fixture trip is still upcoming.
-  expect(await screen.findByRole("heading", { name: "내 여행 일정" })).toBeInTheDocument();
-  expect(window.location.pathname).toBe("/my-schedule");
+  expect(await screen.findByRole("heading", { name: "다음 여행, 어디로 갈까요?" })).toBeInTheDocument();
+  expect(window.location.pathname).toBe("/home");
+  expect(getAccessToken()).toMatch(/^mock\./);
   expect(sessionStorage.getItem("oauth_state_google")).toBeNull();
   expect(sessionStorage.getItem("oauth_state_kakao")).toBeNull();
   expect(getMockUser().email).toBe("test@example.com");
@@ -66,6 +66,10 @@ test("email form logs in and logout returns to login", async () => {
   fireEvent.change(await screen.findByLabelText("이메일"), { target: { value: "test@example.com" } });
   fireEvent.change(screen.getByLabelText("비밀번호"), { target: { value: "password" } });
   fireEvent.click(screen.getByRole("button", { name: "로그인", exact: true }));
+  expect(await screen.findByRole("heading", { name: "다음 여행, 어디로 갈까요?" })).toBeInTheDocument();
+  expect(window.location.pathname).toBe("/home");
+  expect(getAccessToken()).toMatch(/^mock\./);
+  fireEvent.click(screen.getByRole("button", { name: "마이페이지", exact: true }));
   expect(await screen.findByRole("heading", { name: /테스트 사용자/ })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: /로그아웃/ }));
   expect(await screen.findByLabelText("이메일")).toBeInTheDocument();
@@ -211,6 +215,62 @@ test("Mock forces its adapter, strips credentials and never falls back for unkno
   await expect(api.get("/api/unknown", { adapter: realAdapter })).rejects.toThrow("지원하지 않는 요청");
   log.mockRestore();
   expect(realAdapter).not.toHaveBeenCalled();
+});
+
+test("search stays editable while only the recent keyword section shows a skeleton", async () => {
+  await loginApi({ email: "test@example.com", password: "any-password" });
+  let release;
+  const delay = new Promise(resolve => { release = resolve; });
+  const interceptor = api.interceptors.request.use(async config => {
+    if (config.url === "/api/recent-searches") await delay;
+    return config;
+  });
+  window.history.replaceState({}, "", "/search");
+  try {
+    render(<App />);
+    const search = await screen.findByRole("textbox", { name: "장소, 도시 또는 테마 검색" });
+    expect(search).toBeVisible();
+    expect(screen.getByRole("status", { name: "최근 검색어 로딩" })).toBeVisible();
+    expect(screen.queryByRole("status", { name: "검색 화면 로딩" })).not.toBeInTheDocument();
+    await userEvent.type(search, "서울");
+    expect(search).toHaveValue("서울");
+
+    await act(async () => release());
+    await waitFor(() => expect(screen.queryByRole("status", { name: "최근 검색어 로딩" })).not.toBeInTheDocument());
+    expect(screen.getByRole("textbox", { name: "장소, 도시 또는 테마 검색" })).toBe(search);
+    expect(search).toHaveValue("서울");
+  } finally {
+    release();
+    api.interceptors.request.eject(interceptor);
+  }
+});
+
+test("the schedule heading and create action stay visible while its two cards load", async () => {
+  await loginApi({ email: "test@example.com", password: "any-password" });
+  let release;
+  const delay = new Promise(resolve => { release = resolve; });
+  const interceptor = api.interceptors.request.use(async config => {
+    if (config.url === "/api/trips") await delay;
+    return config;
+  });
+  window.history.replaceState({}, "", "/schedule");
+  try {
+    render(<App />);
+    const heading = await screen.findByRole("heading", { name: "내 여행 일정" });
+    expect(screen.getByRole("button", { name: "새 일정 만들기" })).toBeEnabled();
+    expect(screen.getByText("준비 중인 여행을 한눈에 확인하세요.")).toBeVisible();
+    expect(screen.getByRole("status", { name: "저장된 일정 로딩" })).toBeVisible();
+    expect(screen.queryByRole("status", { name: "일정 화면 로딩" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /지난 여행 보기/ })).not.toBeInTheDocument();
+
+    await act(async () => release());
+    expect(await screen.findByRole("button", { name: /지난 여행 보기/ })).toBeEnabled();
+    expect(screen.queryByRole("status", { name: "저장된 일정 로딩" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "내 여행 일정" })).toBe(heading);
+  } finally {
+    release();
+    api.interceptors.request.eject(interceptor);
+  }
 });
 
 test("place search and detail pages render the adapter data and review pagination", async () => {

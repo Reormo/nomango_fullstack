@@ -1,7 +1,8 @@
 import "./App.css";
 import "./animations/onboardingButtonMotion.css";
-import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import PageTransition, { RouteContentReady } from "./animations/PageTransition";
+import { lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import PageTransition from "./animations/PageTransition";
+import installActionButtonMotion from "./animations/actionButtonMotion";
 import { cancelOnboardingTransition, syncOnboardingTransitionRoute } from "./OnBoarding/onboardingTransition";
 import {
   BrowserRouter,
@@ -17,7 +18,9 @@ import Header from "./Header/Header";
 import Footer from "./Footer/Footer";
 import { DetailFooterProvider } from "./components/DetailFooterContext";
 import SearchPop from "./SearchPopup/SearchPop";
-import EarthLoader from "./Loading/EarthLoader";
+import RecommendationPageSkeleton from "./Loading/LoadingSkeleton";
+import MainTabPreview from "./Loading/MainTabPreview";
+import RouteLoading from "./Loading/RouteLoading";
 import RouteErrorBoundary from "./Loading/RouteErrorBoundary";
 import useSessionKey from "./utils/useSessionKey";
 import { SavedPlacesProvider } from "./Context/SavedPlacesContext";
@@ -28,6 +31,7 @@ import OnBoarding2 from "./OnBoarding/OnBoarding2";
 import OnBoarding3 from "./OnBoarding/OnBoarding3";
 import AdminAccessGuard from "./Admin/AdminAccessGuard";
 import useKeyboardRouteFocus from "./utils/useKeyboardRouteFocus";
+import useRouteScrollRestoration from "./utils/useRouteScrollRestoration";
 import getRouteBoundaryKey from "./utils/routeBoundaryKey";
 import getMainTabTransition from "./utils/mainTabTransition";
 import getSubpageTransition from "./utils/subpageTransition";
@@ -86,6 +90,8 @@ const AdminInquiryWrite = lazy(() =>
   import("./Admin/AdminInquiryPage/AdminInquiryWrite")
 );
 
+const SECTION_LOADING_ROUTES = ["/search", "/schedule", "/my-schedule"];
+
 function RequireAuth({ children }) {
   useSessionKey();
   const location = useLocation();
@@ -114,8 +120,9 @@ function NotFound() {
 }
 
 function Layout() {
-  useSessionKey();
+  const account = useSessionKey();
   const location = useLocation();
+  const mainRef = useRef(null);
   const [isSearchPopOpen, setIsSearchPopOpen] = useState(false);
   const navigationType = useNavigationType();
   useKeyboardRouteFocus(location.pathname, navigationType);
@@ -129,6 +136,8 @@ function Layout() {
   }, [location.pathname]);
 
   const pathname = location.pathname.toLowerCase();
+  const usesSectionLoading = SECTION_LOADING_ROUTES.includes(pathname.replace(/\/+$/, ""));
+  const routeFallback = pathname === "/recommend" ? <RecommendationPageSkeleton /> : undefined;
   const isAdminPage = pathname.startsWith("/admin");
   const hasAccessToken = Boolean(getAccessToken());
   const isOAuthCallbackPage =
@@ -184,11 +193,12 @@ function Layout() {
         : !isDetailRoute && previousRoute === "/detail"
           ? "route-transition--detail-backward" : "",
     };
-  }, [location.key, pathname, location.search, isDetailRoute]);
+  }, [location, pathname, isDetailRoute]);
   // Only folderId identifies another full saved-places view. Search/filters do not.
   const transitionKey = pathname === "/saved-places"
     ? `${pathname}:${new URLSearchParams(location.search).get("folderId") || "list"}`
     : pathname;
+  useRouteScrollRestoration(mainRef, location.key, transitionKey, navigationType, account);
   const shouldShowAdminFooter = isAdminPage && hasAccessToken;
 
   // 로그인, 관리자 화면에서만 Header 숨김
@@ -197,27 +207,31 @@ function Layout() {
     hideHeaderPaths.includes(pathname) || isAdminPage || isOAuthCallbackPage;
 
   return (
-    <div className="app">
+    <div className="app" data-page={pathname}>
       {!shouldHideHeader && (
         <Header onSearchClick={() => setIsSearchPopOpen(true)} />
       )}
 
-      <main
+      <main ref={mainRef}
         className={`app-content ${
           shouldShowDefaultFooter || shouldShowAdminFooter ? "with-footer" : ""
         }`}
       >
         <PageTransition
           key={transitionKey}
+          startWithSlide={Boolean(mainTabTransition || detailTransition || subpageTransition)}
+          preview={mainTabTransition && <MainTabPreview path={pathname} />}
           className={`route-transition ${detailTransition} ${mainTabTransition} ${subpageTransition} ${
             pathname === "/" || pathname.startsWith("/onboarding")
               ? `onboarding-route onboarding-route--${onboardingDirection}`
               : ""
           }`}
         >
-          <RouteErrorBoundary key={getRouteBoundaryKey(location.pathname, location.search)}>
-          <Suspense fallback={<EarthLoader variant="page" text="화면을 불러오는 중..." />}>
-            <RouteContentReady>
+          <RouteLoading key={getRouteBoundaryKey(location.pathname, location.search)}
+            waitForContent={!usesSectionLoading}
+            fallback={usesSectionLoading ? null : routeFallback}
+            text={isOAuthCallbackPage ? "소셜 로그인을 완료하는 중..." : undefined}>
+            <RouteErrorBoundary>
             <Routes>
               <Route path="/" element={<OnBoarding />} />
               <Route path="/onboarding" element={<OnBoarding />} />
@@ -280,9 +294,8 @@ function Layout() {
 
               <Route path="*" element={<NotFound />} />
             </Routes>
-            </RouteContentReady>
-          </Suspense>
-          </RouteErrorBoundary>
+            </RouteErrorBoundary>
+          </RouteLoading>
         </PageTransition>
       </main>
 
@@ -298,6 +311,7 @@ function Layout() {
 }
 
 function App() {
+  useLayoutEffect(() => installActionButtonMotion(document.body), []);
   return (
     <SavedPlacesProvider>
       <BrowserRouter>

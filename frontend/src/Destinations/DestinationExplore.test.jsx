@@ -1,11 +1,14 @@
+import { queryByClass, queryAllByClass, getArticleByText } from "../testQueries";
 import React from "react";
 import fs from "fs";
 import path from "path";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import DestinationExplore from "./DestinationExplore";
 import RouteErrorBoundary from "../Loading/RouteErrorBoundary";
+import RouteLoading from "../Loading/RouteLoading";
 import getRouteBoundaryKey from "../utils/routeBoundaryKey";
+import useRouteScrollRestoration from "../utils/useRouteScrollRestoration";
 import { getDestinationApi, getDestinationPlacesApi } from "../api/destinationApi";
 import { getPlaceEngagementApi } from "../api/placeEngagementApi";
 const mockOpenFolderPicker = jest.fn();
@@ -44,6 +47,14 @@ function TestRoutes() {
 }
 function View({ initial = "/destinations/tokyo" }) {
   return <MemoryRouter initialEntries={[initial]}><CurrentPath /><TestRoutes /></MemoryRouter>;
+}
+function ScrollRestorationRoutes() {
+  const location = useLocation();
+  const mainRef = React.useRef(null);
+  useRouteScrollRestoration(mainRef, location.key, location.pathname, useNavigationType(), "account:A");
+  return <main ref={mainRef}><div className="route-transition">
+    <RouteLoading key={location.pathname}><TestRoutes /></RouteLoading>
+  </div></main>;
 }
 beforeEach(() => {
   jest.resetAllMocks();
@@ -187,10 +198,10 @@ test("카테고리 숫자·불필요한 제목·주소를 없애고 각 장소�
   expect(screen.queryByText("도시의 장소들")).not.toBeInTheDocument();
   expect(screen.queryByText("일본 도쿄")).not.toBeInTheDocument();
   const picker = screen.getByRole("button", { name: "센소지 폴더에 저장" });
-  const card = picker.closest("article");
+  const card = getArticleByText("센소지");
   expect(picker).toHaveTextContent("폴더 저장");
   expect(within(card).getByRole("button", { name: "센소지 일정에 추가" })).toHaveTextContent("일정 추가");
-  expect(card.querySelector(".place-explore-divider")).toHaveTextContent("|");
+  expect(queryByClass(card, "place-explore-divider")).toHaveTextContent("|");
   fireEvent.click(picker);
   expect(mockOpenFolderPicker).toHaveBeenCalledTimes(1);
   expect(mockOpenFolderPicker.mock.calls[0][1]).toMatchObject({ id: 1, name: "센소지" });
@@ -206,53 +217,44 @@ test("도시 탐색 카드에서 장소별 빠른 일정 추가 창을 열고 �
 });
 
 
-test("detail back restores the exact city position even with StrictMode effect cleanup", async () => {
-  window.sessionStorage.clear();
+test("detail back restores the city scroll only after fresh data and the route loader finish", async () => {
   const beforeScroll = window.scrollTo;
-  const beforeFrame = window.requestAnimationFrame;
-  const beforeCancel = window.cancelAnimationFrame;
   const beforeY = Object.getOwnPropertyDescriptor(window, "scrollY");
-  const scheduled = new Map();
-  let nextFrame = 0;
+  const root = document.documentElement;
+  const beforeHeight = Object.getOwnPropertyDescriptor(root, "scrollHeight");
+  Object.defineProperty(root, "scrollHeight", { configurable: true, get: () =>
+    window.innerHeight + (document.querySelector('.route-content:not([data-loading]) .destination-place-grid') ? 1200 : 0) });
   let currentY = 720;
-  window.scrollTo = jest.fn((x, y) => { currentY = y; });
+  window.scrollTo = jest.fn((x, y) => { currentY = Math.min(y, root.scrollHeight - window.innerHeight); });
   Object.defineProperty(window, "scrollY", { configurable: true, get: () => currentY });
-  window.requestAnimationFrame = callback => {
-    const id = ++nextFrame;
-    scheduled.set(id, callback);
-    return id;
-  };
-  window.cancelAnimationFrame = id => scheduled.delete(id);
-  const flushFrame = () => {
-    const callbacks = Array.from(scheduled.values());
-    scheduled.clear();
-    callbacks.forEach(callback => callback());
-  };
   try {
-    render(<React.StrictMode><View /></React.StrictMode>);
+    render(<React.StrictMode><MemoryRouter initialEntries={["/destinations/tokyo"]}>
+      <CurrentPath /><ScrollRestorationRoutes />
+    </MemoryRouter></React.StrictMode>);
     await screen.findByRole("heading", { name: "도쿄" });
     fireEvent.change(screen.getByRole("searchbox", { name: "이 여행지 안에서 장소 찾기" }), { target: { value: "장소" } });
     fireEvent.click(screen.getByRole("button", { name: "장소 더 보기 (12/13)" }));
     expect(screen.getByTestId("current-path")).toHaveTextContent("shown=24");
     fireEvent.click(screen.getByRole("button", { name: "도쿄 장소 13 상세 보기" }));
-    expect(screen.getByText("장소 상세")).toBeInTheDocument();
-    currentY = 0; // The shorter detail screen may have reset the document scroll.
-    fireEvent.click(screen.getByRole("button", { name: "상세에서 돌아가기" }));
+    const back = await screen.findByRole("button", { name: "상세에서 돌아가기" });
+    expect(currentY).toBe(0);
+    let release;
+    const latest = new Promise(resolve => { release = resolve; });
+    getDestinationPlacesApi.mockReturnValue(latest);
+    fireEvent.click(back);
+    expect(screen.getByText("화면을 불러오는 중...")).toBeInTheDocument();
+    expect(window.scrollTo).not.toHaveBeenCalledWith(0, 720);
+    await act(async () => release(places.map(place => place.id === 14 ? { ...place, name: "도쿄 장소 13 최신" } : place)));
     await screen.findByRole("heading", { name: "도쿄" });
     expect(screen.getByRole("searchbox", { name: "이 여행지 안에서 장소 찾기" })).toHaveValue("장소");
-    expect(screen.getByRole("button", { name: "도쿄 장소 13 상세 보기" })).toBeInTheDocument();
-    expect(window.scrollTo).not.toHaveBeenCalled();
-    act(flushFrame);
-    act(flushFrame);
-    expect(window.scrollTo).toHaveBeenLastCalledWith(0, 720);
-    expect(window.sessionStorage.length).toBe(0);
+    expect(screen.getByRole("button", { name: "도쿄 장소 13 최신 상세 보기" })).toBeInTheDocument();
+    await waitFor(() => expect(window.scrollTo).toHaveBeenLastCalledWith(0, 720));
   } finally {
     window.scrollTo = beforeScroll;
-    window.requestAnimationFrame = beforeFrame;
-    window.cancelAnimationFrame = beforeCancel;
     if (beforeY) Object.defineProperty(window, "scrollY", beforeY);
     else delete window.scrollY;
-    window.sessionStorage.clear();
+    if (beforeHeight) Object.defineProperty(root, "scrollHeight", beforeHeight);
+    else delete root.scrollHeight;
   }
 });
 
@@ -355,10 +357,13 @@ test("like totals are grouped under the clickable heart, not at the card bottom"
   render(<View />);
   await screen.findByRole("heading", { name: "도쿄" });
   const heart = screen.getByRole("button", { name: "센소지 좋아요 추가" });
-  const stack = heart.closest(".place-explore-favorite-stack");
+  const stack = queryAllByClass(document.body, "place-explore-favorite-stack")
+    .find(item => within(item).queryByRole("button", { name: "센소지 좋아요 추가" }));
   expect(stack).not.toBeNull();
+  expect(stack).toContainElement(heart);
   expect(stack).toContainElement(await screen.findByLabelText("센소지 좋아요 10개"));
-  expect(stack.parentElement).toHaveClass("place-explore-topline");
+  expect(queryAllByClass(document.body, "place-explore-topline")
+    .find(item => within(item).queryByRole("button", { name: "센소지 좋아요 추가" }))).toContainElement(stack);
 });
 
 test("a favorite refresh preserves sorted card titles and categories until new counts arrive", async () => {
@@ -374,14 +379,14 @@ test("a favorite refresh preserves sorted card titles and categories until new c
   await screen.findByRole("heading", { name: "도쿄" });
   fireEvent.click(screen.getByRole("button", { name: /기본순 정렬, 누르면 좋아요순/ }));
   expect(await screen.findByRole("button", { name: "도쿄 장소 1 상세 보기" })).toBeInTheDocument();
-  const firstCard = screen.getByRole("button", { name: "도쿄 장소 1 상세 보기" }).closest(".place-explore-card");
-  const category = firstCard.querySelector(".destination-place-kind");
+  const firstCard = getArticleByText("도쿄 장소 1");
+  const category = queryByClass(firstCard, "destination-place-kind");
   expect(category).toHaveTextContent("명소");
 
   mockFavoriteStatus.mockReturnValue("success");
   rerender(<View />);
   await waitFor(() => expect(getPlaceEngagementApi).toHaveBeenCalledTimes(2));
-  expect(screen.getByRole("button", { name: "도쿄 장소 1 상세 보기" }).closest(".place-explore-card")).toBe(firstCard);
+  expect(getArticleByText("도쿄 장소 1")).toBe(firstCard);
   expect(category).toHaveTextContent("명소");
   expect(screen.queryByText("좋아요순 정렬 중...")).not.toBeInTheDocument();
 

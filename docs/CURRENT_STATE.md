@@ -1,5 +1,17 @@
 # CURRENT_STATE.md
 
+## 2026-12-31 — 최종 풀스택 통합 후보 (최신 작업 상태)
+
+- 통합 검증 브랜치: `chore/final-fullstack-sync-20261231`; 기존 지정 작업 브랜치 `feat/destination-place-model`의 HEAD `fb42b779a37adcbe84b08fd28a6ca0e5e30d2c48`에서 분기. 기존 브랜치와 main은 유지한다.
+- 백엔드 기준: `Reormo/noman-go@3d2ee10abeda74e05a36fe64c1a68df0818b186e` (main). 184개 파일 중 183개 동일, 차이 1개는 사용자가 수정한 600개 장소 description seed SQL. 장소명·지역·테마·주소·좌표·카테고리 600건 동일. Fullstack 백엔드 184개 파일 전부 원본 그대로 보존.
+- 프론트엔드 기준: `seungjae223/Graduation_project_front@494acdfd8221af258de9868eb17a2552262d045a` (dev). UI·라우팅·로딩 스켈레톤·스크롤 복원·지도 모달·버튼 애니메이션·일정 삭제 결과 재조회·캐싱·로그인 완료 시 홈 이동·관련 테스트와 react-useanimations 3.1.1 lockfile을 통합한다. 팀원 브랜치의 최신 홈 디자인을 가져오므로 사용자 브라우저 재확인 필요.
+- 전체 장소 매핑은 팀원 dev의 599개 대신 기존 Fullstack 600개(미케 비치 패러세일링과 기존 출처·5개 정확한 실서버 ID 메타데이터 포함) 그대로 유지. 팀원의 더 엄격한 resolver(좌표 누락과 잘못된 좌표를 구분, 좌표 없는 카드에는 ID+지역 확인)를 적용하고 Fullstack의 기존 회귀 테스트를 보존하여 600건/잘못된 좌표 회귀 사례를 추가.
+- 7개 신규 여행지 대표 사진 원본 SHA 및 출처 JSON 포함. 사진 복구용 배포 워크플로 2개와 전용 복구 스크립트 2개, 팀원 저장소의 output 테스트 산출물/캐시는 가져오지 않는다. 기존 Fullstack 검토 갤러리 스크립트, 600번째 사진과 크레딧은 보존.
+- 정적 검증 PASS: 소스 트리 SHA 비교; 백엔드 변경 0개, 기존 추적 파일 삭제 0개, 매핑 600개 및 identityKey 600개, 로컬 이미지 참조 382개 전부 존재, 7개 신규 사진 blob SHA 동일. 별도 JavaScript 실행으로 실제 통합 resolver가 seed 600행을 600개 서로 다른 매핑에 연결하고, 지정 5개 ID 카드 및 잘못된/일부 좌표·지역 미제공 거부 사례를 확인했다. 이 실행 환경에는 브라우저 URL 생성자가 없어 외부 URL의 런타임 검증은 별도 필요.
+- NOT_RUN: 통합 전체 Jest, npm production build, Gradle test/build, 브라우저, 실제 API/DB, 외부 이미지 HTTP 및 운영 배포 검증. 기존 백엔드 main의 Backend CI 성공 기록은 이번 통합 테스트가 아니다.
+- 운영 DB/EC2/Netlify 및 원본 저장소는 수정하지 않는다. main 병합은 테스트·브라우저 검수와 별도 승인 후 진행한다. 이전 기록은 아래에 보존하며, 위 통합 후보 상태를 가장 최신으로 해석한다.
+
+
 > 현재 진행 상태를 다음 세션/다른 AI가 이전 채팅 없이 이어받을 수 있도록 기록한다.
 > Secret은 기록하지 않는다.
 > **현재 협업 방식(2026-10-20):** NomanGo에서는 ChatGPT가 사용자 지정 `feat/destination-place-model` 브랜치에 직접 커밋하고, 사용자가 pull 후 로컬 테스트·브라우저를 검증해 피드백한다. 자세한 규칙은 `docs/PROJECT_RULES.md`를 따른다. 아래 초기 V6~V9 관련 문구는 과거 기록이며 최신 V14 섹션과 사용자 실행 로그를 우선한다.

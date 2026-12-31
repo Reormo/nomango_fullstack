@@ -12,6 +12,7 @@
   box-shadow: 0 2px 12px rgba(20, 33, 61, 0.05);
 }
 .place-explore-card .place-explore-photo {
+  position: relative;
   width: 116px;
   min-width: 0;
   height: 132px;

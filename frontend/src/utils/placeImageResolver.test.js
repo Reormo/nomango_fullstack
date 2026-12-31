@@ -830,3 +830,26 @@ test("five November 14 photos resolve from compact live search cards by exact ba
     expect(resolvePlaceImage({ ...compactSearchCard, region: "다른 지역" })).toBeNull();
   }
 });
+
+test("compact place cards require a known ID and matching region, rejecting partial or invalid coordinates", () => {
+  const compact = { id: korea.placeId, name: korea.placeName, region: korea.region, countryCode: korea.countryCode };
+  expect(resolve(compact)).toBe(korea);
+  expect(resolve({ ...compact, id: 99999 })).toBeNull();
+  expect(resolve({ ...compact, region: undefined })).toBeNull();
+  expect(resolve({ ...compact, latitude: korea.latitude })).toBeNull();
+  expect(resolve({ ...compact, longitude: korea.longitude })).toBeNull();
+  expect(resolve({ ...compact, latitude: "invalid", longitude: korea.longitude })).toBeNull();
+  expect(resolve({ ...compact, latitude: 91, longitude: korea.longitude })).toBeNull();
+  expect(resolve({ ...compact, latitude: korea.latitude, longitude: korea.longitude })).toBe(korea);
+});
+
+test("fullstack preserves all 600 distinct photo records including My Khe parasailing", () => {
+  expect(images).toHaveLength(600);
+  expect(new Set(images.map(photo => photo.identityKey)).size).toBe(600);
+  const photo = images.find(item => item.identityKey === "VN:다낭:미케 비치 패러세일링");
+  expect(photo).toBeDefined();
+  expect(resolvePlaceImage({
+    name: photo.placeName, region: photo.region, countryCode: photo.countryCode,
+    address: photo.address, latitude: photo.latitude, longitude: photo.longitude,
+  })).toBe(photo);
+});

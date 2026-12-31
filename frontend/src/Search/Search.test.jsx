@@ -1,9 +1,14 @@
+import { queryByClass, getArticleByText, getByAttribute } from "../testQueries";
 import userEvent from "@testing-library/user-event";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import Search from "./Search";
 import { getDestinationsApi } from "../api/destinationApi";
 import { getPlaceEngagementApi } from "../api/placeEngagementApi";
+import { searchPlacesApi, getPlacesApi, getRecommendationsApi, getRecentSearchesApi, clearRecentSearchesApi, deleteRecentSearchApi } from "../api/placeApi";
+let mockAccount = "account:test";
+jest.mock("../utils/useSessionKey", () => ({ __esModule: true, default: () => mockAccount }));
+jest.mock("../utils/authState", () => ({ getAuthSnapshot: () => ({ accountKey: mockAccount, credentialVersion: 1 }) }));
 jest.mock("../api/destinationApi", () => ({ getDestinationsApi: jest.fn() }));
 jest.mock("../api/placeEngagementApi", () => ({ getPlaceEngagementApi: jest.fn() }));
 const mockFavorite = jest.fn();
@@ -12,7 +17,6 @@ jest.mock("../utils/usePlaceSaving", () => ({ __esModule: true, default: () => (
   isLiked: () => false, toggleFavorite: mockFavorite, openFolderPicker: mockPicker,
   folders: { account: "anonymous", status: "idle" }, open: false,
 }) }));
-import { searchPlacesApi, getPlacesApi, getRecommendationsApi, getRecentSearchesApi, clearRecentSearchesApi, deleteRecentSearchApi } from "../api/placeApi";
 jest.mock("../api/placeApi", () => ({ searchPlacesApi: jest.fn(), getPlacesApi: jest.fn(), getRecommendationsApi: jest.fn(), getRecentSearchesApi: jest.fn(), deleteRecentSearchApi: jest.fn(), clearRecentSearchesApi: jest.fn() }));
 const deferred = () => { let resolve; const promise = new Promise(r => { resolve = r; }); return { promise, resolve }; };
 const place = { id: 781, name: "서버 장소", address: "서버 주소", latitude: 37, longitude: 127 };
@@ -22,7 +26,19 @@ function setup() {
   render(<MemoryRouter initialEntries={["/search"]}><Routes><Route path="/search" element={<Search />} /><Route path="/detail" element={<Destination />} /><Route path="/destinations/:code" element={<DestinationBrowse />} /></Routes></MemoryRouter>);
   return screen.getByPlaceholderText("장소, 도시 또는 테마 검색");
 }
-beforeEach(() => { window.sessionStorage.clear(); window.scrollTo = jest.fn(); window.requestAnimationFrame = callback => { callback(); return 1; }; window.cancelAnimationFrame = () => {}; jest.clearAllMocks(); getDestinationsApi.mockResolvedValue([]); getPlaceEngagementApi.mockImplementation(async ids => ids.map(id => ({ placeId: Number(id), likeCount: Number(id) === 781 ? 7 : 0, reviewCount: 0 }))); mockFavorite.mockImplementation(event => event.stopPropagation()); mockPicker.mockImplementation(event => event.stopPropagation()); getRecentSearchesApi.mockResolvedValue([]); getPlacesApi.mockResolvedValue([{ ...place, region: "부산" }]); getRecommendationsApi.mockResolvedValue([{ ...place, region: "부산" }]); });
+beforeEach(() => { window.sessionStorage.clear(); window.scrollTo = jest.fn(); jest.clearAllMocks(); getDestinationsApi.mockResolvedValue([]); getPlaceEngagementApi.mockImplementation(async ids => ids.map(id => ({ placeId: Number(id), likeCount: Number(id) === 781 ? 7 : 0, reviewCount: 0 }))); mockFavorite.mockImplementation(event => event.stopPropagation()); mockPicker.mockImplementation(event => event.stopPropagation()); getRecentSearchesApi.mockResolvedValue([]); getPlacesApi.mockResolvedValue([{ ...place, region: "부산" }]); getRecommendationsApi.mockResolvedValue([{ ...place, region: "부산" }]); });
+afterEach(() => { mockAccount = "account:test"; });
+
+test("비로그인 검색은 공개 장소만 조회하고 개인 검색 기록은 요청하지 않는다", async () => {
+  mockAccount = "anonymous";
+  const input = setup();
+  fireEvent.change(input, { target: { value: "부산" } });
+  fireEvent.click(screen.getByRole("button", { name: "검색", exact: true }));
+  expect(await screen.findByText("서버 장소")).toBeVisible();
+  expect(getPlacesApi).toHaveBeenCalledTimes(1);
+  expect(searchPlacesApi).not.toHaveBeenCalled();
+  expect(getRecentSearchesApi).not.toHaveBeenCalled();
+});
 
 test("search from a saved folder offers explicit return to that folder", async () => {
   render(<MemoryRouter initialEntries={["/search?folderId=17"]}>
@@ -149,10 +165,10 @@ test("search result heart and folder picker do not trigger detail navigation", a
   fireEvent.click(heart);
   expect(mockFavorite).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ id: 781 }));
   const picker = screen.getByRole("button", { name: "서버 장소 폴더에 저장" });
-  const card = picker.closest("article");
+  const card = getArticleByText("서버 장소");
   expect(picker).toHaveTextContent("폴더 저장");
-  expect(card.querySelector(".place-explore-divider")).toHaveTextContent("|");
-  expect(card.querySelector(".place-explore-schedule")).toHaveTextContent("일정 추가");
+  expect(queryByClass(card, "place-explore-divider")).toHaveTextContent("|");
+  expect(queryByClass(card, "place-explore-schedule")).toHaveTextContent("일정 추가");
   fireEvent.click(picker);
   expect(mockPicker).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ id: 781 }));
   expect(screen.queryByText(/id=781/)).not.toBeInTheDocument();
@@ -205,7 +221,6 @@ test("search results and selected page survive detail navigation and back", asyn
   await screen.findByText("총 12개 · 1/3 페이지");
   fireEvent.click(screen.getByRole("button", { name: "2페이지" }));
   expect(screen.getByText("총 12개 · 2/3 페이지")).toBeInTheDocument();
-  Object.defineProperty(window, "scrollY", { configurable: true, value: 380 });
   fireEvent.click(screen.getByRole("button", { name: "서울 장소 6 상세 보기" }));
   expect(screen.getByText(/id=6/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "상세에서 뒤로" }));
@@ -213,7 +228,6 @@ test("search results and selected page survive detail navigation and back", asyn
   expect(screen.getByRole("button", { name: "2페이지" })).toHaveAttribute("aria-current", "page");
   expect(screen.getByText("서울 장소 6")).toBeInTheDocument();
   expect(input).toHaveValue("서울");
-  await waitFor(() => expect(window.scrollTo).toHaveBeenCalledWith(0, 380));
 });
 
 test("returning from a destination preserves its search keyword", async () => {
@@ -243,7 +257,8 @@ test("switching from a typed query to a recent keyword keeps the old cards mount
   expect(screen.getByRole("button", { name: "서버 장소 상세 보기" })).toBe(oldCard);
   expect(screen.getByRole("button", { name: "부산", exact: true })).toBe(recentButton);
   expect(screen.getByText('"서울" 검색 결과')).toBeInTheDocument();
-  expect(screen.getByText("장소를 검색하는 중이에요...")).toBeInTheDocument();
+  expect(screen.getByText("장소를 검색하는 중이에요...")).toBeVisible();
+  expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
   await act(async () => pending.resolve([nextPlace]));
   expect(await screen.findByRole("button", { name: "부산 새 결과 상세 보기" })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "서버 장소 상세 보기" })).not.toBeInTheDocument();
@@ -260,7 +275,7 @@ test("refreshing recent keywords does not show a new loading placeholder over ex
   const recentButton = await screen.findByRole("button", { name: "부산", exact: true });
   await waitFor(() => expect(getRecentSearchesApi.mock.calls.length).toBeGreaterThan(1));
   expect(screen.getByRole("button", { name: "부산", exact: true })).toBe(recentButton);
-  expect(screen.queryByText("최근 검색어를 불러오는 중...")).not.toBeInTheDocument();
+  expect(screen.queryByRole("status", { name: "최근 검색어 로딩" })).not.toBeInTheDocument();
   await act(async () => pendingRefresh.resolve([{ id: 8, keyword: "서울" }]));
   expect(await screen.findByRole("button", { name: "서울", exact: true })).toBeInTheDocument();
 });
@@ -271,9 +286,9 @@ test("search shares the destination card heart/count placement", async () => {
   fireEvent.change(input, { target: { value: "서버" } });
   fireEvent.click(screen.getByRole("button", { name: "검색", exact: true }));
   expect(await screen.findByRole("button", { name: "서버 장소 상세 보기" })).toBeInTheDocument();
-  const card = screen.getByRole("button", { name: "서버 장소 상세 보기" }).closest(".place-explore-card");
+  const card = getArticleByText("서버 장소");
   expect(card).not.toBeNull();
-  const stack = card.querySelector(".place-explore-favorite-stack");
+  const stack = queryByClass(card, "place-explore-favorite-stack");
   expect(stack).toContainElement(screen.getByRole("button", { name: "서버 장소 좋아요 추가" }));
   expect(stack).toContainElement(await screen.findByLabelText("서버 장소 좋아요 7개"));
 });
@@ -295,10 +310,10 @@ test("search does not push the heading down with successful like feedback", asyn
   fireEvent.change(input, { target: { value: "서버" } });
   fireEvent.click(screen.getByRole("button", { name: "검색", exact: true }));
   await screen.findByRole("button", { name: "서버 장소 상세 보기" });
-  const feedback = document.querySelector(".search-page > .place-saving-feedback");
+  const feedback = queryByClass(queryByClass(document.body, "search-page"), "place-saving-feedback");
   expect(feedback).not.toBeNull();
   expect(feedback).toHaveClass("place-saving-feedback");
-  expect(screen.getByRole("heading", { name: "어디로 떠나볼까요?" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "무엇을 검색할까요?" })).toBeInTheDocument();
 });
 
 
@@ -315,12 +330,12 @@ test("icon-only search sort orders ALL results before pagination and retains URL
   })));
   setupUrl("/search?keyword=서울");
   await screen.findByText("A 장소");
-  const names = () => [...document.querySelectorAll(".search-results-list h3")].map(el => el.textContent);
+  const names = () => within(queryByClass(document.body, "search-results-list")).getAllByRole("heading", { level: 3 }).map(el => el.textContent);
   expect(names()).toEqual(["A 장소", "B 장소", "C 장소"]);
   const likes = screen.getByRole("button", {name:"기본순 정렬, 누르면 좋아요순"});
   expect(screen.getByText("기본순", { selector: ".search-sort-current" })).toBeInTheDocument();
-  expect(likes.querySelector("svg")).not.toBeNull();
-  expect(likes.querySelector("span")).toBeNull();
+  expect(getByAttribute("viewBox", likes, "0 0 24 24")).not.toBeNull();
+  expect(likes.innerHTML).not.toMatch(/<span\b/);
   fireEvent.click(likes);
   await waitFor(() => expect(names()).toEqual(["B 장소", "C 장소", "A 장소"]));
   expect(screen.getByLabelText("현재 검색 URL")).toHaveTextContent("sort=likes");

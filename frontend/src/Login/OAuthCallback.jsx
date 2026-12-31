@@ -5,7 +5,9 @@ import { useLocation, useNavigate, useParams, useSearchParams } from "react-rout
 import { getApiErrorMessage } from "../api/api";
 import { completeSocialLoginApi } from "../api/authApi";
 import EarthLoader from "../Loading/EarthLoader";
+import { useRoutePending } from "../Loading/routePending";
 import {
+  LOGIN_SUCCESS_PATH,
   buildLoginPath,
   getSocialLoginReturnPath,
 } from "../utils/authRedirect";
@@ -22,6 +24,7 @@ function OAuthCallback() {
   const { begin, end } = task;
   const attemptRef = useRef(null);
   const [errorMessage, setErrorMessage] = useState("");
+  useRoutePending(!errorMessage);
 
   useEffect(() => {
     if (attemptRef.current?.scope !== scope) {
@@ -47,7 +50,10 @@ function OAuthCallback() {
       attempt.started = true;
       try {
         await completeSocialLoginApi(attempt.payload, request.options);
-        if (request.isCurrent()) navigate(getSocialLoginReturnPath({ consume: true }), { replace: true });
+        if (request.isCurrent()) {
+          getSocialLoginReturnPath({ consume: true });
+          navigate(LOGIN_SUCCESS_PATH, { replace: true });
+        }
       } catch (error) {
         if (!request.isCurrent() || isCanceledAuthRequest(error)) return;
         logSafeApiError(error, "oauth-complete");
@@ -83,7 +89,7 @@ function OAuthCallback() {
     );
   }
 
-  return <EarthLoader text="소셜 로그인을 완료하는 중..." />;
+  return <EarthLoader variant="page" text="소셜 로그인을 완료하는 중..." />;
 }
 
 export default OAuthCallback;
